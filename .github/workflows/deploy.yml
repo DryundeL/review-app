@@ -28,8 +28,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The previous main image carries an inline build cache: with an unchanged
+      # lockfile the node_modules layer is reused byte for byte, so the server does
+      # not download it again. A cache miss (first run, PR without access) only
+      # means a full build.
       - name: Build and verify image
-        run: docker build --tag "$IMAGE:$GITHUB_SHA" .
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || true
+          docker build --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from "$IMAGE:main" \
+            --tag "$IMAGE:$GITHUB_SHA" .
+          docker logout ghcr.io || true
       - name: Smoke test container
         run: sh deploy/smoke-test.sh "$IMAGE:$GITHUB_SHA"
       - name: Push image
@@ -41,6 +52,9 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # Unchanged layers (base image, node_modules) are already in the registry.
           docker push --quiet "$IMAGE:$GITHUB_SHA"
+          # Moving tag only as the build cache source; the server pulls by SHA.
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
+          docker push --quiet "$IMAGE:main"
           docker logout ghcr.io
 
   deploy:

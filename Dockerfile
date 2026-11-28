@@ -11,12 +11,17 @@ ENV VITE_API_BASE_URL=/api
 ENV VITE_TELEGRAM_BOT_URL=https://t.me/rate_review_hub_bot
 RUN npm run lint && npm test && npm run build && npm run test:ssr
 
-# Fixed mtimes make the dependency layer byte-identical between builds, so the
-# server reuses the already unpacked layer and loads only the app layer.
-# Only node_modules: dist mtimes back ETag/Last-Modified of static files.
-FROM build AS runtime-deps
-RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
-  && rm -rf node_modules/.package-lock.json node_modules/.vite node_modules/.cache \
+# Production node_modules in a stage that depends only on the lockfile: with the
+# inline cache from the previous image (CI --cache-from) an unchanged lockfile
+# reuses the exact same layer blob, so the server keeps the unpacked layer and
+# pulls only the app layers. A fresh build is not enough: BuildKit may write
+# the same files in a different tar order, which changes the layer digest.
+# Fixed mtimes keep the content hash stable; dist mtimes back ETag/Last-Modified.
+FROM node:22-alpine AS runtime-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+  && rm -rf node_modules/.package-lock.json node_modules/.cache \
   && mkdir /deps && mv node_modules /deps/ \
   && find /deps -exec touch -h -d @0 {} +
 
