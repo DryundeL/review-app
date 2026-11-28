@@ -7,7 +7,7 @@ import {
   useTemplateQuery,
 } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
-import { CreateResultButton, OwnerActions } from "@/features/manage-list";
+import { ArrangeAndPublish, CreateResultButton, OwnerActions } from "@/features/manage-list";
 import { ReportListControl } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
@@ -15,15 +15,7 @@ import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import { UserAvatar } from "@/shared/ui";
 import { FORMAT_LABELS } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
-import type { Format } from "@/entities/list";
-import { TemplateArrange } from "./TemplateArrange";
 import "./ListTemplatePage.css";
-
-const CREATE_HINTS: Record<Format, string> = {
-  tiers: "Это шаблон. Чтобы расставить элементы по тирам, составьте свой топ.",
-  ranked: "Это шаблон. Чтобы расставить элементы по местам, составьте свой топ.",
-  collection: "Это шаблон. Чтобы собрать из элементов свою подборку, составьте свой топ.",
-};
 
 export function ListTemplatePage() {
   const { templateId } = useParams();
@@ -111,15 +103,17 @@ export function ListTemplatePage() {
       {owner ? <OwnerActions kind="templates" object={template} /> : null}
 
       {template.canCreateResult && profile ? (
-        <TemplateArrange key={template.id} template={template} />
+        <ArrangeAndPublish key={template.id} template={template} />
       ) : template.canCreateResult ? (
         <section className="list-page__cta" aria-label="Свой топ по шаблону">
-          <p className="list-page__cta-text">{CREATE_HINTS[template.format]}</p>
-          <CreateResultButton templateId={template.id} label="Составить свой топ" />
+          <p className="list-page__cta-text">
+            Войдите, чтобы расставить элементы по-своему и опубликовать свой топ.
+          </p>
+          <CreateResultButton templateId={template.id} label="Собрать свой вариант" />
         </section>
       ) : owner && template.status === "draft" ? (
         <p className="list-page__cta-text">
-          Опубликуйте шаблон, чтобы составить по нему свой топ.
+          Опубликуйте набор, чтобы расставить его и собрать свой топ.
         </p>
       ) : null}
 

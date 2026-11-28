@@ -224,7 +224,7 @@ test("SSR renders public list template and result pages for guests", async () =>
   assert.ok(template.html.includes("Тир-лист SSR"));
   assert.ok(template.html.includes("Элемент SSR"));
   assert.ok(template.html.includes(`<title>Тир-лист SSR · Review Hub</title>`));
-  assert.ok(template.html.includes("Войти и составить свой топ"));
+  assert.ok(template.html.includes("Войти и собрать свой"));
   const result = await page(`/list-results/${resultId}`);
   assert.equal(result.response.status, 200, result.html.slice(0, 500));
   assert.ok(result.html.includes("Топ SSR"));
