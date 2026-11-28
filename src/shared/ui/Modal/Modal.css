@@ -20,8 +20,32 @@
   z-index: 41;
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
+  /* Liquid glass без backdrop-filter: панель движется (vaul, анимация диалога),
+     а размытие на движущемся слое пересчитывается каждый кадр. Стекло — градиентом,
+     как капли CreateMenu; основа плотная, чтобы текст читался над любым фоном. */
+  background-color: rgb(22 26 24 / 97%);
+  background-image:
+    radial-gradient(120% 60% at 15% 0%, rgb(255 255 255 / 12%), transparent 60%),
+    linear-gradient(160deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 1%) 45%, rgb(255 255 255 / 3%));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 35%),
+    inset 1px 0 1px rgb(255 255 255 / 8%),
+    inset -1px 0 1px rgb(255 255 255 / 6%),
+    0 -12px 40px rgb(0 0 0 / 35%);
   outline: none;
+}
+
+/* Кнопки и чипы в панели ездят вместе с ней: их стеклянный blur — тоже на движущемся слое. */
+.ui-modal__content :is(.ui-button, .chip, .back) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Под затемнением навигация без размытия: иначе появление оверлея пересчитывает его каждый кадр. */
+body:has(.ui-modal__overlay) :is(.bottom-nav__bar, .bottom-nav__create, .bottom-nav__panel) {
+  background: var(--glass-bg), rgb(22 22 28 / 94%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .ui-modal__content--drawer {
@@ -40,9 +64,9 @@
   );
   margin: 0 auto;
   padding: var(--space-2) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--glass-border);
   border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-radius: 28px 28px 0 0;
 }
 
 /* Allow body scrolling through Vaul's drawer-level touch-action override. */
@@ -55,7 +79,7 @@
   height: 4px;
   margin: var(--space-1) auto var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--color-border);
+  background: rgb(255 255 255 / 28%);
   flex-shrink: 0;
 }
 
@@ -116,9 +140,11 @@
   margin: auto;
   padding: 24px;
   border: 1px solid var(--glass-border);
-  border-radius: 24px;
+  border-radius: 28px;
   box-shadow:
-    var(--glass-shadow),
+    inset 0 1px 1px rgb(255 255 255 / 35%),
+    inset 1px 0 1px rgb(255 255 255 / 8%),
+    inset 0 -1px 1px rgb(255 255 255 / 10%),
     0 24px 80px rgb(0 0 0 / 45%);
 }
 
