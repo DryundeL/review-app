@@ -1,1 +1,1 @@
-export { ReportListControl } from "./ui/ReportListControl";
+export { ReportListControl, ReportListDialog } from "./ui/ReportListControl";

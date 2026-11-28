@@ -1,3 +1,4 @@
+export { ActionSheet, type SheetAction } from "./ActionSheet";
 export { AppImage, useImagePhase } from "./AppImage";
 export { Button } from "./Button";
 export { Input } from "./Input";
