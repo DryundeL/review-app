@@ -17,6 +17,7 @@ import { ArrangeAndPublish, OwnerActions } from "@/features/manage-list";
 import { ReportListDialog } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
+import { loginPath } from "@/shared/lib/returnPath";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import {
   ActionSheet,
@@ -69,6 +70,8 @@ export function ListResultPage() {
   const [arrangingFor, setArrangingFor] = useState<string | null>(null);
   const arranging = Boolean(resultId) && arrangingFor === resultId;
   const [reportOpen, setReportOpen] = useState(false);
+  /** Сервер ответил 403 на жалобу: пункт убираем и объясняем почему. */
+  const [reportForbidden, setReportForbidden] = useState(false);
 
   useEffect(() => {
     if (!profile || !resultId || !isOpen || isOwn) return;
@@ -110,11 +113,13 @@ export function ListResultPage() {
       onSelect: () => navigate(`/list-templates/${templateId}`),
     });
   }
-  moreActions.push({
-    id: "report",
-    label: "Пожаловаться",
-    onSelect: () => setReportOpen(true),
-  });
+  if (!reportForbidden) {
+    moreActions.push({
+      id: "report",
+      label: "Пожаловаться",
+      onSelect: () => setReportOpen(true),
+    });
+  }
 
   return (
     <article className="result-page screen">
@@ -150,6 +155,11 @@ export function ListResultPage() {
           </Link>
           {!owner ? <ActionSheet title="Ещё" actions={moreActions} /> : null}
         </div>
+        {reportForbidden ? (
+          <p className="result-page__notice" role="status">
+            Пожаловаться на этот топ нельзя
+          </p>
+        ) : null}
         {result.description ? (
           <p className="result-page__description">{result.description}</p>
         ) : null}
@@ -184,7 +194,9 @@ export function ListResultPage() {
               </Button>
             ) : (
               <Button asChild>
-                <Link to="/profile">Войти и собрать свой</Link>
+                <Link to={loginPath(`/list-results/${result.id}`)}>
+                  Войти и собрать свой
+                </Link>
               </Button>
             )
           ) : null}
@@ -200,6 +212,7 @@ export function ListResultPage() {
           id={result.id}
           open={reportOpen}
           onOpenChange={setReportOpen}
+          onForbidden={() => setReportForbidden(true)}
         />
       ) : null}
       {isOpen ? (
@@ -270,6 +283,21 @@ function OwnArrangement({ templateId }: { templateId: string }) {
       <p className="muted" aria-busy="true">
         Загрузка…
       </p>
+    );
+  }
+  if (query.isError && !(query.error instanceof ApiError && query.error.status === 404)) {
+    return (
+      <div className="result-page__notice" role="alert">
+        <p>Не удалось загрузить набор</p>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Повторить
+        </Button>
+      </div>
     );
   }
   if (!template || !template.canCreateResult) {

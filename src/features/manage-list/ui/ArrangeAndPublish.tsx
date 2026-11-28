@@ -13,7 +13,7 @@ import {
   type Visibility,
 } from "@/entities/list";
 import { LayoutEditor } from "@/features/arrange-list";
-import { useUnsavedChangesGuard } from "@/shared/hooks";
+import { isOnUnsavedGuardEntry, useUnsavedChangesGuard } from "@/shared/hooks";
 import { Button, Input, Modal } from "@/shared/ui";
 import {
   DraftLeftBehind,
@@ -53,7 +53,7 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
     onSuccess: async (result) => {
       setDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["lists"] });
-      navigate(`/list-results/${result.id}`);
+      navigate(`/list-results/${result.id}`, { replace: isOnUnsavedGuardEntry() });
     },
     onError: (error) => {
       if (error instanceof DraftLeftBehind)

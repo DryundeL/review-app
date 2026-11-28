@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "@/features/auth";
+import { loginPath } from "@/shared/lib/returnPath";
 import { Modal } from "@/shared/ui";
 
 type CreateTopModalProps = {
@@ -39,7 +40,7 @@ export function CreateTopModal({ open, onOpenChange }: CreateTopModalProps) {
             className="lists-create__choice"
             onClick={() => {
               onOpenChange(false);
-              navigate(choice.needsLogin && !profile ? "/profile" : choice.to);
+              navigate(choice.needsLogin && !profile ? loginPath(choice.to) : choice.to);
             }}
           >
             <span className="lists-create__title">{choice.title}</span>

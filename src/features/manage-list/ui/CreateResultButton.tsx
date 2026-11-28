@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { createResult } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
 import { ApiError } from "@/shared/api";
+import { loginPath } from "@/shared/lib/returnPath";
 import { Button } from "@/shared/ui";
 import { createResultMessage } from "../model/errorMessage";
 import "./OwnerActions.css";
@@ -40,7 +41,9 @@ export function CreateResultButton({ templateId, label }: CreateResultButtonProp
         </Button>
       ) : (
         <Button asChild>
-          <Link to="/profile">Войти и собрать свой</Link>
+          <Link to={loginPath(`/list-templates/${templateId}`)}>
+            Войти и собрать свой
+          </Link>
         </Button>
       )}
       {error ? (

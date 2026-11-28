@@ -14,6 +14,14 @@ function isSentinel(state: unknown): boolean {
   return typeof state === "object" && state !== null && SENTINEL_KEY in state;
 }
 
+/**
+ * Текущая запись истории — заглушка guard. Уходя со страницы программно, её стоит
+ * заменить (`navigate(to, { replace: true })`), иначе «назад» потребует лишнего нажатия.
+ */
+export function isOnUnsavedGuardEntry(): boolean {
+  return typeof window !== "undefined" && isSentinel(window.history.state);
+}
+
 function pushSentinel(): void {
   const current: unknown = window.history.state;
   // Сохраняем key/idx роутера: возврат на заглушку для него — та же запись.

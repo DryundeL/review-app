@@ -179,13 +179,17 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
         />
       </div>
       {manualUrl ? (
-        <Input
-          readOnly
-          aria-label="Ссылка на страницу"
-          value={manualUrl}
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
+        <div className="owner-actions__share">
+          <Input
+            readOnly
+            aria-label="Ссылка на страницу"
+            value={manualUrl}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <Button type="button" variant="ghost" onClick={() => setManualUrl(null)}>
+            Скрыть
+          </Button>
+        </div>
       ) : null}
       {error ? (
         <p className="owner-actions__error" role="alert">

@@ -36,6 +36,7 @@ export function ActionSheet({
         className="ui-action-sheet__trigger"
         aria-label={label}
         aria-haspopup="dialog"
+        aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >

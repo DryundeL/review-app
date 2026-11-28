@@ -6,7 +6,13 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   deleteReview,
   listMyReviews,
@@ -23,6 +29,7 @@ import {
   type User,
 } from "@/entities/user";
 import { useAuthSession } from "@/features/auth";
+import { safeReturnPath } from "@/shared/lib/returnPath";
 import { ApiError } from "@/shared/api";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { usePageMeta } from "@/shared/hooks";
@@ -51,9 +58,13 @@ export function ProfilePage() {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
   const { profile: sessionProfile } = useAuthSession();
   const isOwnRoute = !routeUserId || routeUserId === sessionProfile?.id;
+  const [searchParams] = useSearchParams();
+  // Пришли на вход из другого места (?next=): после входа возвращаем туда.
+  const returnTo = routeUserId ? null : safeReturnPath(searchParams.get("next"));
 
   if (isOwnRoute) {
     if (!sessionProfile) return null;
+    if (returnTo) return <Navigate to={returnTo} replace />;
     return <OwnProfileView profile={sessionProfile} />;
   }
 
