@@ -31,7 +31,8 @@ const TITLE_MAX = 150;
 const deps: ArrangementDeps = {
   createResult: (templateId) => createResult(templateId),
   saveResult: (id, input) => saveResult(id, input),
-  publishResult: (id, revision, visibility) => publishList("results", id, revision, visibility),
+  publishResult: (id, revision, visibility) =>
+    publishList("results", id, revision, visibility),
 };
 
 function errorText(error: unknown): string {
@@ -63,7 +64,8 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
       navigate(`/list-results/${result.id}`);
     },
     onError: (error) => {
-      if (error instanceof DraftLeftBehind) void queryClient.invalidateQueries({ queryKey: ["lists"] });
+      if (error instanceof DraftLeftBehind)
+        void queryClient.invalidateQueries({ queryKey: ["lists"] });
     },
   });
 

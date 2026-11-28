@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   copyList,
@@ -14,8 +14,13 @@ import {
   type Visibility,
 } from "@/entities/list";
 import { ApiError } from "@/shared/api";
-import { Button, Modal } from "@/shared/ui";
+import { ActionSheet, Button, Input, Modal, type SheetAction } from "@/shared/ui";
 import { ownerActionMessage, type OwnerAction } from "../model/errorMessage";
+import {
+  ownerActionLayout,
+  toggleVisibilityLabel,
+  type OwnerActionId,
+} from "../model/ownerActionLayout";
 import "./OwnerActions.css";
 
 type OwnerActionsProps = {
@@ -38,11 +43,17 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
 
   const onFail = (action: OwnerAction) => (err: unknown) => {
     // Ревизия устарела: перезапрос, чтобы повтор ушёл со свежей.
-    if (err instanceof ApiError && err.status === 409 && err.code === "REVISION_CONFLICT") {
+    if (
+      err instanceof ApiError &&
+      err.status === 409 &&
+      err.code === "REVISION_CONFLICT"
+    ) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
     setError(
-      err instanceof ApiError ? ownerActionMessage(err, action) : "Не удалось выполнить действие",
+      err instanceof ApiError
+        ? ownerActionMessage(err, action)
+        : "Не удалось выполнить действие",
     );
   };
 
@@ -107,64 +118,59 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
     copy.isPending ||
     remove.isPending;
 
+  const layout = ownerActionLayout(object.status === "published" ? "published" : "draft");
+  const openPublish = () => {
+    setError(null);
+    setPublishOpen(true);
+  };
+  const openDelete = () => {
+    setError(null);
+    setDeleteOpen(true);
+  };
+
+  const sheetActions: Record<
+    Exclude<OwnerActionId, "edit" | "publish" | "share">,
+    SheetAction
+  > = {
+    toggleVisibility: {
+      id: "toggleVisibility",
+      label: toggleVisibilityLabel(object.visibility ?? "public"),
+      onSelect: () => toggleVisibility.mutate(),
+    },
+    unpublish: {
+      id: "unpublish",
+      label: "Снять с публикации",
+      onSelect: () => unpublish.mutate(),
+    },
+    copy: { id: "copy", label: "Сделать копию", onSelect: () => copy.mutate() },
+    delete: { id: "delete", label: "Удалить", danger: true, onSelect: openDelete },
+  };
+
   return (
     <div className="owner-actions">
       <div className="owner-actions__row">
-        <Button asChild variant="secondary">
-          <Link to={`/list-${kind}/${object.id}/edit`}>Редактировать</Link>
-        </Button>
-        {object.status === "draft" ? (
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setPublishOpen(true);
-            }}
-          >
-            Опубликовать
-          </Button>
-        ) : null}
-        {object.status === "published" ? (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => unpublish.mutate()}
-            >
-              Снять с публикации
+        {layout.primary.map((action) =>
+          action === "edit" ? (
+            <Button key={action} asChild variant="secondary">
+              <Link to={`/list-${kind}/${object.id}/edit`}>Редактировать</Link>
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => toggleVisibility.mutate()}
-            >
-              {object.visibility === "unlisted" ? "Показать всем" : "Только по ссылке"}
+          ) : action === "publish" ? (
+            <Button key={action} type="button" disabled={busy} onClick={openPublish}>
+              Опубликовать
             </Button>
-          </>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
+          ) : action === "share" ? (
+            <ShareButton key={action} path={`/list-${kind}/${object.id}`} />
+          ) : null,
+        )}
+        <ActionSheet
+          title="Действия"
           disabled={busy}
-          onClick={() => copy.mutate()}
-        >
-          Копировать
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="owner-actions__danger"
-          disabled={busy}
-          onClick={() => {
-            setError(null);
-            setDeleteOpen(true);
-          }}
-        >
-          Удалить
-        </Button>
+          actions={layout.more.flatMap((action) =>
+            action in sheetActions
+              ? [sheetActions[action as keyof typeof sheetActions]]
+              : [],
+          )}
+        />
       </div>
       {error ? (
         <p className="owner-actions__error" role="alert">
@@ -208,7 +214,11 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
           >
             Отмена
           </Button>
-          <Button type="button" disabled={publish.isPending} onClick={() => publish.mutate()}>
+          <Button
+            type="button"
+            disabled={publish.isPending}
+            onClick={() => publish.mutate()}
+          >
             Опубликовать
           </Button>
         </div>
@@ -236,5 +246,46 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** Копирует ссылку; где буфер недоступен (WebView, http), показывает её для ручного копирования. */
+function ShareButton({ path }: { path: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const url =
+    typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
+
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = window.setTimeout(() => setState("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  async function share() {
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  }
+
+  return (
+    <>
+      <Button type="button" onClick={() => void share()}>
+        {state === "copied" ? "Ссылка скопирована" : "Поделиться"}
+      </Button>
+      {state === "manual" ? (
+        <Input
+          className="owner-actions__share-url"
+          readOnly
+          aria-label="Ссылка на страницу"
+          value={url}
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ) : null}
+    </>
   );
 }

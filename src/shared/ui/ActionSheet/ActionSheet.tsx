@@ -20,7 +20,12 @@ type ActionSheetProps = {
 };
 
 /** Кнопка «⋯» и список редких действий: на телефоне шторкой снизу, на ПК диалогом. */
-export function ActionSheet({ label = "Ещё действия", title, actions, disabled }: ActionSheetProps) {
+export function ActionSheet({
+  label = "Ещё действия",
+  title,
+  actions,
+  disabled,
+}: ActionSheetProps) {
   const [open, setOpen] = useState(false);
   if (actions.length === 0) return null;
 
