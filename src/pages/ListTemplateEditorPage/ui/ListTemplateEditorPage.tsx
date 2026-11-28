@@ -55,7 +55,11 @@ function toApiError(error: unknown): ApiError {
 }
 
 const accountChangedError = () =>
-  new ApiError(0, "ACCOUNT_CHANGED", "Войдите в аккаунт автора, чтобы сохранить изменения.");
+  new ApiError(
+    0,
+    "ACCOUNT_CHANGED",
+    "Войдите в аккаунт автора, чтобы сохранить изменения.",
+  );
 
 const isRevisionConflict = (error: ApiError) =>
   error.status === 409 && error.code === "REVISION_CONFLICT";
@@ -142,7 +146,9 @@ function TemplateEditor({ template }: { template: Template }) {
   const [busy, setBusy] = useState(false);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [visibility, setVisibility] = useState<Visibility>(template.visibility ?? "public");
+  const [visibility, setVisibility] = useState<Visibility>(
+    template.visibility ?? "public",
+  );
   const [actionConflict, setActionConflict] = useState(false);
   const [conflictHidden, setConflictHidden] = useState(false);
   const [conflictBusy, setConflictBusy] = useState(false);
@@ -425,13 +431,15 @@ function TemplateEditor({ template }: { template: Template }) {
                 {type.label}
               </option>
             ))}
-            <option value={MIXED_TYPE_CODE}>{MIXED_TYPE_LABEL} — любые типы вперемешку</option>
+            <option value={MIXED_TYPE_CODE}>
+              {MIXED_TYPE_LABEL} — любые типы вперемешку
+            </option>
           </select>
           <FieldError text={typeError} />
           {!locked && isMixedType(draft.typeCode) ? (
             <span className="template-editor__hint">
-              Можно добавлять произведения любых типов и свои картинки. Тип нельзя
-              сменить после публикации.
+              Можно добавлять произведения любых типов и свои картинки. Тип нельзя сменить
+              после публикации.
             </span>
           ) : null}
         </label>
@@ -482,30 +490,25 @@ function TemplateEditor({ template }: { template: Template }) {
       <footer className="template-editor__footer">
         {auto ? (
           <>
-            <fieldset className="template-editor__formats" disabled={disabled}>
-              <legend>Кто увидит</legend>
-              <label className="template-editor__radio">
-                <input
-                  type="radio"
-                  name="template-visibility"
-                  checked={visibility === "public"}
-                  onChange={() => setVisibility("public")}
-                />
-                Всем
-              </label>
-              <label className="template-editor__radio">
-                <input
-                  type="radio"
-                  name="template-visibility"
-                  checked={visibility === "unlisted"}
-                  onChange={() => setVisibility("unlisted")}
-                />
-                По ссылке
-              </label>
-            </fieldset>
+            <label className="template-editor__radio">
+              <input
+                type="checkbox"
+                checked={visibility === "unlisted"}
+                disabled={disabled}
+                onChange={(event) =>
+                  setVisibility(event.target.checked ? "unlisted" : "public")
+                }
+              />
+              Только по ссылке
+            </label>
             <Button disabled={disabled || hasConflict} onClick={() => void publish()}>
-              {busy ? "Публикуем…" : "Опубликовать"}
+              {busy ? "Публикуем…" : "Готово — расставить"}
             </Button>
+            <p className="muted template-editor__publish-note">
+              {visibility === "unlisted"
+                ? "Набор будет доступен по ссылке — по нему можно будет собрать свой топ"
+                : "Набор станет доступен другим — они смогут собрать по нему свой топ"}
+            </p>
           </>
         ) : (
           <Button
