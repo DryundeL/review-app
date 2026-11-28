@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseReviewBodyHtml, withSpoilers, type ReviewHtmlNode } from "./reviewHtml.ts";
+
+const text = (value: string): ReviewHtmlNode => ({ kind: "text", text: value });
+const el = (tag: string, ...children: ReviewHtmlNode[]): ReviewHtmlNode =>
+  ({ kind: "element", tag, children }) as ReviewHtmlNode;
+
+test("разбирает формат review-api: разрешённые теги без атрибутов", () => {
+  assert.deepEqual(parseReviewBodyHtml("<h3>Итог</h3><p>Раз<br/>два</p>"), [
+    el("h3", text("Итог")),
+    el("p", text("Раз"), el("br"), text("два")),
+  ]);
+  assert.deepEqual(parseReviewBodyHtml("<ul><li><strong>a</strong></li></ul>"), [
+    el("ul", el("li", el("strong", text("a")))),
+  ]);
+  assert.deepEqual(parseReviewBodyHtml("<p>x<br>y</p>"), [
+    el("p", text("x"), el("br"), text("y")),
+  ]);
+});
+
+test("декодирует сущности, которые экранирует review-api", () => {
+  assert.deepEqual(
+    parseReviewBodyHtml("<p>&lt;script&gt; &amp; &#39;a&#39; &#34;b&#34; &quot;c&quot; &#x41;&nbsp;</p>"),
+    [el("p", text("<script> & 'a' \"b\" \"c\" A "))],
+  );
+  // Неизвестная именованная сущность остаётся как есть — это просто текст.
+  assert.deepEqual(parseReviewBodyHtml("<p>&copy;</p>"), [el("p", text("&copy;"))]);
+});
+
+test("любой атрибут, чужой тег, комментарий или лишняя скобка — null (выводим текстом)", () => {
+  for (const value of [
+    '<p onclick="x()">a</p>',
+    "<p class=a>a</p>",
+    '<img src=x onerror="alert(1)">',
+    "<script>alert(1)</script>",
+    "<svg><script>alert(1)</script></svg>",
+    "<a href='javascript:alert(1)'>a</a>",
+    "<!-- x --><p>a</p>",
+    "<p>a < b</p>",
+    "<p>a > b</p>",
+    "<P>a</P>",
+    "<p/ onclick=x>a</p>",
+    "<style>p{}</style>",
+  ]) {
+    assert.equal(parseReviewBodyHtml(value), null, value);
+  }
+});
+
+test("незакрытые теги закрываются в конце, лишний закрывающий пропускается", () => {
+  assert.deepEqual(parseReviewBodyHtml("<p>a<strong>b"), [
+    el("p", text("a"), el("strong", text("b"))),
+  ]);
+  assert.deepEqual(parseReviewBodyHtml("<p>a</em>b</p>"), [el("p", text("a"), text("b"))]);
+  assert.deepEqual(parseReviewBodyHtml("<p><em>a</p>b"), [
+    el("p", el("em", text("a"))),
+    text("b"),
+  ]);
+});
+
+test("спойлеры ||…|| внутри текста становятся отдельными узлами без разделителей", () => {
+  const tree = parseReviewBodyHtml("<p>до ||тайна|| после</p>");
+  assert.ok(tree);
+  assert.deepEqual(withSpoilers(tree), [
+    el("p", text("до "), { kind: "spoiler", text: "тайна" }, text(" после")),
+  ]);
+});
+
+test("спойлер через теги прячет текст в каждом из них", () => {
+  const tree = parseReviewBodyHtml("<p>a ||b</p><p><em>c</em>|| d</p>");
+  assert.ok(tree);
+  assert.deepEqual(withSpoilers(tree), [
+    el("p", text("a "), { kind: "spoiler", text: "b" }),
+    el("p", el("em", { kind: "spoiler", text: "c" }), text(" d")),
+  ]);
+});
+
+test("незакрытый спойлер остаётся текстом", () => {
+  const tree = parseReviewBodyHtml("<p>a || b</p>");
+  assert.ok(tree);
+  assert.deepEqual(withSpoilers(tree), [el("p", text("a || b"))]);
+});

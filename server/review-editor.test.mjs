@@ -154,12 +154,11 @@ try {
   await test("HTML spoilers stay hidden and respond to Enter and Space", async () => {
     try {
       await render(SpoilerText, {
-        text: "<h3>Раздел</h3><p>до ||<strong>секрет</strong>|| после<img src=x onerror=alert(1)></p>",
+        text: "<h3>Раздел</h3><p>до ||<strong>секрет</strong>|| после</p>",
       });
       const spoiler = document.querySelector('[role="button"]');
       assert.equal(spoiler.getAttribute("aria-expanded"), "false");
       assert.doesNotMatch(document.body.textContent, /секрет/);
-      assert.equal(document.querySelector("img"), null);
       await act(async () =>
         spoiler.dispatchEvent(
           new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
@@ -173,6 +172,18 @@ try {
         ),
       );
       assert.equal(spoiler.getAttribute("aria-expanded"), "false");
+    } finally {
+      await cleanup();
+    }
+  });
+  await test("a body outside the review-api format is shown only as text", async () => {
+    try {
+      await render(SpoilerText, {
+        text: "<p>до ||секрет|| после<img src=x onerror=alert(1)></p>",
+      });
+      assert.equal(document.querySelector("img"), null);
+      assert.equal(document.querySelector("p"), null);
+      assert.match(document.body.textContent, /<img src=x onerror=alert\(1\)>/);
     } finally {
       await cleanup();
     }

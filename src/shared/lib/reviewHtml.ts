@@ -1,0 +1,166 @@
+/**
+ * Тело отзыва без DOM: работает одинаково на сервере (SSR) и в браузере.
+ *
+ * Понимает только формат, который сохраняет review-api (parseBody в домене reviews):
+ * теги из REVIEW_BODY_TAGS без атрибутов, текст с экранированными `<>&'"`.
+ * Всё остальное — атрибут, чужой тег, комментарий, лишняя угловая скобка — не
+ * разбирается: parseReviewBodyHtml возвращает null, и тело выводится как текст.
+ * Результат — дерево данных, из которого React строит элементы; сырой HTML в
+ * страницу не попадает.
+ */
+
+export const REVIEW_BODY_TAGS = [
+  "p",
+  "br",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "s",
+  "u",
+  "blockquote",
+  "pre",
+  "code",
+  "h3",
+  "ul",
+  "ol",
+  "li",
+  "span",
+] as const;
+
+export type ReviewBodyTag = (typeof REVIEW_BODY_TAGS)[number];
+
+export type ReviewHtmlNode =
+  | { kind: "text"; text: string }
+  | { kind: "spoiler"; text: string }
+  | { kind: "element"; tag: ReviewBodyTag; children: ReviewHtmlNode[] };
+
+type ElementNode = Extract<ReviewHtmlNode, { kind: "element" }>;
+
+const ALLOWED = new Set<string>(REVIEW_BODY_TAGS);
+const TAG_RE = /<(\/?)([a-z0-9]+)(\s*\/)?>/y;
+const ENTITY_RE = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi;
+const NAMED: Record<string, string> = {
+  lt: "<",
+  gt: ">",
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+/** Похоже ли тело на HTML (иначе это старый текст с ||спойлерами||). */
+export function isHtmlBody(value: string): boolean {
+  return /<\/?[a-z][^>]*>|&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(value);
+}
+
+function decodeEntities(value: string): string {
+  return value.replace(ENTITY_RE, (match, dec?: string, hex?: string, name?: string) => {
+    if (name !== undefined) return NAMED[name.toLowerCase()] ?? match;
+    const code = dec !== undefined ? Number(dec) : parseInt(hex ?? "", 16);
+    const valid =
+      code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+    return valid ? String.fromCodePoint(code) : match;
+  });
+}
+
+/** Дерево тела отзыва или null, если это не формат review-api. */
+export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
+  const root: ReviewHtmlNode[] = [];
+  const stack: ElementNode[] = [];
+  const children = () => (stack.length ? stack[stack.length - 1].children : root);
+  let pos = 0;
+
+  while (pos < value.length) {
+    const lt = value.indexOf("<", pos);
+    const end = lt === -1 ? value.length : lt;
+    if (end > pos) {
+      const raw = value.slice(pos, end);
+      if (raw.includes(">")) return null;
+      children().push({ kind: "text", text: decodeEntities(raw) });
+      pos = end;
+      continue;
+    }
+
+    TAG_RE.lastIndex = pos;
+    const match = TAG_RE.exec(value);
+    if (!match) return null;
+    const [whole, closing, name, selfClosing] = match;
+    if (!ALLOWED.has(name) || (closing && selfClosing)) return null;
+    pos += whole.length;
+    const tag = name as ReviewBodyTag;
+
+    if (tag === "br") {
+      if (!closing) children().push({ kind: "element", tag, children: [] });
+      continue;
+    }
+    if (closing) {
+      // Как браузер: закрываем до совпадающего тега, лишний закрывающий пропускаем.
+      const index = stack.map((node) => node.tag).lastIndexOf(tag);
+      if (index !== -1) stack.length = index;
+      continue;
+    }
+    const node: ElementNode = { kind: "element", tag, children: [] };
+    children().push(node);
+    if (!selfClosing) stack.push(node);
+  }
+  return root;
+}
+
+/**
+ * Помечает спойлеры ||…||. Разделители могут стоять в разных текстовых узлах:
+ * текст между ними прячется в каждом узле отдельно, разделители убираются.
+ */
+export function withSpoilers(nodes: ReviewHtmlNode[]): ReviewHtmlNode[] {
+  const texts: string[] = [];
+  (function collect(list: ReviewHtmlNode[]) {
+    for (const node of list) {
+      if (node.kind === "text") texts.push(node.text);
+      else if (node.kind === "element") collect(node.children);
+    }
+  })(nodes);
+  const full = texts.join("");
+  const ranges: [number, number][] = [];
+  for (const match of full.matchAll(/\|\|([\s\S]*?)\|\|/g))
+    ranges.push([match.index, match.index + match[0].length]);
+  if (ranges.length === 0) return nodes;
+
+  let offset = 0;
+  let rangeIndex = 0;
+  function split(value: string): ReviewHtmlNode[] {
+    const out: ReviewHtmlNode[] = [];
+    let plain = "";
+    let secret = "";
+    const flush = () => {
+      if (plain) out.push({ kind: "text", text: plain });
+      if (secret) out.push({ kind: "spoiler", text: secret });
+      plain = "";
+      secret = "";
+    };
+    for (let i = 0; i < value.length; i++) {
+      const at = offset + i;
+      while (ranges[rangeIndex] && at >= ranges[rangeIndex][1]) rangeIndex++;
+      const range = ranges[rangeIndex];
+      const inside = range !== undefined && at >= range[0];
+      if (inside && (at < range[0] + 2 || at >= range[1] - 2)) continue;
+      if (inside) {
+        if (plain) flush();
+        secret += value[i];
+      } else {
+        if (secret) flush();
+        plain += value[i];
+      }
+    }
+    flush();
+    offset += value.length;
+    return out;
+  }
+  function walk(list: ReviewHtmlNode[]): ReviewHtmlNode[] {
+    return list.flatMap((node): ReviewHtmlNode[] => {
+      if (node.kind === "text") return split(node.text);
+      if (node.kind === "element") return [{ ...node, children: walk(node.children) }];
+      return [node];
+    });
+  }
+  return walk(nodes);
+}

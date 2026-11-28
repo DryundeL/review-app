@@ -2,11 +2,10 @@ import { createElement, useId, useState, type ReactNode } from "react";
 import { parseSpoilerText } from "@/shared/lib/spoilerText";
 import {
   isHtmlBody,
-  REVIEW_BODY_TAGS,
-  sanitizeReviewBody,
-  spoilerEditorHtml,
-  parseReviewHtml,
-} from "@/shared/lib/reviewBody";
+  parseReviewBodyHtml,
+  withSpoilers,
+  type ReviewHtmlNode,
+} from "@/shared/lib/reviewHtml";
 import { cn } from "@/shared/lib/cn";
 import "./SpoilerText.css";
 
@@ -18,11 +17,12 @@ type SpoilerTextProps = {
 };
 
 export function SpoilerText({ text, className, preview = false }: SpoilerTextProps) {
-  if (isHtmlBody(text)) {
-    const doc = parseReviewHtml(spoilerEditorHtml(sanitizeReviewBody(text)));
+  // Без DOM: одинаково на сервере и в браузере. Не формат review-api — выводим текстом.
+  const tree = isHtmlBody(text) ? parseReviewBodyHtml(text) : null;
+  if (tree) {
     return (
       <div className={cn("spoiler-text", className)}>
-        {renderHtmlNodes(doc.body.childNodes, preview)}
+        {renderHtmlNodes(withSpoilers(tree), preview)}
       </div>
     );
   }
@@ -41,18 +41,13 @@ export function SpoilerText({ text, className, preview = false }: SpoilerTextPro
   );
 }
 
-function renderHtmlNodes(nodes: NodeListOf<ChildNode>, preview: boolean): ReactNode[] {
-  return Array.from(nodes, (node, index) => {
-    if (node.nodeType === 3) return node.textContent;
-    if (node.nodeType !== 1) return null;
-    const element = node as Element;
-    const tag = element.localName;
-    if (!REVIEW_BODY_TAGS.includes(tag)) return null;
-    const children = renderHtmlNodes(element.childNodes, preview);
-    if (tag === "span" && element.getAttribute("data-spoiler") === "true") {
-      return <SpoilerPlaque key={index} text={children} lockedOpen={preview} />;
-    }
-    return createElement(tag, { key: index }, ...(tag === "br" ? [] : children));
+function renderHtmlNodes(nodes: ReviewHtmlNode[], preview: boolean): ReactNode[] {
+  return nodes.map((node, index) => {
+    if (node.kind === "text") return node.text;
+    if (node.kind === "spoiler")
+      return <SpoilerPlaque key={index} text={node.text} lockedOpen={preview} />;
+    if (node.tag === "br") return createElement("br", { key: index });
+    return createElement(node.tag, { key: index }, ...renderHtmlNodes(node.children, preview));
   });
 }
 

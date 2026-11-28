@@ -1,54 +1,24 @@
 import DOMPurify from "dompurify";
+import { REVIEW_BODY_TAGS } from "./reviewHtml.ts";
 
-let purifier = DOMPurify;
-let serverParse: ((value: string) => Document) | undefined;
+// Редактор и проверки черновика работают только в браузере: DOMPurify и DOMParser
+// берут его DOM. SSR тело отзыва разбирает без DOM — см. reviewHtml.ts.
+export { isHtmlBody, REVIEW_BODY_TAGS } from "./reviewHtml.ts";
 
-export function configureReviewHtml(environment: {
-  purifier: typeof DOMPurify;
-  parse: (value: string) => Document;
-}) {
-  purifier = environment.purifier;
-  serverParse = environment.parse;
-}
-
-export function parseReviewHtml(value: string): Document {
-  return serverParse
-    ? serverParse(value)
-    : new DOMParser().parseFromString(value, "text/html");
+function parseReviewHtml(value: string): Document {
+  return new DOMParser().parseFromString(value, "text/html");
 }
 
 export const MAX_REVIEW_BODY = 20_000;
-export const REVIEW_BODY_TAGS = [
-  "p",
-  "br",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "s",
-  "u",
-  "blockquote",
-  "pre",
-  "code",
-  "h3",
-  "ul",
-  "ol",
-  "li",
-  "span",
-];
 
 export function unicodeLength(value: string): number {
   return Array.from(value).length;
 }
 
-export function isHtmlBody(value: string): boolean {
-  return /<\/?[a-z][^>]*>|&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]+);/i.test(value);
-}
-
 /** No URLs, styles, event handlers, SVG, media, or arbitrary data attributes. */
 export function sanitizeReviewBody(value: string): string {
-  return purifier.sanitize(value, {
-    ALLOWED_TAGS: REVIEW_BODY_TAGS,
+  return DOMPurify.sanitize(value, {
+    ALLOWED_TAGS: [...REVIEW_BODY_TAGS],
     ALLOWED_ATTR: [],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
@@ -56,7 +26,7 @@ export function sanitizeReviewBody(value: string): string {
 }
 
 export function reviewBodyText(value: string): string {
-  const fragment = purifier.sanitize(value, {
+  const fragment = DOMPurify.sanitize(value, {
     ALLOWED_TAGS: [],
     ALLOWED_ATTR: [],
     RETURN_DOM_FRAGMENT: true,

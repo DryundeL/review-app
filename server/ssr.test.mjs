@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createServer, request } from "node:http";
+import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { createAppServer } from "./index.mjs";
 import { serializeState, renderHead } from "./html.mjs";
@@ -26,6 +27,8 @@ const listTemplate = {
   canCreateResult: true,
 };
 const xssId = "77777777-7777-4777-8777-777777777777";
+const spoilerReviewId = "22222222-2222-4222-8222-000000000001";
+const foreignBodyReviewId = "22222222-2222-4222-8222-000000000002";
 const media = {
   id: mediaId,
   title: "Матрица SSR",
@@ -92,6 +95,19 @@ before(async () => {
       });
     if (path.endsWith("/top-reviews")) return json({ items: [review] });
     if (path === `/v1/reviews/${reviewId}`) return json(review);
+    if (path === `/v1/reviews/${spoilerReviewId}`)
+      return json({
+        ...review,
+        id: spoilerReviewId,
+        body: "<p>Финал: ||герой выживает|| и всё</p><p>&lt;b&gt;не тег&lt;/b&gt; &amp; кавычки &#39;x&#39;</p>",
+      });
+    // Не формат review-api (он такое не сохранит) — SSR всё равно не должен выдать это HTML.
+    if (path === `/v1/reviews/${foreignBodyReviewId}`)
+      return json({
+        ...review,
+        id: foreignBodyReviewId,
+        body: '<p onclick="steal()">Текст</p><img src=x onerror="alert(1)"><script>alert(2)</script>',
+      });
     if (path === `/v1/reviews/${draftId}`)
       return json({ ...review, id: draftId, status: "draft", title: "DRAFT SECRET" });
     if (path === `/v1/list-templates/${templateId}`) return json(listTemplate);
@@ -249,6 +265,28 @@ test("guest can read a review and sees login instead of voting controls", async 
     /class="review-page__vote"[^>]*>\s*<a[^>]*href="\/profile"[^>]*>Войти<\/a>/,
   );
   assert.doesNotMatch(html, /aria-label="(?:Нравится|Не нравится)"/);
+});
+
+test("review body renders from the review-api format without a DOM: spoilers hidden, entities as text", async () => {
+  const html = await (await fetch(`${base}/reviews/${spoilerReviewId}`)).text();
+  const root = html.split('<div id="root">')[1].split('<script id="__REVIEW_SSR__"')[0];
+  assert.match(root, /<p>Финал: <span role="button"[^>]*>.*?Спойлер.*?<\/span> и всё<\/p>/s);
+  assert.ok(!root.includes("герой выживает"), "spoiler text must not be in SSR HTML");
+  assert.ok(!root.includes("||"));
+  assert.ok(root.includes("&lt;b&gt;не тег&lt;/b&gt; &amp; кавычки &#x27;x&#x27;"));
+});
+
+test("SSR bundle does not load a DOM implementation", async () => {
+  // jsdom импортировался на прод-сервере больше минуты и задерживал старт SSR.
+  const bundle = await readFile(new URL("../dist/server/entry-server.js", import.meta.url), "utf8");
+  assert.doesNotMatch(bundle, /from\s*["'](?:jsdom|dompurify)["']/);
+});
+
+test("review body in a foreign format is rendered only as text", async () => {
+  const html = await (await fetch(`${base}/reviews/${foreignBodyReviewId}`)).text();
+  const body = html.split('<div class="review-page__blocks">')[1].split('<div class="review-page__vote"')[0];
+  assert.ok(!/<(?:img|script|p)\b|<[a-z][^>]*\son[a-z]+=/i.test(body), body);
+  assert.ok(body.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
 });
 
 test("comment editor is never server-rendered, so cold and warm SSR match", async () => {
