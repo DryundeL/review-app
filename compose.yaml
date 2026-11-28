@@ -25,11 +25,13 @@ services:
       # Health matters only for the deploy (compose --wait): at start checks run
       # every start_interval until healthy, then once a day. Nothing restarts an
       # unhealthy container, so frequent checks would only cost CPU on the
-      # 2-core server.
+      # 2-core server. start_period must cover the slowest start (the SSR import
+      # has taken over 4 minutes under load): once it ends, the next check is a
+      # day away and the deploy would never see the container healthy.
       interval: 24h
       timeout: 10s
       retries: 3
-      start_period: 120s
+      start_period: 600s
       start_interval: 5s
     logging:
       driver: json-file

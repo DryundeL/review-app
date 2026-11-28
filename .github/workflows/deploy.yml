@@ -61,7 +61,8 @@ jobs:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Pull plus up to 10 minutes of health wait (deploy/pull.sh).
+    timeout-minutes: 20
     # Read-only token: the server receives it only to pull this release.
     permissions:
       contents: read
