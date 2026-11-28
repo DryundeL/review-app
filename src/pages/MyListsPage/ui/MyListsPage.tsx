@@ -26,7 +26,7 @@ function parseStatus(value: string | null): ListFilters["status"] {
 
 export function MyListsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  // ?create=template — пришли из раздела шаблонов по кнопке «Создать шаблон».
+  // ?create=template — пришли из «Создать топ → Свой набор с нуля».
   const [createOpen, setCreateOpen] = useState(
     () => searchParams.get("create") === "template",
   );
@@ -60,10 +60,7 @@ export function MyListsPage() {
 
       <div className="my-lists-page__actions">
         <Button asChild>
-          <Link to="/lists?tab=templates">Составить топ</Link>
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>
-          Создать шаблон
+          <Link to="/lists?create=1">Создать топ</Link>
         </Button>
       </div>
 
@@ -102,14 +99,10 @@ export function MyListsPage() {
       </select>
 
       {kind === "results" ? (
-        <ListsHint>
-          Топ — ваша расстановка элементов шаблона. Черновик видите только вы, после
-          публикации топ появится в ленте.
-        </ListsHint>
+        <ListsHint>Ваши расстановки. Черновики видите только вы.</ListsHint>
       ) : (
         <ListsHint>
-          Шаблон — набор произведений, по которому вы и другие пользователи составляют свои
-          топы. Опубликуйте его, чтобы им могли пользоваться.
+          Ваши наборы элементов. По опубликованному набору свой топ может собрать любой.
         </ListsHint>
       )}
 
@@ -121,19 +114,16 @@ export function MyListsPage() {
             <p>Здесь ничего нет.</p>
           ) : kind === "results" ? (
             <>
-              <p>У вас пока нет топов. Выберите шаблон и расставьте элементы по-своему.</p>
+              <p>У вас пока нет топов.</p>
               <Button asChild>
-                <Link to="/lists?tab=templates">Выбрать шаблон</Link>
+                <Link to="/lists?create=1">Создать топ</Link>
               </Button>
             </>
           ) : (
             <>
-              <p>
-                У вас пока нет шаблонов. Создайте свой, если подходящего в разделе
-                шаблонов нет.
-              </p>
+              <p>У вас пока нет своих наборов.</p>
               <Button type="button" onClick={() => setCreateOpen(true)}>
-                Создать шаблон
+                Собрать набор
               </Button>
             </>
           )

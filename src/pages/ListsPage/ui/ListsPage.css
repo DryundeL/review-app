@@ -72,3 +72,50 @@
   padding: 0 var(--space-3);
   font-size: 0.875rem;
 }
+
+.lists-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lists-create__choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lists-create__choice:hover,
+.lists-create__choice:focus-visible {
+  border-color: var(--color-accent, var(--color-border));
+}
+
+.lists-create__title {
+  font-weight: 600;
+}
+
+.lists-create__text {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.lists-page__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.lists-page__header-actions .ui-button {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: 0.875rem;
+}

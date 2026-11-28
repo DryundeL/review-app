@@ -2,13 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuthSession } from "@/features/auth";
-import { MIXED_TYPE_CODE, type Format, type ListFilters, type ListScope } from "@/entities/list";
+import {
+  MIXED_TYPE_CODE,
+  type Format,
+  type ListFilters,
+  type ListScope,
+} from "@/entities/list";
 import { fetchReviewTypes } from "@/entities/settings";
 import { useDebouncedValue, usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
 import { Button, Input } from "@/shared/ui";
 import { FORMAT_LABELS } from "@/widgets/ListCard";
 import { ListsFeed, ListsHint } from "@/widgets/ListsFeed";
+import { CreateTopModal } from "./CreateTopModal";
 import "./ListsPage.css";
 
 // Топы — то, ради чего приходят; шаблоны — заготовки, из которых их составляют.
@@ -33,6 +39,8 @@ export function ListsPage() {
   const urlQ = searchParams.get("q") ?? "";
 
   const [q, setQ] = useState(urlQ.slice(0, Q_MAX));
+  // ?create=1 — пришли из меню «Добавить → Топ» или из «Моих топов».
+  const [createOpen, setCreateOpen] = useState(() => searchParams.get("create") === "1");
   const debouncedQ = useDebouncedValue(q, 300).trim();
 
   usePageMeta(metaForPath("/lists"));
@@ -74,11 +82,16 @@ export function ListsPage() {
     <section className="lists-page">
       <div className="lists-page__header">
         <h1 className="lists-page__title">Топы</h1>
-        {profile ? (
-          <Button asChild variant="secondary" className="lists-page__mine">
-            <Link to="/my-lists">Мои топы и шаблоны</Link>
+        <div className="lists-page__header-actions">
+          {profile ? (
+            <Button asChild variant="secondary" className="lists-page__mine">
+              <Link to="/my-lists">Мои топы и шаблоны</Link>
+            </Button>
+          ) : null}
+          <Button type="button" onClick={() => setCreateOpen(true)}>
+            Создать топ
           </Button>
-        ) : null}
+        </div>
       </div>
 
       <div className="lists-page__tabs" role="tablist" aria-label="Раздел">
@@ -102,36 +115,11 @@ export function ListsPage() {
         ))}
       </div>
 
-      {kind === "results" ? (
-        <ListsHint
-          action={
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => patchParams({ tab: "templates" })}
-            >
-              Составить свой топ
-            </Button>
-          }
-        >
-          Тир-листы, рейтинги и подборки пользователей. Свой топ составляется по шаблону:
-          выберите шаблон и расставьте элементы.
-        </ListsHint>
-      ) : (
-        <ListsHint
-          action={
-            profile ? (
-              <Button asChild variant="secondary">
-                <Link to="/my-lists?create=template">Создать шаблон</Link>
-              </Button>
-            ) : null
-          }
-        >
-          Шаблон — набор произведений. Откройте шаблон, расставьте элементы по-своему и
-          опубликуйте свой топ.
-          {profile ? " Не нашли подходящий — создайте свой." : null}
-        </ListsHint>
-      )}
+      <ListsHint>
+        {kind === "results"
+          ? "Тир-листы, рейтинги и подборки пользователей. Понравился — соберите свой вариант"
+          : "Откройте набор и расставьте элементы по-своему"}
+      </ListsHint>
 
       <Input
         type="search"
@@ -180,15 +168,22 @@ export function ListsPage() {
         emptyState={
           kind === "results" ? (
             <>
-              <p>Топов пока нет. Станьте первым — выберите шаблон и составьте свой.</p>
-              <Button type="button" onClick={() => patchParams({ tab: "templates" })}>
-                К шаблонам
+              <p>Топов пока нет. Станьте первым.</p>
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                Создать топ
               </Button>
             </>
           ) : (
             <p>Шаблонов по этим условиям нет. Попробуйте изменить поиск или фильтры.</p>
           )
         }
+      />
+      <CreateTopModal
+        open={createOpen}
+        onOpenChange={(next) => {
+          setCreateOpen(next);
+          if (!next && searchParams.has("create")) patchParams({ create: undefined });
+        }}
       />
     </section>
   );

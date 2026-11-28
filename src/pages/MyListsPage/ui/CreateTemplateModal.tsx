@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  FORMAT_HINTS,
   MIXED_TYPE_CODE,
   MIXED_TYPE_LABEL,
   createTemplate,
@@ -73,12 +74,11 @@ export function CreateTemplateModal({
   }
 
   return (
-    <Modal open={open} onOpenChange={handleOpenChange} title="Создать шаблон">
+    <Modal open={open} onOpenChange={handleOpenChange} title="Свой набор">
       <form className="my-lists-page__form" onSubmit={handleSubmit}>
         <p className="my-lists-page__intro">
-          Шаблон — заготовка: вы выбираете произведения, а вы и другие пользователи
-          расставляете их в свои топы. Если хотите просто составить свой топ, найдите
-          готовый шаблон в разделе «Топы».
+          Соберите произведения, затем расставьте их — получится ваш топ. По набору смогут
+          собрать свой и другие.
         </p>
         <label className="my-lists-page__field">
           Тип произведения
@@ -93,7 +93,9 @@ export function CreateTemplateModal({
                 {item.label}
               </option>
             ))}
-            <option value={MIXED_TYPE_CODE}>{MIXED_TYPE_LABEL} — любые типы вперемешку</option>
+            <option value={MIXED_TYPE_CODE}>
+              {MIXED_TYPE_LABEL} — любые типы вперемешку
+            </option>
           </select>
         </label>
 
@@ -108,7 +110,10 @@ export function CreateTemplateModal({
                 checked={format === item}
                 onChange={() => setFormat(item)}
               />
-              {FORMAT_LABELS[item]}
+              <span>
+                {FORMAT_LABELS[item]}
+                <span className="my-lists-page__format-hint">{FORMAT_HINTS[item]}</span>
+              </span>
             </label>
           ))}
         </fieldset>

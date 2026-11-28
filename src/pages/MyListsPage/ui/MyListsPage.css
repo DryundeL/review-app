@@ -100,3 +100,9 @@
   font-size: 0.875rem;
   line-height: 1.45;
 }
+
+.my-lists-page__format-hint {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}

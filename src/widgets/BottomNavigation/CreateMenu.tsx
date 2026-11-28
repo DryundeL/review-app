@@ -15,7 +15,7 @@ const OPTIONS: readonly LiquidMenuOption[] = [
     ),
   },
   {
-    to: "/lists?tab=templates",
+    to: "/lists?create=1",
     tone: "gold",
     title: "Топ",
     text: "Тир-лист, рейтинг, подборка",
