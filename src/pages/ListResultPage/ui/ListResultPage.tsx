@@ -1,23 +1,32 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   isMixedType,
   isOwnerView,
   layoutFromResult,
   listTypeLabel,
   useResultQuery,
+  useTemplateQuery,
   viewResult,
   voteResult,
   type Result,
 } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
-import { CreateResultButton, OwnerActions } from "@/features/manage-list";
-import { ReportListControl } from "@/features/report-list";
+import { ArrangeAndPublish, OwnerActions } from "@/features/manage-list";
+import { ReportListDialog } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
-import { Button, DislikeIcon, LikeIcon, UserAvatar, VoteCounts } from "@/shared/ui";
+import {
+  ActionSheet,
+  Button,
+  DislikeIcon,
+  LikeIcon,
+  UserAvatar,
+  VoteCounts,
+  type SheetAction,
+} from "@/shared/ui";
 import { FORMAT_LABELS } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
 import { ReviewComments } from "@/widgets/ReviewComments/ReviewComments";
@@ -36,10 +45,13 @@ export function ListResultPage() {
     return {
       path,
       title: result.title,
-      description: truncateMeta(result.description || `${result.title} · ${result.template.title}`),
+      description: truncateMeta(
+        result.description || `${result.title} · ${result.template.title}`,
+      ),
       image: result.coverUrl,
       noindex:
-        isOwnerView(result) && (result.status !== "published" || result.visibility === "unlisted"),
+        isOwnerView(result) &&
+        (result.status !== "published" || result.visibility === "unlisted"),
     };
   }, [resultId, result]);
   usePageMeta(pageMeta);
@@ -48,10 +60,13 @@ export function ListResultPage() {
   // автору сервер присылает статус и модерацию.
   const isOpen = Boolean(
     result &&
-      (!isOwnerView(result) ||
-        (result.status === "published" && result.moderation !== "hidden")),
+    (!isOwnerView(result) ||
+      (result.status === "published" && result.moderation !== "hidden")),
   );
   const isOwn = Boolean(result && profile && result.author.id === profile.id);
+  const navigate = useNavigate();
+  const [arranging, setArranging] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     if (!profile || !resultId || !isOpen || isOwn) return;
@@ -83,17 +98,34 @@ export function ListResultPage() {
   const owner = isOwnerView(result);
   const typeLabel = listTypeLabel(result.typeCode);
   const template = result.template;
-  const templateAuthor = template.author?.username;
   const canOpenTemplate = result.canCreateOwn && Boolean(template.id);
+  const moreActions: SheetAction[] = [];
+  if (canOpenTemplate && template.id) {
+    const templateId = template.id;
+    moreActions.push({
+      id: "template",
+      label: `Шаблон «${template.title}»`,
+      onSelect: () => navigate(`/list-templates/${templateId}`),
+    });
+  }
+  moreActions.push({
+    id: "report",
+    label: "Пожаловаться",
+    onSelect: () => setReportOpen(true),
+  });
 
   return (
     <article className="result-page screen">
       {owner ? (
         <div className="result-page__banners">
           {result.moderation === "hidden" ? (
-            <p className="result-page__banner result-page__banner--danger">Скрыто модератором</p>
+            <p className="result-page__banner result-page__banner--danger">
+              Скрыто модератором
+            </p>
           ) : null}
-          {result.status === "draft" ? <p className="result-page__banner">Черновик</p> : null}
+          {result.status === "draft" ? (
+            <p className="result-page__banner">Черновик</p>
+          ) : null}
           {result.visibility === "unlisted" ? (
             <p className="result-page__banner">Доступно по ссылке</p>
           ) : null}
@@ -114,7 +146,7 @@ export function ListResultPage() {
             />
             <span>{result.author.username}</span>
           </Link>
-          {!owner ? <ReportListControl kind="results" id={result.id} /> : null}
+          {!owner ? <ActionSheet title="Ещё" actions={moreActions} /> : null}
         </div>
         {result.description ? (
           <p className="result-page__description">{result.description}</p>
@@ -128,16 +160,6 @@ export function ListResultPage() {
             />
           </p>
         ) : null}
-        <p className="result-page__source">
-          По шаблону{" "}
-          «
-          {canOpenTemplate ? (
-            <Link to={`/list-templates/${template.id}`}>{template.title}</Link>
-          ) : (
-            template.title
-          )}
-          »{templateAuthor ? ` · ${templateAuthor}` : null}
-        </p>
       </header>
 
       {owner ? <OwnerActions kind="results" object={result} /> : null}
@@ -150,11 +172,32 @@ export function ListResultPage() {
         showItemTypes={isMixedType(result.typeCode)}
       />
 
-      {canOpenTemplate && template.id ? (
-        <CreateResultButton templateId={template.id} label="Составить свой топ по этому шаблону" />
+      {(isOpen && profile && !isOwn) || (canOpenTemplate && !owner && !arranging) ? (
+        <div className="result-page__actions">
+          {isOpen && profile && !isOwn ? <ResultVote result={result} /> : null}
+          {canOpenTemplate && !owner && !arranging ? (
+            profile ? (
+              <Button type="button" onClick={() => setArranging(true)}>
+                Собрать свой вариант
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to="/profile">Войти и собрать свой</Link>
+              </Button>
+            )
+          ) : null}
+        </div>
       ) : null}
 
-      {isOpen && profile && !isOwn ? <ResultVote result={result} /> : null}
+      {arranging && template.id ? <OwnArrangement templateId={template.id} /> : null}
+      {!owner ? (
+        <ReportListDialog
+          kind="results"
+          id={result.id}
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+        />
+      ) : null}
       {isOpen ? (
         <ReviewComments key={result.id} reviewId={result.id} target="list-results" />
       ) : null}
@@ -210,5 +253,28 @@ function ResultVote({ result }: { result: Result }) {
         <span>{result.dislikesCount}</span>
       </Button>
     </div>
+  );
+}
+
+/** «Собрать свой вариант»: расстановка по шаблону прямо под чужим топом. */
+function OwnArrangement({ templateId }: { templateId: string }) {
+  const { profile } = useAuthSession();
+  const query = useTemplateQuery(templateId, profile?.id ?? null);
+  const template = query.data;
+  if (query.isLoading) {
+    return (
+      <p className="muted" aria-busy="true">
+        Загрузка…
+      </p>
+    );
+  }
+  if (!template || !template.canCreateResult) {
+    return <p className="result-page__notice">Этот набор сейчас недоступен</p>;
+  }
+  return (
+    <section className="result-page__own" aria-label="Свой вариант">
+      <h2 className="result-page__own-title">Свой вариант</h2>
+      <ArrangeAndPublish template={template} />
+    </section>
   );
 }

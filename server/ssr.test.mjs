@@ -228,7 +228,8 @@ test("SSR renders public list template and result pages for guests", async () =>
   const result = await page(`/list-results/${resultId}`);
   assert.equal(result.response.status, 200, result.html.slice(0, 500));
   assert.ok(result.html.includes("Топ SSR"));
-  assert.ok(!result.html.includes("Составить свой топ по этому шаблону"));
+  assert.ok(!result.html.includes("Собрать свой вариант"));
+  assert.ok(!result.html.includes("По шаблону"));
 });
 
 test("guest 404 for hidden list objects returns a real 404", async () => {
