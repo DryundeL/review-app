@@ -39,8 +39,14 @@ export function ListsPage() {
   const urlQ = searchParams.get("q") ?? "";
 
   const [q, setQ] = useState(urlQ.slice(0, Q_MAX));
-  // ?create=1 — пришли из меню «Добавить → Топ» или из «Моих топов».
-  const [createOpen, setCreateOpen] = useState(() => searchParams.get("create") === "1");
+  // ?create=1 — пришли из меню «Добавить → Топ» или из «Моих топов». Берём из URL, а не
+  // только при монтировании: «Добавить → Топ» на этой же странице её не перемонтирует.
+  const [localCreateOpen, setLocalCreateOpen] = useState(false);
+  const createOpen = localCreateOpen || searchParams.get("create") === "1";
+  function setCreateOpen(next: boolean) {
+    setLocalCreateOpen(next);
+    if (!next && searchParams.has("create")) patchParams({ create: undefined });
+  }
   const debouncedQ = useDebouncedValue(q, 300).trim();
 
   usePageMeta(metaForPath("/lists"));
@@ -179,13 +185,7 @@ export function ListsPage() {
           )
         }
       />
-      <CreateTopModal
-        open={createOpen}
-        onOpenChange={(next) => {
-          setCreateOpen(next);
-          if (!next && searchParams.has("create")) patchParams({ create: undefined });
-        }}
-      />
+      <CreateTopModal open={createOpen} onOpenChange={setCreateOpen} />
     </section>
   );
 }

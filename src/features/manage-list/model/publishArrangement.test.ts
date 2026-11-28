@@ -6,13 +6,17 @@ import {
   DraftLeftBehind,
   NotReady,
   publishArrangement,
+  publishErrorText,
   type ArrangementDeps,
 } from "./publishArrangement.ts";
 
 const tier: Tier = { id: "tier-s", name: "S", color: "#ff7f7f" };
 const template = { id: "T", tiers: [tier] };
 
-function result(revision: number | undefined, status: "draft" | "published" = "draft"): Result {
+function result(
+  revision: number | undefined,
+  status: "draft" | "published" = "draft",
+): Result {
   return {
     id: "R",
     typeCode: "anime",
@@ -79,7 +83,12 @@ test("публикует: create → save с entries и title → publish с rev
 test("пустое название → NotReady('title'), запросов нет", async () => {
   const { deps, calls } = fakeDeps();
   await assert.rejects(
-    publishArrangement(deps, { template, layout: placed, title: "   ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: placed,
+      title: "   ",
+      visibility: "public",
+    }),
     (error: unknown) => error instanceof NotReady && error.field === "title",
   );
   assert.deepEqual(calls, []);
@@ -88,7 +97,12 @@ test("пустое название → NotReady('title'), запросов не
 test("пустая раскладка → NotReady('entries'), запросов нет", async () => {
   const { deps, calls } = fakeDeps();
   await assert.rejects(
-    publishArrangement(deps, { template, layout: empty, title: "Топ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: empty,
+      title: "Топ",
+      visibility: "public",
+    }),
     (error: unknown) => error instanceof NotReady && error.field === "entries",
   );
   assert.deepEqual(calls, []);
@@ -102,7 +116,12 @@ test("createResult упал → исходная ошибка, не DraftLeftBeh
     },
   });
   await assert.rejects(
-    publishArrangement(deps, { template, layout: placed, title: "Топ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
     (error: unknown) => error === boom,
   );
 });
@@ -114,7 +133,12 @@ test("saveResult упал → DraftLeftBehind с resultId созданного",
     },
   });
   await assert.rejects(
-    publishArrangement(deps, { template, layout: placed, title: "Топ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
     (error: unknown) => error instanceof DraftLeftBehind && error.resultId === "R",
   );
   assert.deepEqual(calls, ["create:T"]);
@@ -128,7 +152,12 @@ test("publishResult упал → DraftLeftBehind с resultId и исходной
     },
   });
   await assert.rejects(
-    publishArrangement(deps, { template, layout: placed, title: "Топ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
     (error: unknown) =>
       error instanceof DraftLeftBehind && error.resultId === "R" && error.cause === boom,
   );
@@ -142,8 +171,81 @@ test("у созданного нет revision → DraftLeftBehind, save не в�
     },
   });
   await assert.rejects(
-    publishArrangement(deps, { template, layout: placed, title: "Топ", visibility: "public" }),
+    publishArrangement(deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
     (error: unknown) => error instanceof DraftLeftBehind && error.resultId === "R",
   );
   assert.deepEqual(calls, ["create:T"]);
+});
+
+test("DraftLeftBehind помнит, на каком шаге упало", async () => {
+  const saveFail = fakeDeps({
+    saveResult: async () => {
+      throw new Error("x");
+    },
+  });
+  await assert.rejects(
+    publishArrangement(saveFail.deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
+    (error: unknown) => error instanceof DraftLeftBehind && error.stage === "save",
+  );
+  const publishFail = fakeDeps({
+    publishResult: async () => {
+      throw new Error("x");
+    },
+  });
+  await assert.rejects(
+    publishArrangement(publishFail.deps, {
+      template,
+      layout: placed,
+      title: "Топ",
+      visibility: "public",
+    }),
+    (error: unknown) => error instanceof DraftLeftBehind && error.stage === "publish",
+  );
+});
+
+test("publishErrorText: расстановка не сохранилась — честно и с причиной", () => {
+  const cause = {
+    status: 422,
+    code: "VALIDATION_ERROR",
+    message: "bad",
+    details: { field: "title" },
+  };
+  assert.equal(
+    publishErrorText(new DraftLeftBehind("R", "save", cause)),
+    "Топ создан, но расстановку сохранить не удалось. Не хватает: названия",
+  );
+});
+
+test("publishErrorText: не опубликовался — черновик и причина", () => {
+  const cause = { status: 403, code: "HIDDEN_BY_MODERATOR", message: "x" };
+  assert.equal(
+    publishErrorText(new DraftLeftBehind("R", "publish", cause)),
+    "Топ сохранён как черновик. Скрыто модератором",
+  );
+  assert.equal(
+    publishErrorText(new DraftLeftBehind("R", "publish", new Error("net"))),
+    "Топ сохранён как черновик",
+  );
+});
+
+test("publishErrorText: NotReady, ошибка создания, неизвестное", () => {
+  assert.equal(
+    publishErrorText(new NotReady("entries")),
+    "Разложите хотя бы один элемент",
+  );
+  assert.equal(
+    publishErrorText({ status: 422, code: "QUOTA_EXCEEDED", message: "x" }),
+    "Достигнут лимит: 200 топов",
+  );
+  assert.equal(publishErrorText(new Error("boom")), "Не удалось опубликовать топ");
 });

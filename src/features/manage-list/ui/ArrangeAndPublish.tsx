@@ -13,14 +13,12 @@ import {
   type Visibility,
 } from "@/entities/list";
 import { LayoutEditor } from "@/features/arrange-list";
-import { ApiError } from "@/shared/api";
 import { useUnsavedChangesGuard } from "@/shared/hooks";
 import { Button, Input, Modal } from "@/shared/ui";
-import { createResultMessage } from "../model/errorMessage";
 import {
   DraftLeftBehind,
-  NotReady,
   publishArrangement,
+  publishErrorText,
   type ArrangementDeps,
 } from "../model/publishArrangement";
 import "./OwnerActions.css";
@@ -34,12 +32,6 @@ const deps: ArrangementDeps = {
   publishResult: (id, revision, visibility) =>
     publishList("results", id, revision, visibility),
 };
-
-function errorText(error: unknown): string {
-  if (error instanceof NotReady || error instanceof DraftLeftBehind) return error.message;
-  if (error instanceof ApiError) return createResultMessage(error);
-  return "Не удалось опубликовать топ";
-}
 
 /**
  * Свой топ по шаблону: расставить и опубликовать одним шагом.
@@ -84,11 +76,10 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
 
   const errorBlock = error ? (
     <p className="owner-actions__error" role="alert">
-      {errorText(error)}
+      {publishErrorText(error)}
       {draft ? (
         <>
-          .{" "}
-          <Link to={`/list-results/${draft.resultId}/edit`}>Открыть черновик</Link>
+          . <Link to={`/list-results/${draft.resultId}/edit`}>Открыть черновик</Link>
         </>
       ) : null}
     </p>
