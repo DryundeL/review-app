@@ -44,6 +44,7 @@ export {
 export type { GroupKey, Layout, LayoutSource } from "./model/layout";
 export { resultPublishIssues, templatePublishIssues } from "./model/readiness";
 export type { PublishIssue, ReadinessInput } from "./model/readiness";
+export { FORMAT_HINTS, arrangeHint } from "./model/hints";
 export { tierLabel } from "./model/tierLabel";
 export {
   MIXED_TYPE_CODE,
