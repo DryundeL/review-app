@@ -65,7 +65,9 @@ export function ListResultPage() {
   );
   const isOwn = Boolean(result && profile && result.author.id === profile.id);
   const navigate = useNavigate();
-  const [arranging, setArranging] = useState(false);
+  // Привязка к id: после публикации своего варианта страница та же, а топ уже другой.
+  const [arrangingFor, setArrangingFor] = useState<string | null>(null);
+  const arranging = Boolean(resultId) && arrangingFor === resultId;
   const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
@@ -177,7 +179,7 @@ export function ListResultPage() {
           {isOpen && profile && !isOwn ? <ResultVote result={result} /> : null}
           {canOpenTemplate && !owner && !arranging ? (
             profile ? (
-              <Button type="button" onClick={() => setArranging(true)}>
+              <Button type="button" onClick={() => setArrangingFor(resultId ?? null)}>
                 Собрать свой вариант
               </Button>
             ) : (
@@ -189,7 +191,9 @@ export function ListResultPage() {
         </div>
       ) : null}
 
-      {arranging && template.id ? <OwnArrangement templateId={template.id} /> : null}
+      {arranging && !owner && template.id ? (
+        <OwnArrangement templateId={template.id} />
+      ) : null}
       {!owner ? (
         <ReportListDialog
           kind="results"

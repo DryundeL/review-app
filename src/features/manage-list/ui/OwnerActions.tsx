@@ -38,6 +38,8 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [visibility, setVisibility] = useState<Visibility>(object.visibility ?? "public");
   const [error, setError] = useState<string | null>(null);
+  /** Буфер обмена недоступен: ссылку показываем для ручного копирования. */
+  const [manualUrl, setManualUrl] = useState<string | null>(null);
 
   const key = queryKeyFor(kind, object.id);
 
@@ -159,7 +161,11 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
               Опубликовать
             </Button>
           ) : action === "share" ? (
-            <ShareButton key={action} path={`/list-${kind}/${object.id}`} />
+            <ShareButton
+              key={action}
+              path={`/list-${kind}/${object.id}`}
+              onManual={setManualUrl}
+            />
           ) : null,
         )}
         <ActionSheet
@@ -172,6 +178,15 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
           )}
         />
       </div>
+      {manualUrl ? (
+        <Input
+          readOnly
+          aria-label="Ссылка на страницу"
+          value={manualUrl}
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ) : null}
       {error ? (
         <p className="owner-actions__error" role="alert">
           {error}
@@ -250,42 +265,35 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
 }
 
 /** Копирует ссылку; где буфер недоступен (WebView, http), показывает её для ручного копирования. */
-function ShareButton({ path }: { path: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
-  const url =
-    typeof window === "undefined" ? path : new URL(path, window.location.origin).href;
+function ShareButton({
+  path,
+  onManual,
+}: {
+  path: string;
+  onManual: (url: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (state !== "copied") return;
-    const timer = window.setTimeout(() => setState("idle"), 2000);
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [copied]);
 
   async function share() {
+    const url = new URL(path, window.location.origin).href;
     try {
       if (!navigator.clipboard) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
-      setState("copied");
+      setCopied(true);
     } catch {
-      setState("manual");
+      onManual(url);
     }
   }
 
   return (
-    <>
-      <Button type="button" onClick={() => void share()}>
-        {state === "copied" ? "Ссылка скопирована" : "Поделиться"}
-      </Button>
-      {state === "manual" ? (
-        <Input
-          className="owner-actions__share-url"
-          readOnly
-          aria-label="Ссылка на страницу"
-          value={url}
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      ) : null}
-    </>
+    <Button type="button" onClick={() => void share()}>
+      {copied ? "Ссылка скопирована" : "Поделиться"}
+    </Button>
   );
 }

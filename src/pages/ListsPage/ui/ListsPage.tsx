@@ -82,16 +82,11 @@ export function ListsPage() {
     <section className="lists-page">
       <div className="lists-page__header">
         <h1 className="lists-page__title">Топы</h1>
-        <div className="lists-page__header-actions">
-          {profile ? (
-            <Button asChild variant="secondary" className="lists-page__mine">
-              <Link to="/my-lists">Мои топы и шаблоны</Link>
-            </Button>
-          ) : null}
-          <Button type="button" onClick={() => setCreateOpen(true)}>
-            Создать топ
+        {profile ? (
+          <Button asChild variant="secondary" className="lists-page__mine">
+            <Link to="/my-lists">Мои топы и шаблоны</Link>
           </Button>
-        </div>
+        ) : null}
       </div>
 
       <div className="lists-page__tabs" role="tablist" aria-label="Раздел">
@@ -115,7 +110,13 @@ export function ListsPage() {
         ))}
       </div>
 
-      <ListsHint>
+      <ListsHint
+        action={
+          <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>
+            Создать топ
+          </Button>
+        }
+      >
         {kind === "results"
           ? "Тир-листы, рейтинги и подборки пользователей. Понравился — соберите свой вариант"
           : "Откройте набор и расставьте элементы по-своему"}

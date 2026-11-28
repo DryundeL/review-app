@@ -87,7 +87,7 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
       {errorText(error)}
       {draft ? (
         <>
-          {" "}
+          .{" "}
           <Link to={`/list-results/${draft.resultId}/edit`}>Открыть черновик</Link>
         </>
       ) : null}
@@ -96,7 +96,10 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
 
   return (
     <section className="arrange-publish" aria-label="Свой топ по шаблону">
-      <p className="arrange-publish__hint">{arrangeHint(template.format, placed)}</p>
+      {/* Как раскладывать, LayoutEditor объясняет сам; здесь — только про приватность. */}
+      {placed ? (
+        <p className="arrange-publish__hint">{arrangeHint(template.format, true)}</p>
+      ) : null}
       <LayoutEditor
         format={template.format}
         tiers={template.tiers}

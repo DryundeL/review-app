@@ -54,9 +54,11 @@
 }
 
 .owner-actions__row {
+  flex-wrap: nowrap;
   align-items: center;
 }
 
-.owner-actions__share-url {
-  flex: 1 1 100%;
+.owner-actions__row > .ui-button {
+  flex: 1 1 auto;
+  min-width: 0;
 }
