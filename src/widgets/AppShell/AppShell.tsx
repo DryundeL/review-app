@@ -39,6 +39,8 @@ function showBackButton(pathname: string): boolean {
     pathname === "/achievements" ||
     pathname.startsWith("/media-objects/") ||
     pathname.startsWith("/reviews/") ||
+    // «Топов» нет в нижнем меню на телефоне — без кнопки отсюда не выйти.
+    pathname === "/lists" ||
     pathname === "/my-lists" ||
     isListViewPath(pathname)
     // Редакторы шаблона и топа — без кнопки: у них свой выход через guard несохранённых правок.
