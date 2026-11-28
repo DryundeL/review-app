@@ -22,11 +22,13 @@ services:
       - /tmp:size=16m,mode=1777
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/healthz"]
-      interval: 60s
+      # Health matters only for the deploy (compose --wait): at start checks run
+      # every start_interval until healthy, then once a day. Nothing restarts an
+      # unhealthy container, so frequent checks would only cost CPU on the
+      # 2-core server.
+      interval: 24h
       timeout: 10s
       retries: 3
-      # Checks run every start_interval until healthy, so --wait returns as soon
-      # as the app is up, while a slow start under load still has time.
       start_period: 120s
       start_interval: 5s
     logging:
