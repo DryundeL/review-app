@@ -1,13 +1,19 @@
 import { useEffect } from "react";
+import { tr } from "../i18n/index.ts";
 
-export const UNSAVED_CHANGES_PROMPT = "Есть несохранённые изменения. Уйти?";
+export function unsavedChangesPrompt(): string {
+  return tr(
+    "Есть несохранённые изменения. Уйти?",
+    "You have unsaved changes. Leave anyway?",
+  );
+}
 
 /** Метка в history.state у записи-заглушки, которую ставит guard. */
 const SENTINEL_KEY = "__unsavedChangesGuard";
 
 /** true — можно уходить. */
 export function confirmLeave(dirty: boolean): boolean {
-  return !dirty || window.confirm(UNSAVED_CHANGES_PROMPT);
+  return !dirty || window.confirm(unsavedChangesPrompt());
 }
 
 function isSentinel(state: unknown): boolean {
@@ -78,7 +84,7 @@ export function useUnsavedChangesGuard(dirty: boolean): void {
     };
     const onPopState = () => {
       if (leaving || isSentinel(window.history.state)) return;
-      if (!window.confirm(UNSAVED_CHANGES_PROMPT)) {
+      if (!window.confirm(unsavedChangesPrompt())) {
         pushSentinel();
         return;
       }

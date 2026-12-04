@@ -7,6 +7,7 @@ import {
   type DraftTier,
 } from "../model/templateDraft";
 import { FieldError } from "./FieldError";
+import { tr } from "@/shared/i18n";
 
 const TIERS_MIN = LIMITS.tiersMin;
 const TIERS_MAX = LIMITS.tiersMax;
@@ -41,7 +42,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
   return (
     <section className="template-editor__section" aria-labelledby="template-editor-tiers">
       <h2 id="template-editor-tiers" className="template-editor__heading">
-        Тиры{" "}
+        {tr("Тиры", "Tiers")}{" "}
         <span className="muted">
           {tiers.length}/{TIERS_MAX}
         </span>
@@ -59,7 +60,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
                 <input
                   type="color"
                   className="template-editor__color"
-                  aria-label={`Цвет тира ${number}`}
+                  aria-label={`${tr("Цвет тира", "Tier color")} ${number}`}
                   aria-invalid={colorError ? true : undefined}
                   value={
                     COLOR.test(tier.color) ? tier.color.toLowerCase() : NEW_TIER_COLOR
@@ -71,7 +72,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
                 />
                 <Input
                   className={nameError ? "is-invalid" : undefined}
-                  aria-label={`Название тира ${number}`}
+                  aria-label={`${tr("Название тира", "Tier name")} ${number}`}
                   aria-invalid={nameError ? true : undefined}
                   maxLength={LIMITS.tierName}
                   value={tier.name}
@@ -81,7 +82,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
               <div className="template-editor__row-actions">
                 <Button
                   variant="ghost"
-                  aria-label={`Поднять тир ${number}`}
+                  aria-label={`${tr("Поднять тир", "Move tier up")} ${number}`}
                   disabled={index === 0}
                   onClick={() => move(tier.key, -1)}
                 >
@@ -89,7 +90,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
                 </Button>
                 <Button
                   variant="ghost"
-                  aria-label={`Опустить тир ${number}`}
+                  aria-label={`${tr("Опустить тир", "Move tier down")} ${number}`}
                   disabled={index === tiers.length - 1}
                   onClick={() => move(tier.key, 1)}
                 >
@@ -97,11 +98,11 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
                 </Button>
                 <Button
                   variant="ghost"
-                  aria-label={`Удалить тир ${number}`}
+                  aria-label={`${tr("Удалить тир", "Delete tier")} ${number}`}
                   disabled={tiers.length <= TIERS_MIN}
                   onClick={() => remove(tier.key)}
                 >
-                  Удалить
+                  {tr("Удалить", "Delete")}
                 </Button>
               </div>
               <FieldError text={nameError ?? colorError ?? rowError} />
@@ -110,7 +111,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
         })}
       </ol>
       <Button variant="secondary" disabled={tiers.length >= TIERS_MAX} onClick={add}>
-        Добавить тир
+        {tr("Добавить тир", "Add tier")}
       </Button>
     </section>
   );

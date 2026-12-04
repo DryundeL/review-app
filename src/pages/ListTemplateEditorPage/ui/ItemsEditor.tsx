@@ -5,6 +5,7 @@ import { ApiError, isAbortError } from "@/shared/api";
 import { Button, Input, MediaPoster } from "@/shared/ui";
 import { LIMITS, moveEntry, type DraftItem } from "../model/templateDraft";
 import { FieldError } from "./FieldError";
+import { tr } from "@/shared/i18n";
 
 const ITEMS_MAX = LIMITS.items;
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -21,7 +22,9 @@ type ItemsEditorProps = {
 };
 
 function uploadErrorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : "Не удалось загрузить картинку.";
+  return error instanceof ApiError
+    ? error.message
+    : tr("Не удалось загрузить картинку.", "Could not upload the image.");
 }
 
 export function ItemsEditor({
@@ -114,7 +117,7 @@ export function ItemsEditor({
   return (
     <section className="template-editor__section" aria-labelledby="template-editor-items">
       <h2 id="template-editor-items" className="template-editor__heading">
-        Элементы{" "}
+        {tr("Элементы", "Items")}{" "}
         <span className="muted">
           {items.length}/{ITEMS_MAX}
         </span>
@@ -158,16 +161,16 @@ export function ItemsEditor({
                 <div className="template-editor__item-fields">
                   <Input
                     className={titleError ? "is-invalid" : undefined}
-                    aria-label={`Название элемента ${number}`}
+                    aria-label={`${tr("Название элемента", "Item title")} ${number}`}
                     aria-invalid={titleError ? true : undefined}
                     maxLength={LIMITS.itemTitle}
-                    placeholder="Название"
+                    placeholder={tr("Название", "Title")}
                     value={item.title}
                     onChange={(event) => patch(item.key, { title: event.target.value })}
                   />
                   {item.mediaObjectId ? (
                     <span className="muted">
-                      Из каталога
+                      {tr("Из каталога", "From catalog")}
                       {itemTypeLabel(item.mediaType)
                         ? ` · ${itemTypeLabel(item.mediaType)}`
                         : null}
@@ -178,7 +181,7 @@ export function ItemsEditor({
               <div className="template-editor__row-actions">
                 <Button
                   variant="ghost"
-                  aria-label={`Поднять элемент ${number}`}
+                  aria-label={`${tr("Поднять элемент", "Move item up")} ${number}`}
                   disabled={index === 0}
                   onClick={() => move(item.key, -1)}
                 >
@@ -186,7 +189,7 @@ export function ItemsEditor({
                 </Button>
                 <Button
                   variant="ghost"
-                  aria-label={`Опустить элемент ${number}`}
+                  aria-label={`${tr("Опустить элемент", "Move item down")} ${number}`}
                   disabled={index === items.length - 1}
                   onClick={() => move(item.key, 1)}
                 >
@@ -194,29 +197,34 @@ export function ItemsEditor({
                 </Button>
                 <Button
                   variant="ghost"
-                  aria-label={`Сменить картинку элемента ${number}`}
+                  aria-label={`${tr("Сменить картинку элемента", "Change image for item")} ${number}`}
                   aria-busy={uploading || undefined}
                   disabled={uploading}
                   onClick={() => chooseFile(item.key)}
                 >
-                  {uploading ? "Загрузка…" : "Картинка"}
+                  {uploading ? tr("Загрузка…", "Uploading…") : tr("Картинка", "Image")}
                 </Button>
                 {canRefresh ? (
                   <Button
                     variant="ghost"
-                    aria-label={`Обновить элемент ${number} из каталога`}
+                    aria-label={tr(
+                      `Обновить элемент ${number} из каталога`,
+                      `Refresh item ${number} from the catalog`,
+                    )}
                     disabled={refreshingId !== null}
                     onClick={() => onRefresh(item)}
                   >
-                    {refreshingId === item.id ? "Обновляем…" : "Обновить из каталога"}
+                    {refreshingId === item.id
+                      ? tr("Обновляем…", "Refreshing…")
+                      : tr("Обновить из каталога", "Refresh from catalog")}
                   </Button>
                 ) : null}
                 <Button
                   variant="ghost"
-                  aria-label={`Удалить элемент ${number}`}
+                  aria-label={`${tr("Удалить элемент", "Delete item")} ${number}`}
                   onClick={() => remove(item.key)}
                 >
-                  Удалить
+                  {tr("Удалить", "Delete")}
                 </Button>
               </div>
               <FieldError text={titleError ?? rowError} />
@@ -226,7 +234,7 @@ export function ItemsEditor({
       </ol>
       <div className="template-editor__add">
         <Button variant="secondary" disabled={full} onClick={onOpenPicker}>
-          Из каталога
+          {tr("Из каталога", "From catalog")}
         </Button>
         <Button
           variant="secondary"
@@ -234,7 +242,9 @@ export function ItemsEditor({
           aria-busy={pending.has(NEW_ITEM) || undefined}
           onClick={() => chooseFile(NEW_ITEM)}
         >
-          {pending.has(NEW_ITEM) ? "Загрузка…" : "Своя картинка"}
+          {pending.has(NEW_ITEM)
+            ? tr("Загрузка…", "Uploading…")
+            : tr("Своя картинка", "Own image")}
         </Button>
       </div>
     </section>

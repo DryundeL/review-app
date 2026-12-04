@@ -28,10 +28,11 @@ import {
   VoteCounts,
   type SheetAction,
 } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
 import { ReviewComments } from "@/widgets/ReviewComments/ReviewComments";
 import "./ListResultPage.css";
+import { tr } from "@/shared/i18n";
 
 export function ListResultPage() {
   const { resultId } = useParams();
@@ -42,7 +43,7 @@ export function ListResultPage() {
 
   const pageMeta = useMemo((): PageMeta => {
     const path = `/list-results/${resultId ?? ""}`;
-    if (!result) return { path, title: "Топ", noindex: true };
+    if (!result) return { path, title: tr("Топ", "Top"), noindex: true };
     return {
       path,
       title: result.title,
@@ -83,7 +84,7 @@ export function ListResultPage() {
   if (query.isLoading) {
     return (
       <section className="result-page screen" aria-busy="true">
-        <p className="muted">Загрузка…</p>
+        <p className="muted">{tr("Загрузка…", "Loading…")}</p>
       </section>
     );
   }
@@ -92,10 +93,10 @@ export function ListResultPage() {
       <section className="result-page screen">
         <h1>
           {query.error instanceof ApiError && query.error.status === 404
-            ? "Не найдено"
-            : "Ошибка загрузки"}
+            ? tr("Не найдено", "Not found")
+            : tr("Ошибка загрузки", "Loading error")}
         </h1>
-        <Link to="/lists">К топам</Link>
+        <Link to="/lists">{tr("К топам", "Back to tops")}</Link>
       </section>
     );
   }
@@ -109,14 +110,14 @@ export function ListResultPage() {
     const templateId = template.id;
     moreActions.push({
       id: "template",
-      label: `Шаблон «${template.title}»`,
+      label: `${tr("Шаблон", "Template")} «${template.title}»`,
       onSelect: () => navigate(`/list-templates/${templateId}`),
     });
   }
   if (!reportForbidden) {
     moreActions.push({
       id: "report",
-      label: "Пожаловаться",
+      label: tr("Пожаловаться", "Report"),
       onSelect: () => setReportOpen(true),
     });
   }
@@ -127,20 +128,22 @@ export function ListResultPage() {
         <div className="result-page__banners">
           {result.moderation === "hidden" ? (
             <p className="result-page__banner result-page__banner--danger">
-              Скрыто модератором
+              {tr("Скрыто модератором", "Hidden by a moderator")}
             </p>
           ) : null}
           {result.status === "draft" ? (
-            <p className="result-page__banner">Черновик</p>
+            <p className="result-page__banner">{tr("Черновик", "Draft")}</p>
           ) : null}
           {result.visibility === "unlisted" ? (
-            <p className="result-page__banner">Доступно по ссылке</p>
+            <p className="result-page__banner">
+              {tr("Доступно по ссылке", "Available via link")}
+            </p>
           ) : null}
         </div>
       ) : null}
       <header className="result-page__head">
         <p className="result-page__badges">
-          <span className="result-page__badge">{FORMAT_LABELS[result.format]}</span>
+          <span className="result-page__badge">{formatLabel(result.format)}</span>
           {typeLabel ? <span className="result-page__badge">{typeLabel}</span> : null}
         </p>
         <h1 className="result-page__title">{result.title}</h1>
@@ -153,11 +156,13 @@ export function ListResultPage() {
             />
             <span>{result.author.username}</span>
           </Link>
-          {!owner ? <ActionSheet title="Ещё" actions={moreActions} /> : null}
+          {!owner ? (
+            <ActionSheet title={tr("Ещё", "More")} actions={moreActions} />
+          ) : null}
         </div>
         {reportForbidden ? (
           <p className="result-page__notice" role="status">
-            Пожаловаться на этот топ нельзя
+            {tr("Пожаловаться на этот топ нельзя", "This top cannot be reported")}
           </p>
         ) : null}
         {result.description ? (
@@ -190,12 +195,12 @@ export function ListResultPage() {
           {canOpenTemplate && !owner && !arranging ? (
             profile ? (
               <Button type="button" onClick={() => setArrangingFor(resultId ?? null)}>
-                Собрать свой вариант
+                {tr("Собрать свой вариант", "Make your own version")}
               </Button>
             ) : (
               <Button asChild>
                 <Link to={loginPath(`/list-results/${result.id}`)}>
-                  Войти и собрать свой
+                  {tr("Войти и собрать свой", "Sign in and make your own")}
                 </Link>
               </Button>
             )
@@ -242,12 +247,16 @@ function ResultVote({ result }: { result: Result }) {
 
   const myVote = override ?? result.viewerIsLike ?? null;
   return (
-    <div className="result-page__vote" role="group" aria-label="Оценка топа">
+    <div
+      className="result-page__vote"
+      role="group"
+      aria-label={tr("Оценка топа", "Rate the top")}
+    >
       <Button
         type="button"
         className="result-page__vote-btn"
         variant={myVote === true ? "primary" : "secondary"}
-        aria-label="Нравится"
+        aria-label={tr("Нравится", "Like")}
         aria-pressed={myVote === true}
         aria-busy={voteMutation.isPending}
         disabled={voteMutation.isPending}
@@ -260,7 +269,7 @@ function ResultVote({ result }: { result: Result }) {
         type="button"
         className="result-page__vote-btn result-page__vote-dislike"
         variant="secondary"
-        aria-label="Не нравится"
+        aria-label={tr("Не нравится", "Dislike")}
         aria-pressed={myVote === false}
         aria-busy={voteMutation.isPending}
         disabled={voteMutation.isPending}
@@ -281,31 +290,35 @@ function OwnArrangement({ templateId }: { templateId: string }) {
   if (query.isLoading) {
     return (
       <p className="muted" aria-busy="true">
-        Загрузка…
+        {tr("Загрузка…", "Loading…")}
       </p>
     );
   }
   if (query.isError && !(query.error instanceof ApiError && query.error.status === 404)) {
     return (
       <div className="result-page__notice" role="alert">
-        <p>Не удалось загрузить набор</p>
+        <p>{tr("Не удалось загрузить набор", "Could not load the set")}</p>
         <Button
           type="button"
           variant="secondary"
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          Повторить
+          {tr("Повторить", "Retry")}
         </Button>
       </div>
     );
   }
   if (!template || !template.canCreateResult) {
-    return <p className="result-page__notice">Этот набор сейчас недоступен</p>;
+    return (
+      <p className="result-page__notice">
+        {tr("Этот набор сейчас недоступен", "This set is currently unavailable")}
+      </p>
+    );
   }
   return (
-    <section className="result-page__own" aria-label="Свой вариант">
-      <h2 className="result-page__own-title">Свой вариант</h2>
+    <section className="result-page__own" aria-label={tr("Свой вариант", "Your version")}>
+      <h2 className="result-page__own-title">{tr("Свой вариант", "Your version")}</h2>
       <ArrangeAndPublish template={template} />
     </section>
   );

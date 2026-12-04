@@ -3,11 +3,12 @@ import { listTypeLabel } from "@/entities/list";
 import type { FeedListSummary } from "@/entities/review";
 import { ReportListControl } from "@/features/report-list";
 import { MediaPoster, VoteCounts } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
 import { backdropStyle } from "./backdropStyle";
 import { FeedAuthor } from "./FeedAuthor";
 import "./Feed.css";
 import "./FeedListItem.css";
+import { tr } from "@/shared/i18n";
 
 type FeedListItemProps = {
   list: FeedListSummary;
@@ -17,8 +18,8 @@ type FeedListItemProps = {
 export function FeedListItem({ list, viewerId }: FeedListItemProps) {
   const backdrop = list.author.backdrop;
   const typeLabel = listTypeLabel(list.typeCode);
-  const formatLabel = FORMAT_LABELS[list.format];
-  const title = list.title.trim() || formatLabel;
+  const formatName = formatLabel(list.format);
+  const title = list.title.trim() || formatName;
   const canReport = viewerId !== null && viewerId !== list.authorId;
 
   return (
@@ -32,7 +33,7 @@ export function FeedListItem({ list, viewerId }: FeedListItemProps) {
           <Link
             className="feed-list__main"
             to={`/list-results/${list.id}`}
-            aria-label={`${formatLabel}: ${title}`}
+            aria-label={`${formatName}: ${title}`}
           >
             <span className="feed-list__cover" aria-hidden="true">
               <span className="feed-list__cover-stack" />
@@ -43,18 +44,22 @@ export function FeedListItem({ list, viewerId }: FeedListItemProps) {
 
             <span
               className={
-                canReport ? "feed-list__body feed-list__body--reportable" : "feed-list__body"
+                canReport
+                  ? "feed-list__body feed-list__body--reportable"
+                  : "feed-list__body"
               }
             >
               <span className="feed-list__meta">
                 <span className="feed-list__badge feed-list__badge--format">
-                  {formatLabel}
+                  {formatName}
                 </span>
                 {typeLabel ? <span className="feed-list__badge">{typeLabel}</span> : null}
               </span>
               <span className="feed-list__title">{title}</span>
               {list.templateTitle ? (
-                <span className="feed-list__template">по шаблону «{list.templateTitle}»</span>
+                <span className="feed-list__template">
+                  {tr("по шаблону", "from template")} «{list.templateTitle}»
+                </span>
               ) : null}
               <span className="feed-list__stats">
                 <VoteCounts

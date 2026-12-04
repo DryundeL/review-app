@@ -9,7 +9,9 @@ import { MediaObjectPage } from "@/pages/MediaObjectPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ReviewPage } from "@/pages/ReviewPage";
 import { SearchPage } from "@/pages/SearchPage";
+import { tr } from "@/shared/i18n";
 import { AppShell } from "@/widgets/AppShell";
+import { AccountLocaleSync } from "./AccountLocaleSync";
 
 // Страницы из isClientOnlyPath: SSR их не рендерит, поэтому они грузятся
 // отдельными чанками и не попадают в стартовый бандл публичных страниц.
@@ -45,7 +47,7 @@ function lazyPage(load: () => Promise<ComponentType>) {
       <Suspense
         fallback={
           <section className="screen" aria-busy="true">
-            <p className="muted">Загрузка…</p>
+            <p className="muted">{tr("Загрузка…", "Loading…")}</p>
           </section>
         }
       >
@@ -58,6 +60,7 @@ function lazyPage(load: () => Promise<ComponentType>) {
 export function AppRoutes() {
   return (
     <AuthGate>
+      <AccountLocaleSync />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<FeedPage />} />
@@ -70,10 +73,7 @@ export function AppRoutes() {
             element={<ListTemplateEditorPage />}
           />
           <Route path="list-results/:resultId" element={<ListResultPage />} />
-          <Route
-            path="list-results/:resultId/edit"
-            element={<ListResultEditorPage />}
-          />
+          <Route path="list-results/:resultId/edit" element={<ListResultEditorPage />} />
           <Route path="my-lists" element={<MyListsPage />} />
           <Route path="create" element={<CreateReviewPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
@@ -88,8 +88,8 @@ export function AppRoutes() {
             path="*"
             element={
               <section className="screen">
-                <h1>Страница не найдена</h1>
-                <Link to="/">На главную</Link>
+                <h1>{tr("Страница не найдена", "Page not found")}</h1>
+                <Link to="/">{tr("На главную", "Go to home")}</Link>
               </section>
             }
           />

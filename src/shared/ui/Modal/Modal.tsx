@@ -2,6 +2,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Drawer } from "vaul";
 import { cn } from "@/shared/lib/cn";
+import { tr } from "@/shared/i18n";
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
@@ -53,7 +54,7 @@ export function Modal({ open, onOpenChange, title, children, className }: ModalP
           {!desktop && <div className="ui-modal__handle" aria-hidden />}
           <div className="ui-modal__head">
             <Window.Title className="ui-modal__title">{title}</Window.Title>
-            <Window.Close className="ui-modal__close" aria-label="Закрыть">
+            <Window.Close className="ui-modal__close" aria-label={tr("Закрыть", "Close")}>
               ×
             </Window.Close>
           </div>

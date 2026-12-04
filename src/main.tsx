@@ -1,6 +1,13 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { App } from "@/app/App";
-import { readTelegramInitData } from "@/shared/platform";
+import { readTelegramInitData, readTelegramLanguageCode } from "@/shared/platform";
+import {
+  isLocale,
+  localeFromLanguageCode,
+  setLocaleProvider,
+  type Locale,
+} from "@/shared/i18n";
+import { readStoredLocale } from "@/shared/i18n/LocaleProvider";
 import { getAccessToken } from "@/shared/api/session";
 import "@/app/styles/index.css";
 
@@ -10,9 +17,32 @@ if (!rootElement) {
   throw new Error("Root element #root not found");
 }
 
+/**
+ * Стартовый язык. Гидратация обязана совпасть с SSR, поэтому гость получает
+ * язык из <html lang>, выставленного сервером по Accept-Language. Без
+ * гидратации (Mini App, вход по токену) — последний язык аккаунта, затем язык
+ * Telegram. Язык из настроек аккаунта применяет AccountLocaleSync после входа.
+ */
+function resolveClientLocale(hydrating: boolean): Locale {
+  const documentLang = document.documentElement.lang;
+  const serverLocale: Locale = isLocale(documentLang) ? documentLang : "ru";
+  if (hydrating) return serverLocale;
+  return (
+    readStoredLocale() ??
+    localeFromLanguageCode(readTelegramLanguageCode()) ??
+    serverLocale
+  );
+}
+
 function start(root: HTMLElement) {
   const stateElement = document.getElementById("__REVIEW_SSR__");
-  if (readTelegramInitData() || getAccessToken()) {
+  const authenticatedStart = Boolean(readTelegramInitData() || getAccessToken());
+  const locale = resolveClientLocale(
+    !authenticatedStart && Boolean(stateElement?.textContent),
+  );
+  setLocaleProvider(() => locale);
+  document.documentElement.lang = locale;
+  if (authenticatedStart) {
     // Авторизация начинается с прелоудера, без гидратации гостевого интерфейса.
     root.replaceChildren();
     createRoot(root).render(<App />);

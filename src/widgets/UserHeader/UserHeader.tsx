@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { User } from "@/entities/user";
-import { ruPlural } from "@/shared/lib/ruPlural";
 import { UserAvatar } from "@/shared/ui";
 import "./UserHeader.css";
+import { plural, tr } from "@/shared/i18n";
 
 type UserHeaderProps = {
   user: User;
@@ -40,22 +40,25 @@ export function UserHeader({
           <div className="user-header__stats">
             <StatControl
               count={user.followersCount}
-              label={ruPlural(
+              label={plural(
                 user.followersCount,
-                "подписчик",
-                "подписчика",
-                "подписчиков",
+                ["подписчик", "подписчика", "подписчиков"],
+                ["follower", "followers"],
               )}
               onClick={onFollowersClick}
             />
             <StatControl
               count={user.followingCount}
-              label={ruPlural(user.followingCount, "подписка", "подписки", "подписок")}
+              label={plural(
+                user.followingCount,
+                ["подписка", "подписки", "подписок"],
+                ["following", "following"],
+              )}
               onClick={onFollowingClick}
             />
             {user.popularityScore > 0 ? (
               <span className="user-header__stat-chip user-header__stat-chip--rank">
-                Поп. {user.popularityScore}
+                {tr("Поп.", "Pop.")} {user.popularityScore}
               </span>
             ) : null}
           </div>

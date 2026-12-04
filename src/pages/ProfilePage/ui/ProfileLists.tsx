@@ -2,12 +2,22 @@ import { Link } from "react-router-dom";
 import type { ListKind, ListScope } from "@/entities/list";
 import { ListsFeed } from "@/widgets/ListsFeed";
 import type { ListsSub } from "../model/profileTabs";
+import { tr } from "@/shared/i18n";
 
-const NOT_FOUND_TEXT = "Списки недоступны: профиль закрыт";
-const DRAFT_SECTIONS: { kind: ListKind; title: string; empty: string }[] = [
-  { kind: "results", title: "Топы", empty: "Черновиков топов нет." },
-  { kind: "templates", title: "Шаблоны", empty: "Черновиков шаблонов нет." },
-];
+function draftSections(): { kind: ListKind; title: string; empty: string }[] {
+  return [
+    {
+      kind: "results",
+      title: tr("Топы", "Tops"),
+      empty: tr("Черновиков топов нет.", "No top drafts."),
+    },
+    {
+      kind: "templates",
+      title: tr("Шаблоны", "Templates"),
+      empty: tr("Черновиков шаблонов нет.", "No template drafts."),
+    },
+  ];
+}
 
 export function ProfileLists({
   userId,
@@ -22,12 +32,12 @@ export function ProfileLists({
     <div className="profile-page__lists">
       {isOwn ? (
         <Link className="profile-page__lists-link" to="/my-lists">
-          Управлять топами и шаблонами
+          {tr("Управлять топами и шаблонами", "Manage tops and templates")}
         </Link>
       ) : null}
       {sub === "drafts" && isOwn ? (
         // Черновики видны только владельцу и отдаются только приватным эндпоинтом.
-        DRAFT_SECTIONS.map((section) => (
+        draftSections().map((section) => (
           <section
             key={section.kind}
             aria-labelledby={`profile-lists-drafts-${section.kind}`}
@@ -57,5 +67,14 @@ export function ProfileLists({
 
 function PublishedLists({ userId, kind }: { userId: string; kind: ListKind }) {
   const scope: ListScope = { kind, owner: { userId } };
-  return <ListsFeed scope={scope} filters={{}} notFoundText={NOT_FOUND_TEXT} />;
+  return (
+    <ListsFeed
+      scope={scope}
+      filters={{}}
+      notFoundText={tr(
+        "Списки недоступны: профиль закрыт",
+        "Lists are unavailable: the profile is private",
+      )}
+    />
+  );
 }

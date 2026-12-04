@@ -1,4 +1,4 @@
-import { ruPlural } from "./ruPlural.ts";
+import { plural } from "../i18n/index.ts";
 
 const MIN_EMAIL_LENGTH = 3;
 const MAX_EMAIL_LENGTH = 254;
@@ -21,5 +21,5 @@ export function normalizeCode(raw: string): string | null {
 
 export function codeLifetimeLabel(expiresIn: number): string {
   const minutes = Math.max(1, Math.round(expiresIn / 60));
-  return `${minutes} ${ruPlural(minutes, "минуту", "минуты", "минут")}`;
+  return `${minutes} ${plural(minutes, ["минуту", "минуты", "минут"], ["minute", "minutes"])}`;
 }

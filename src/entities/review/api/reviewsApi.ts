@@ -19,12 +19,13 @@ import {
   parseRemoteReviewListText,
   parseRemoteReviewText,
 } from "./parseRemote";
+import { tr } from "@/shared/i18n";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function assertUuid(value: string): string {
   if (!UUID.test(value)) {
-    throw new ApiError(404, "NOT_FOUND", "Не найдено.");
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return value;
 }

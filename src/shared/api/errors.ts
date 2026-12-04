@@ -1,3 +1,4 @@
+import { tr } from "../i18n/index.ts";
 const API_ERROR_CODE_PATTERN = /^[A-Z0-9_]{1,40}$/;
 const SENSITIVE_MESSAGE =
   /bearer\s+\S|tma\s+\S|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|[0-9a-f]{32}|token=|login_|initdata/i;
@@ -10,12 +11,7 @@ export class ApiError extends Error {
 
   readonly details?: ApiErrorDetails;
 
-  constructor(
-    status: number,
-    code: string,
-    message: string,
-    details?: ApiErrorDetails,
-  ) {
+  constructor(status: number, code: string, message: string, details?: ApiErrorDetails) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -41,7 +37,10 @@ export function toPublicMessage(
   serverMessage: unknown,
 ): string {
   if (status === 429 || code === "RATE_LIMITED") {
-    return "Слишком много запросов. Подождите немного и повторите.";
+    return tr(
+      "Слишком много запросов. Подождите немного и повторите.",
+      "Too many requests. Please wait a moment and try again.",
+    );
   }
 
   if (isSafePublicMessage(serverMessage)) {
@@ -49,10 +48,16 @@ export function toPublicMessage(
   }
 
   if (status === 0 || status >= 500) {
-    return "Не удалось связаться с сервером. Попробуйте ещё раз.";
+    return tr(
+      "Не удалось связаться с сервером. Попробуйте ещё раз.",
+      "Could not reach the server. Please try again.",
+    );
   }
 
-  return "Не удалось выполнить запрос. Попробуйте ещё раз.";
+  return tr(
+    "Не удалось выполнить запрос. Попробуйте ещё раз.",
+    "The request failed. Please try again.",
+  );
 }
 
 export function isSafePublicMessage(value: unknown): value is string {
@@ -64,5 +69,9 @@ export function isSafePublicMessage(value: unknown): value is string {
 }
 
 export function unexpectedResponseError(): ApiError {
-  return new ApiError(0, "UNKNOWN", "Сервер вернул неожиданный ответ.");
+  return new ApiError(
+    0,
+    "UNKNOWN",
+    tr("Сервер вернул неожиданный ответ.", "The server returned an unexpected response."),
+  );
 }

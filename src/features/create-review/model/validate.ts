@@ -4,6 +4,7 @@ import {
   unicodeLength,
 } from "../../../shared/lib/reviewBody.ts";
 import type { CreateReviewInput, ReviewStatus } from "@/entities/review";
+import { tr } from "../../../shared/i18n/index.ts";
 
 export type ReviewDraft = CreateReviewInput;
 export function toCreatePayload(
@@ -22,28 +23,63 @@ export function toCreatePayload(
       draft.mediaObjectId,
     )
   )
-    return invalid("mediaObjectId", "Выберите произведение из каталога.");
+    return invalid(
+      "mediaObjectId",
+      tr("Выберите произведение из каталога.", "Choose a title from the catalog."),
+    );
   if (unicodeLength(draft.title) > 256)
-    return invalid("title", "Заголовок длиннее 256 символов.");
+    return invalid(
+      "title",
+      tr(
+        "Заголовок длиннее 256 символов.",
+        "The headline is longer than 256 characters.",
+      ),
+    );
   if (/[<>]/.test(draft.title))
-    return invalid("title", "Заголовок не должен содержать < или >.");
+    return invalid(
+      "title",
+      tr(
+        "Заголовок не должен содержать < или >.",
+        "The headline must not contain < or >.",
+      ),
+    );
   if (
     draft.rating !== null &&
     (!Number.isInteger(draft.rating) || draft.rating < 1 || draft.rating > 10)
   )
-    return invalid("rating", "Оценка должна быть от 1 до 10.");
+    return invalid(
+      "rating",
+      tr("Оценка должна быть от 1 до 10.", "The rating must be between 1 and 10."),
+    );
   if (unicodeLength(reviewBodyText(draft.body)) > 20_000)
-    return invalid("body", "Текст длиннее 20 000 символов.");
+    return invalid(
+      "body",
+      tr("Текст длиннее 20 000 символов.", "The text is longer than 20,000 characters."),
+    );
   if (
     new TextEncoder().encode(
       JSON.stringify({ ...draft, revision: Number.MAX_SAFE_INTEGER }),
     ).length >
     256 * 1024
   )
-    return invalid("body", "Размер запроса превышает 256 КБ. Упростите форматирование.");
+    return invalid(
+      "body",
+      tr(
+        "Размер запроса превышает 256 КБ. Упростите форматирование.",
+        "The request exceeds 256 KB. Simplify the formatting.",
+      ),
+    );
   if (status === "published") {
-    if (draft.rating === null) return invalid("rating", "Для публикации укажите оценку.");
-    if (!bodyHasText(draft.body)) return invalid("body", "Для публикации нужен текст.");
+    if (draft.rating === null)
+      return invalid(
+        "rating",
+        tr("Для публикации укажите оценку.", "Add a rating to publish."),
+      );
+    if (!bodyHasText(draft.body))
+      return invalid(
+        "body",
+        tr("Для публикации нужен текст.", "Add some text to publish."),
+      );
   }
   return { ok: true, payload: { ...draft } };
 }

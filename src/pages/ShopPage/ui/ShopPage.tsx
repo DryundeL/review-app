@@ -13,12 +13,18 @@ import { refreshSessionProfile } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import { AppImage, Button } from "@/shared/ui";
 import "./ShopPage.css";
+import { tr } from "@/shared/i18n";
 
-const KIND_LABEL: Record<ShopItemKind, string> = {
-  avatar_frame: "Рамки",
-  background: "Фоны",
-  backdrop: "Подложки",
-};
+function kindLabel(kind: ShopItemKind): string {
+  switch (kind) {
+    case "avatar_frame":
+      return tr("Рамки", "Frames");
+    case "background":
+      return tr("Фоны", "Backgrounds");
+    case "backdrop":
+      return tr("Подложки", "Backdrops");
+  }
+}
 
 const KIND_ORDER: ShopItemKind[] = ["avatar_frame", "background", "backdrop"];
 
@@ -76,8 +82,8 @@ export function ShopPage() {
   if (catalogQuery.isLoading || meQuery.isLoading) {
     return (
       <section ref={contentRef} className="shop-page screen" aria-busy="true">
-        <h1>Магазин</h1>
-        <p className="shop-page__muted">Загрузка…</p>
+        <h1>{tr("Магазин", "Shop")}</h1>
+        <p className="shop-page__muted">{tr("Загрузка…", "Loading…")}</p>
       </section>
     );
   }
@@ -85,7 +91,7 @@ export function ShopPage() {
   if (catalogQuery.isError || meQuery.isError || !catalogQuery.data || !meQuery.data) {
     return (
       <section ref={contentRef} className="shop-page screen" role="alert">
-        <h1>Магазин</h1>
+        <h1>{tr("Магазин", "Shop")}</h1>
         <p>{messageFromError(catalogQuery.error ?? meQuery.error)}</p>
         <Button
           type="button"
@@ -95,7 +101,7 @@ export function ShopPage() {
             void meQuery.refetch();
           }}
         >
-          Повторить
+          {tr("Повторить", "Retry")}
         </Button>
       </section>
     );
@@ -111,21 +117,22 @@ export function ShopPage() {
   return (
     <section ref={contentRef} className="shop-page screen">
       <header className="shop-page__head">
-        <h1>Магазин</h1>
+        <h1>{tr("Магазин", "Shop")}</h1>
         <p className="shop-page__balance" aria-live="polite">
-          Баланс: <strong>{me.pointsBalance}</strong>
+          {tr("Баланс", "Balance")}: <strong>{me.pointsBalance}</strong>
         </p>
         <details className="shop-page__help">
           <summary className="shop-page__help-trigger">
             <span className="shop-page__help-icon" aria-hidden="true">
               ?
             </span>
-            Как заработать очки
+            {tr("Как заработать очки", "How to earn points")}
           </summary>
           <p className="shop-page__help-text">
-            Публикуйте обзоры, ставьте лайки другим авторам, получайте лайки и новых
-            подписчиков. За публикацию обзора очки начисляются за каждый блок. Лайки своим
-            обзорам очков не дают.
+            {tr(
+              "Публикуйте обзоры, ставьте лайки другим авторам, получайте лайки и новых подписчиков. За публикацию обзора очки начисляются за каждый блок. Лайки своим обзорам очков не дают.",
+              "Publish reviews, like other authors, and earn likes and new followers. Publishing a review earns points for every block. Liking your own reviews earns nothing.",
+            )}
           </p>
         </details>
       </header>
@@ -146,7 +153,7 @@ export function ShopPage() {
             aria-labelledby={`shop-${kind}`}
           >
             <h2 id={`shop-${kind}`} className="shop-page__section-title">
-              {KIND_LABEL[kind]}
+              {kindLabel(kind)}
             </h2>
             <ul className="shop-page__grid">
               {items.map((item) => {
@@ -176,7 +183,9 @@ export function ShopPage() {
                     </div>
                     <div className="shop-page__meta">
                       <span className="shop-page__title">{item.title}</span>
-                      <span className="shop-page__price">{item.price} очк.</span>
+                      <span className="shop-page__price">
+                        {item.price} {tr("очк.", "pts")}
+                      </span>
                     </div>
                     <div className="shop-page__actions">
                       {!isOwned ? (
@@ -190,7 +199,7 @@ export function ShopPage() {
                           disabled={busy || me.pointsBalance < item.price}
                           onClick={() => purchaseMutation.mutate(item.id)}
                         >
-                          Купить
+                          {tr("Купить", "Buy")}
                         </Button>
                       ) : isEquipped ? (
                         <Button
@@ -204,7 +213,7 @@ export function ShopPage() {
                           }
                           onClick={() => unequipMutation.mutate(kind)}
                         >
-                          Снять
+                          {tr("Снять", "Unequip")}
                         </Button>
                       ) : (
                         <Button
@@ -218,7 +227,7 @@ export function ShopPage() {
                           }
                           onClick={() => equipMutation.mutate(item)}
                         >
-                          Надеть
+                          {tr("Надеть", "Equip")}
                         </Button>
                       )}
                     </div>
@@ -232,7 +241,7 @@ export function ShopPage() {
 
       {catalogQuery.data.items.length === 0 ? (
         <p className="shop-page__muted" role="status">
-          Каталог пока пуст.
+          {tr("Каталог пока пуст.", "The catalog is empty for now.")}
         </p>
       ) : null}
     </section>
@@ -260,12 +269,14 @@ function equippedUrl(
 
 function messageFromError(
   error: unknown,
-  fallback = "Не удалось выполнить запрос.",
+  fallback = tr("Не удалось выполнить запрос.", "The request failed."),
 ): string {
   if (error instanceof ApiError) {
-    if (error.code === "INSUFFICIENT_POINTS") return "Недостаточно очков.";
-    if (error.code === "CONFLICT") return "Уже куплено.";
-    if (error.code === "NOT_OWNED") return "Сначала купите предмет.";
+    if (error.code === "INSUFFICIENT_POINTS")
+      return tr("Недостаточно очков.", "Not enough points.");
+    if (error.code === "CONFLICT") return tr("Уже куплено.", "Already purchased.");
+    if (error.code === "NOT_OWNED")
+      return tr("Сначала купите предмет.", "Buy the item first.");
     return error.message;
   }
   if (error instanceof Error && error.message) return error.message;

@@ -20,6 +20,7 @@ import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster } from "@/shared/ui";
 import { ReviewEditor } from "@/widgets/ReviewEditor";
 import "./CreateReviewPage.css";
+import { tr } from "@/shared/i18n";
 
 export function CreateReviewPage() {
   const { reviewId } = useParams();
@@ -63,7 +64,13 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
         if (!id && reviewId) {
           const mine = await listMyReviews(50, signal);
           id = mine.items.find((item) => item.id === reviewId)?.mediaObject.id ?? "";
-          if (!id) throw new Error("Откройте редактор из списка «Мои обзоры».");
+          if (!id)
+            throw new Error(
+              tr(
+                "Откройте редактор из списка «Мои обзоры».",
+                "Open the editor from the “My reviews” list.",
+              ),
+            );
         }
         media = await getMediaObject(id, signal);
       }
@@ -73,7 +80,8 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
-      if (reviewId && draft?.id !== reviewId) throw new Error("Обзор не найден.");
+      if (reviewId && draft?.id !== reviewId)
+        throw new Error(tr("Обзор не найден.", "Review not found."));
       if (!signal.aborted) setLoaded({ media, draft });
     })().catch((error: unknown) => {
       if (!signal.aborted) setError(error);
@@ -92,35 +100,45 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
     );
   return (
     <section className="create-review screen">
-      <h1>{reviewId ? "Редактировать обзор" : "Новый обзор"}</h1>
+      <h1>
+        {reviewId
+          ? tr("Редактировать обзор", "Edit review")
+          : tr("Новый обзор", "New review")}
+      </h1>
       {error ? (
         <div role="alert">
           <p>{message(error)}</p>
-          <Button onClick={() => setAttempt((value) => value + 1)}>Повторить</Button>
+          <Button onClick={() => setAttempt((value) => value + 1)}>
+            {tr("Повторить", "Retry")}
+          </Button>
         </div>
       ) : selected || mediaId || reviewId ? (
-        <p role="status">Загрузка рабочей версии…</p>
+        <p role="status">{tr("Загрузка рабочей версии…", "Loading the working copy…")}</p>
       ) : (
         <>
           <label className="create-review__field">
-            Произведение
+            {tr("Произведение", "Title")}
             <Input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Поиск в каталоге"
+              placeholder={tr("Поиск в каталоге", "Search the catalog")}
             />
           </label>
           {catalog.isFetching || query.trim() !== debounced ? (
-            <p role="status">Поиск…</p>
+            <p role="status">{tr("Поиск…", "Searching…")}</p>
           ) : null}
           {catalog.isError ? (
             <div role="alert">
-              <p>Каталог недоступен.</p>
-              <Button onClick={() => void catalog.refetch()}>Повторить</Button>
+              <p>{tr("Каталог недоступен.", "The catalog is unavailable.")}</p>
+              <Button onClick={() => void catalog.refetch()}>
+                {tr("Повторить", "Retry")}
+              </Button>
             </div>
           ) : null}
-          {catalog.data?.length === 0 ? <p>Ничего не найдено.</p> : null}
+          {catalog.data?.length === 0 ? (
+            <p>{tr("Ничего не найдено.", "Nothing found.")}</p>
+          ) : null}
           <ul className="create-review__media">
             {catalog.data?.map((media) => (
               <li key={media.id}>
@@ -238,7 +256,12 @@ function ReviewForm({
       if (
         dirty &&
         link &&
-        !window.confirm("Есть несохранённые изменения. Уйти со страницы?")
+        !window.confirm(
+          tr(
+            "Есть несохранённые изменения. Уйти со страницы?",
+            "You have unsaved changes. Leave this page?",
+          ),
+        )
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -292,17 +315,20 @@ function ReviewForm({
     }
   }
   const [saveTone, saveLabel] = state.saving
-    ? (["saving", "Сохраняется…"] as const)
+    ? (["saving", tr("Сохраняется…", "Saving…")] as const)
     : state.error
-      ? (["error", "Не удалось сохранить"] as const)
+      ? (["error", tr("Не удалось сохранить", "Could not save")] as const)
       : state.dirty
-        ? (["dirty", "Есть несохранённые изменения"] as const)
+        ? (["dirty", tr("Есть несохранённые изменения", "Unsaved changes")] as const)
         : state.saved
-          ? (["saved", "Сохранено"] as const)
-          : (["idle", "Черновик сохранится автоматически"] as const);
+          ? (["saved", tr("Сохранено", "Saved")] as const)
+          : ([
+              "idle",
+              tr("Черновик сохранится автоматически", "The draft saves automatically"),
+            ] as const);
   return (
     <section ref={formRef} className="create-review screen">
-      <h1>Редактор обзора</h1>
+      <h1>{tr("Редактор обзора", "Review editor")}</h1>
       <div className="create-review__picked-block">
         <MediaPoster
           className="create-review__poster"
@@ -316,40 +342,56 @@ function ReviewForm({
       </div>
       {state.conflict ? (
         <div role="alert" className="create-review__conflict">
-          <h2>Обзор изменён в другом месте</h2>
-          <p>Скопируйте свой текст перед загрузкой актуальной версии.</p>
+          <h2>
+            {tr("Обзор изменён в другом месте", "The review was changed elsewhere")}
+          </h2>
+          <p>
+            {tr(
+              "Скопируйте свой текст перед загрузкой актуальной версии.",
+              "Copy your text before loading the latest version.",
+            )}
+          </p>
           <textarea
-            aria-label="Ваш текст для копирования"
+            aria-label={tr("Ваш текст для копирования", "Your text to copy")}
             readOnly
             value={state.fields.body}
           />
           <Button
             onClick={() => {
               void navigator.clipboard?.writeText(state.fields.body).then(
-                () => setCopyStatus("Текст скопирован"),
-                () => setCopyStatus("Выделите и скопируйте текст из поля выше."),
+                () => setCopyStatus(tr("Текст скопирован", "Text copied")),
+                () =>
+                  setCopyStatus(
+                    tr(
+                      "Выделите и скопируйте текст из поля выше.",
+                      "Select and copy the text from the field above.",
+                    ),
+                  ),
               );
             }}
           >
-            Скопировать текст
+            {tr("Скопировать текст", "Copy text")}
           </Button>
           <p role="status">{copyStatus}</p>
           <Button
             onClick={() => {
               if (
                 window.confirm(
-                  "Загрузить актуальную версию? Локальные правки будут заменены.",
+                  tr(
+                    "Загрузить актуальную версию? Локальные правки будут заменены.",
+                    "Load the latest version? Your local edits will be replaced.",
+                  ),
                 )
               )
                 reload();
             }}
           >
-            Загрузить актуальную версию
+            {tr("Загрузить актуальную версию", "Load the latest version")}
           </Button>
         </div>
       ) : null}
       <label className="create-review__field">
-        Заголовок (необязательно)
+        {tr("Заголовок (необязательно)", "Headline (optional)")}
         <Input
           value={state.fields.title}
           disabled={publishing || state.conflict}
@@ -363,7 +405,7 @@ function ReviewForm({
         disabled={publishing || state.conflict}
         aria-invalid={field === "rating"}
       >
-        <legend>Оценка</legend>
+        <legend>{tr("Оценка", "Rating")}</legend>
         <div className="create-review__rating-row">
           {Array.from({ length: 10 }, (_, index) => index + 1).map((score) => (
             <button
@@ -410,7 +452,7 @@ function ReviewForm({
                 void session.save().catch(() => {});
               }}
             >
-              Повторить
+              {tr("Повторить", "Retry")}
             </Button>
           ) : null}
           <Button
@@ -424,28 +466,41 @@ function ReviewForm({
             aria-busy={publishing}
             onClick={() => void publish()}
           >
-            {state.saved?.status === "published" ? "Обновить публикацию" : "Опубликовать"}
+            {state.saved?.status === "published"
+              ? tr("Обновить публикацию", "Update publication")
+              : tr("Опубликовать", "Publish")}
           </Button>
         </div>
       </div>
       <Link to="/profile" className="create-review__my-link">
-        Мои обзоры
+        {tr("Мои обзоры", "My reviews")}
       </Link>
     </section>
   );
 }
 function message(error: unknown): string {
   if (error instanceof ApiError && error.status === 413)
-    return "Текст слишком велик. Уменьшите размер текста или форматирования.";
+    return tr(
+      "Текст слишком велик. Уменьшите размер текста или форматирования.",
+      "The text is too large. Shorten the text or reduce formatting.",
+    );
   if (error instanceof ApiError && error.status === 401)
-    return "Сессия истекла. Войдите повторно и повторите сохранение.";
+    return tr(
+      "Сессия истекла. Войдите повторно и повторите сохранение.",
+      "Your session has expired. Sign in again and retry saving.",
+    );
   if (error instanceof ApiError && error.details?.field) {
     const reasons: Record<string, string> = {
-      required: "Заполните поле для публикации.",
-      too_long: "Превышена допустимая длина.",
-      invalid: "Недопустимое значение или форматирование.",
+      required: tr("Заполните поле для публикации.", "Fill in this field to publish."),
+      too_long: tr("Превышена допустимая длина.", "The maximum length is exceeded."),
+      invalid: tr(
+        "Недопустимое значение или форматирование.",
+        "Invalid value or formatting.",
+      ),
     };
     if (error.details.reason) return reasons[error.details.reason] ?? error.message;
   }
-  return error instanceof Error ? error.message : "Не удалось сохранить обзор.";
+  return error instanceof Error
+    ? error.message
+    : tr("Не удалось сохранить обзор.", "Could not save the review.");
 }

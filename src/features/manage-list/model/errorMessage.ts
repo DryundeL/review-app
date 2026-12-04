@@ -1,3 +1,4 @@
+import { tr } from "../../../shared/i18n/index.ts";
 /** Структурный вид ApiError: файл тестируется без алиасов `@/`. */
 export type ErrorLike = {
   status: number;
@@ -11,17 +12,23 @@ export function publishFieldMessage(field?: string, index?: number): string | nu
   const item = index === undefined ? "" : ` ${index + 1}`;
   switch (field) {
     case "title":
-      return "Не хватает: названия";
+      return tr("Не хватает: названия", "Missing: title");
     case "items":
-      return "Не хватает: элементов";
+      return tr("Не хватает: элементов", "Missing: items");
     case "items.title":
-      return `Не хватает: названия у элемента${item}`;
+      return tr(
+        `Не хватает: названия у элемента${item}`,
+        `Missing: title for item${item}`,
+      );
     case "items.image":
-      return `Не хватает: картинки у элемента${item}`;
+      return tr(
+        `Не хватает: картинки у элемента${item}`,
+        `Missing: image for item${item}`,
+      );
     case "tiers.name":
-      return `Не хватает: названия у тира${item}`;
+      return tr(`Не хватает: названия у тира${item}`, `Missing: name for tier${item}`);
     case "entries":
-      return "Не хватает: расстановки элементов";
+      return tr("Не хватает: расстановки элементов", "Missing: item arrangement");
     default:
       return null;
   }
@@ -31,10 +38,13 @@ export type OwnerAction = "publish" | "other";
 
 export function ownerActionMessage(error: ErrorLike, action: OwnerAction): string {
   if (error.status === 403 && error.code === "HIDDEN_BY_MODERATOR") {
-    return "Скрыто модератором";
+    return tr("Скрыто модератором", "Hidden by a moderator");
   }
   if (error.status === 409 && error.code === "REVISION_CONFLICT") {
-    return "Объект изменился, обновите страницу";
+    return tr(
+      "Объект изменился, обновите страницу",
+      "This item has changed, refresh the page",
+    );
   }
   if (action === "publish" && error.status === 422 && error.code === "VALIDATION_ERROR") {
     return (
@@ -46,29 +56,31 @@ export function ownerActionMessage(error: ErrorLike, action: OwnerAction): strin
 
 /** Ошибки POST /list-templates/:id/results. */
 export function createResultMessage(error: ErrorLike): string {
-  if (error.status === 409) return "Сначала опубликуйте шаблон";
+  if (error.status === 409)
+    return tr("Сначала опубликуйте шаблон", "Publish the template first");
   if (error.status === 403 && error.code === "HIDDEN_BY_MODERATOR") {
-    return "Шаблон скрыт модератором";
+    return tr("Шаблон скрыт модератором", "The template is hidden by a moderator");
   }
   if (error.status === 422 && error.code === "QUOTA_EXCEEDED") {
-    return "Достигнут лимит: 200 топов";
+    return tr("Достигнут лимит: 200 топов", "Limit reached: 200 tops");
   }
   return error.message;
 }
 
-const REASON_MESSAGES: Readonly<Record<string, string>> = {
-  required: "Обязательное поле",
-  too_long: "Слишком длинно",
-  too_many: "Слишком много",
-  duplicate: "Повторяется",
-  immutable: "Нельзя изменить после публикации",
-  invalid: "Неверное значение",
-  type_mismatch: "Другой тип произведения",
+/** [ru, en]; строка выбирается при вызове, не при импорте. */
+const REASON_MESSAGES: Readonly<Record<string, readonly [string, string]>> = {
+  required: ["Обязательное поле", "Required field"],
+  too_long: ["Слишком длинно", "Too long"],
+  too_many: ["Слишком много", "Too many"],
+  duplicate: ["Повторяется", "Duplicate"],
+  immutable: ["Нельзя изменить после публикации", "Cannot be changed after publishing"],
+  invalid: ["Неверное значение", "Invalid value"],
+  type_mismatch: ["Другой тип произведения", "Different media type"],
 };
 
 /** Текст для подсветки поля по `details.reason` (422 VALIDATION_ERROR). */
 export function fieldReasonMessage(reason?: string): string | null {
   return reason !== undefined && Object.hasOwn(REASON_MESSAGES, reason)
-    ? REASON_MESSAGES[reason]
+    ? tr(...REASON_MESSAGES[reason]!)
     : null;
 }

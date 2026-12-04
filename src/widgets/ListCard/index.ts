@@ -1,2 +1,2 @@
 export { ListCard } from "./ListCard";
-export { FORMAT_LABELS } from "./formatLabels";
+export { formatLabel } from "./formatLabels";

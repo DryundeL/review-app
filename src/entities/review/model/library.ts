@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { MediaItem } from "@/entities/media-item";
-import { MEDIA_TYPE_LABELS } from "../../../shared/types/media.ts";
+import { isMediaType } from "../../../shared/types/media.ts";
 import type { Review } from "./types";
+import { tr } from "../../../shared/i18n/index.ts";
 
 const KEY = "rh-library";
 const MAX_RAW = 200_000;
@@ -42,11 +43,11 @@ function asWork(value: unknown): MediaItem | null {
   const status = raw.status;
   const year = raw.year;
   if (!id || !WORK_ID.test(id) || !title) return null;
-  if (typeof primaryType !== "string" || !(primaryType in MEDIA_TYPE_LABELS)) return null;
+  if (!isMediaType(primaryType)) return null;
   if (typeof status !== "string" || !STATUSES.has(status)) return null;
   if (typeof year !== "number" || year < 1800 || year > 2100) return null;
   const types = Array.isArray(raw.types)
-    ? raw.types.filter((type): type is MediaItem["primaryType"] => typeof type === "string" && type in MEDIA_TYPE_LABELS)
+    ? raw.types.filter((type): type is MediaItem["primaryType"] => isMediaType(type))
     : [];
   return {
     id,
@@ -72,18 +73,23 @@ function asReview(value: unknown): Review | null {
   const rating = raw.rating;
   const mediaId = clean(raw.mediaId, 80);
   if (!id || !REVIEW_ID.test(id) || !title || !mediaId) return null;
-  if (typeof primaryType !== "string" || !(primaryType in MEDIA_TYPE_LABELS)) return null;
+  if (!isMediaType(primaryType)) return null;
   if (typeof rating !== "number" || rating < 1 || rating > 10) return null;
   const types = Array.isArray(raw.types)
-    ? raw.types.filter((type): type is Review["primaryType"] => typeof type === "string" && type in MEDIA_TYPE_LABELS)
+    ? raw.types.filter((type): type is Review["primaryType"] => isMediaType(type))
     : [];
   const mediaIds = Array.isArray(raw.mediaIds)
-    ? raw.mediaIds.filter((item): item is string => typeof item === "string" && item.length > 0 && item.length <= 80).slice(0, 5)
+    ? raw.mediaIds
+        .filter(
+          (item): item is string =>
+            typeof item === "string" && item.length > 0 && item.length <= 80,
+        )
+        .slice(0, 5)
     : [];
   return {
     id,
     authorId: clean(raw.authorId, 64) ?? "local",
-    authorName: clean(raw.authorName, 80) ?? "Вы",
+    authorName: clean(raw.authorName, 80) ?? tr("Вы", "You"),
     authorReputation: 0,
     mediaId,
     mediaIds: mediaIds.includes(mediaId) ? mediaIds : [mediaId, ...mediaIds].slice(0, 5),
@@ -109,23 +115,44 @@ export function readLibrary(raw: string | null): Library {
     const data: unknown = JSON.parse(raw);
     if (!data || typeof data !== "object") return EMPTY;
     const record = data as Record<string, unknown>;
-    const reviews = Array.isArray(record.reviews) ? record.reviews.map(asReview).filter((item) => item !== null) : [];
-    const works = Array.isArray(record.works) ? record.works.map(asWork).filter((item) => item !== null) : [];
-    const xp = typeof record.xp === "number" && Number.isFinite(record.xp) ? Math.max(0, Math.min(1_000_000, Math.floor(record.xp))) : 0;
-    return { reviews: reviews.slice(0, MAX_REVIEWS), works: works.slice(0, MAX_REVIEWS), xp };
+    const reviews = Array.isArray(record.reviews)
+      ? record.reviews.map(asReview).filter((item) => item !== null)
+      : [];
+    const works = Array.isArray(record.works)
+      ? record.works.map(asWork).filter((item) => item !== null)
+      : [];
+    const xp =
+      typeof record.xp === "number" && Number.isFinite(record.xp)
+        ? Math.max(0, Math.min(1_000_000, Math.floor(record.xp)))
+        : 0;
+    return {
+      reviews: reviews.slice(0, MAX_REVIEWS),
+      works: works.slice(0, MAX_REVIEWS),
+      xp,
+    };
   } catch {
     return EMPTY;
   }
 }
 
-export function addPublication(library: Library, review: Review, works: MediaItem[]): Library {
+export function addPublication(
+  library: Library,
+  review: Review,
+  works: MediaItem[],
+): Library {
   const storedReview = asReview(review);
   if (!storedReview) return library;
   const storedWorks = works.map(asWork).filter((item) => item !== null);
   return {
     xp: Math.min(1_000_000, library.xp + XP_GRANT),
-    reviews: [storedReview, ...library.reviews.filter((item) => item.id !== storedReview.id)].slice(0, MAX_REVIEWS),
-    works: [...storedWorks, ...library.works.filter((item) => !storedWorks.some((work) => work.id === item.id))].slice(0, MAX_REVIEWS),
+    reviews: [
+      storedReview,
+      ...library.reviews.filter((item) => item.id !== storedReview.id),
+    ].slice(0, MAX_REVIEWS),
+    works: [
+      ...storedWorks,
+      ...library.works.filter((item) => !storedWorks.some((work) => work.id === item.id)),
+    ].slice(0, MAX_REVIEWS),
   };
 }
 

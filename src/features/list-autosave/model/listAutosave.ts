@@ -1,4 +1,5 @@
 import { ApiError } from "../../../shared/api/errors.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 export type AutosaveState<D, S> = {
   draft: D;
@@ -24,7 +25,14 @@ const DEFAULT_DELAY_MS = 1500;
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
     ? error
-    : new ApiError(0, "UNKNOWN", "Не удалось сохранить. Повторите попытку.");
+    : new ApiError(
+        0,
+        "UNKNOWN",
+        tr(
+          "Не удалось сохранить. Повторите попытку.",
+          "Could not save. Please try again.",
+        ),
+      );
 }
 
 export class ListAutosave<D, S extends { revision?: number }> {
@@ -131,7 +139,11 @@ export class ListAutosave<D, S extends { revision?: number }> {
     try {
       const revision = saved.revision;
       if (revision === undefined) {
-        throw new ApiError(0, "NO_REVISION", "Нет ревизии для сохранения.");
+        throw new ApiError(
+          0,
+          "NO_REVISION",
+          tr("Нет ревизии для сохранения.", "No revision to save."),
+        );
       }
       const result = await this.saveFn(revision, draft);
       if (epoch !== this.epoch) return;
@@ -157,7 +169,10 @@ export class ListAutosave<D, S extends { revision?: number }> {
           error: new ApiError(
             0,
             "REBASE_MISMATCH",
-            "Ответ сервера не совпал с правками. Загрузите актуальную версию.",
+            tr(
+              "Ответ сервера не совпал с правками. Загрузите актуальную версию.",
+              "The server response did not match your edits. Load the latest version.",
+            ),
           ),
         });
         return;
@@ -196,7 +211,14 @@ export class ListAutosave<D, S extends { revision?: number }> {
       if (this.inflight) await this.inflight;
       if (this.disposed) return;
       if (this.state.conflict) {
-        throw this.state.error ?? new ApiError(409, "REVISION_CONFLICT", "Конфликт версий.");
+        throw (
+          this.state.error ??
+          new ApiError(
+            409,
+            "REVISION_CONFLICT",
+            tr("Конфликт версий.", "Version conflict."),
+          )
+        );
       }
       if (!this.state.dirty) return;
       await this.send();

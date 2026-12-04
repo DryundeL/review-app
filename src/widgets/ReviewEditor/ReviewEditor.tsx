@@ -13,6 +13,7 @@ import { bodyToEditorDoc, editorDocToBody } from "./serialize";
 import { UnderlineMark } from "./underlineMark";
 import { SpoilerMark } from "./spoilerMark";
 import "./ReviewEditor.css";
+import { tr } from "@/shared/i18n";
 
 const MAX_BODY = MAX_REVIEW_BODY;
 
@@ -27,7 +28,7 @@ type ReviewEditorProps = {
 export function ReviewEditor({
   value,
   onChange,
-  placeholder = "Начните писать...",
+  placeholder,
   disabled = false,
   maxLength = MAX_BODY,
 }: ReviewEditorProps) {
@@ -40,7 +41,9 @@ export function ReviewEditor({
       }),
       SpoilerMark,
       UnderlineMark,
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({
+        placeholder: placeholder ?? tr("Начните писать...", "Start writing..."),
+      }),
     ],
     content: bodyToEditorDoc(value),
     editable: !disabled,
@@ -51,7 +54,7 @@ export function ReviewEditor({
       transformPastedHTML: sanitizeReviewBody,
       attributes: {
         class: "review-editor__canvas",
-        "aria-label": "Текст обзора",
+        "aria-label": tr("Текст обзора", "Review text"),
         "aria-multiline": "true",
         "aria-describedby": countId,
       },
@@ -76,34 +79,46 @@ export function ReviewEditor({
     <div className="review-editor">
       <EditorContent editor={editor} />
       <div className="review-editor__footer">
-        <div className="review-editor__toolbar" role="group" aria-label="Форматирование">
+        <div
+          className="review-editor__toolbar"
+          role="group"
+          aria-label={tr("Форматирование", "Formatting")}
+        >
           {(
             [
               [
                 "heading",
-                "Раздел",
+                tr("Раздел", "Section"),
                 () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
               ],
               [
                 "blockquote",
-                "Цитата",
+                tr("Цитата", "Quote"),
                 () => editor?.chain().focus().toggleBlockquote().run(),
               ],
-              ["bold", "Жирный", () => editor?.chain().focus().toggleBold().run()],
-              ["italic", "Курсив", () => editor?.chain().focus().toggleItalic().run()],
+              [
+                "bold",
+                tr("Жирный", "Bold"),
+                () => editor?.chain().focus().toggleBold().run(),
+              ],
+              [
+                "italic",
+                tr("Курсив", "Italic"),
+                () => editor?.chain().focus().toggleItalic().run(),
+              ],
               [
                 "strike",
-                "Зачёркнутый",
+                tr("Зачёркнутый", "Strikethrough"),
                 () => editor?.chain().focus().toggleStrike().run(),
               ],
               [
                 "bulletList",
-                "Список",
+                tr("Список", "Bulleted list"),
                 () => editor?.chain().focus().toggleBulletList().run(),
               ],
               [
                 "orderedList",
-                "Нумерация",
+                tr("Нумерация", "Numbered list"),
                 () => editor?.chain().focus().toggleOrderedList().run(),
               ],
             ] as const
@@ -129,8 +144,8 @@ export function ReviewEditor({
             className="review-editor__tool"
             disabled={!editor || disabled}
             aria-pressed={editor?.isActive("spoiler") ?? false}
-            aria-label="Спойлер"
-            title="Спойлер"
+            aria-label={tr("Спойлер", "Spoiler")}
+            title={tr("Спойлер", "Spoiler")}
             onPointerDown={(event) => event.preventDefault()}
             onClick={() => editor?.chain().focus().toggleSpoiler().run()}
           >

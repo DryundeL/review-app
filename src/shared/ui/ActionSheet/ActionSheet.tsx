@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Modal } from "../Modal";
 import "./ActionSheet.css";
+import { tr } from "@/shared/i18n";
 
 export type SheetAction = {
   id: string;
@@ -20,13 +21,9 @@ type ActionSheetProps = {
 };
 
 /** Кнопка «⋯» и список редких действий: на телефоне шторкой снизу, на ПК диалогом. */
-export function ActionSheet({
-  label = "Ещё действия",
-  title,
-  actions,
-  disabled,
-}: ActionSheetProps) {
+export function ActionSheet({ label, title, actions, disabled }: ActionSheetProps) {
   const [open, setOpen] = useState(false);
+  const triggerLabel = label ?? tr("Ещё действия", "More actions");
   if (actions.length === 0) return null;
 
   return (
@@ -34,7 +31,7 @@ export function ActionSheet({
       <button
         type="button"
         className="ui-action-sheet__trigger"
-        aria-label={label}
+        aria-label={triggerLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   fetchContentPreferences,
   fetchReviewTypes,
+  reviewTypeLabel,
   saveContentPreferences,
   type ContentPreferences,
   type ReviewType,
@@ -16,6 +17,7 @@ import { ApiError } from "@/shared/api";
 import { getAccessToken } from "@/shared/api/session";
 import { AppImage, Button, Modal } from "@/shared/ui";
 import "./ContentPreferences.css";
+import { tr } from "@/shared/i18n";
 
 const DISMISSED_KEY = "rh-onboarding-dismissed";
 const UUID_LIKE = /^[0-9a-f-]{1,64}$/i;
@@ -63,8 +65,13 @@ export function ContentPreferencesOnboarding() {
   if (phase === "failed" && hasToken)
     return (
       <section className="content-preferences screen">
-        <p role="alert">Не удалось загрузить ваш профиль и проверить предпочтения.</p>
-        <Button onClick={retryMiniAppLogin}>Повторить</Button>
+        <p role="alert">
+          {tr(
+            "Не удалось загрузить ваш профиль и проверить предпочтения.",
+            "Could not load your profile and check your preferences.",
+          )}
+        </p>
+        <Button onClick={retryMiniAppLogin}>{tr("Повторить", "Retry")}</Button>
       </section>
     );
   if (
@@ -94,10 +101,12 @@ export function ContentPreferencesSettings() {
   if (phase !== "authenticated" || !profile) return null;
   return (
     <section className="content-preferences">
-      <h2>Предпочтения контента</h2>
-      <p>Выберите любимые типы контента.</p>
+      <h2>{tr("Предпочтения контента", "Content preferences")}</h2>
+      <p>
+        {tr("Выберите любимые типы контента.", "Choose your favorite content types.")}
+      </p>
       <Button variant="secondary" onClick={() => setEditing(true)}>
-        Изменить предпочтения
+        {tr("Изменить предпочтения", "Change preferences")}
       </Button>
       {editing && (
         <PreferencesDialog
@@ -171,14 +180,19 @@ function PreferencesDialog({
           );
           setSelected(active);
           if (active.length !== saved.types.length)
-            setNotice("Некоторые прежние типы больше недоступны и исключены из выбора.");
+            setNotice(
+              tr(
+                "Некоторые прежние типы больше недоступны и исключены из выбора.",
+                "Some previously selected types are no longer available and were removed.",
+              ),
+            );
         }
       } catch (caught) {
         if (current(request.signal))
           setError(
             caught instanceof ApiError
               ? caught.message
-              : "Не удалось загрузить предпочтения.",
+              : tr("Не удалось загрузить предпочтения.", "Could not load preferences."),
           );
       } finally {
         if (current(request.signal)) setLoading(false);
@@ -203,7 +217,10 @@ function PreferencesDialog({
         apply(saved);
         setUncertain(false);
         setNotice(
-          "Состояние сервера проверено. Черновик сохранён; нажмите «Сохранить», чтобы применить его.",
+          tr(
+            "Состояние сервера проверено. Черновик сохранён; нажмите «Сохранить», чтобы применить его.",
+            "Server state checked. Your selection is kept; press “Save” to apply it.",
+          ),
         );
         return;
       }
@@ -217,7 +234,9 @@ function PreferencesDialog({
     } catch (caught) {
       if (!current(request.signal)) return;
       setError(
-        caught instanceof ApiError ? caught.message : "Не удалось сохранить выбор.",
+        caught instanceof ApiError
+          ? caught.message
+          : tr("Не удалось сохранить выбор.", "Could not save your selection."),
       );
       if (
         caught instanceof ApiError &&
@@ -231,7 +250,12 @@ function PreferencesDialog({
           setSelected((old) =>
             old.filter((code) => types.some((item) => item.code === code)),
           );
-          setNotice("Список типов обновлён. Проверьте выбор и сохраните снова.");
+          setNotice(
+            tr(
+              "Список типов обновлён. Проверьте выбор и сохраните снова.",
+              "The list of types was updated. Check your selection and save again.",
+            ),
+          );
         } catch {
           /* Ошибка сохранения и черновик остаются видимыми. */
         }
@@ -253,7 +277,7 @@ function PreferencesDialog({
   return (
     <Modal
       open={!dismissed}
-      title="Что вам нравится?"
+      title={tr("Что вам нравится?", "What do you like?")}
       onOpenChange={(open) => {
         if (!open && !saving.current) {
           controller.current?.abort();
@@ -265,26 +289,43 @@ function PreferencesDialog({
       <div className="content-preferences" aria-busy={loading || busy}>
         <p>
           {items && items.length > 32
-            ? "Выберите от 1 до 32 типов контента."
-            : "Выберите один или несколько типов контента."}{" "}
-          Выбор можно изменить в настройках.
+            ? tr("Выберите от 1 до 32 типов контента.", "Choose 1 to 32 content types.")
+            : tr(
+                "Выберите один или несколько типов контента.",
+                "Choose one or more content types.",
+              )}{" "}
+          {tr(
+            "Выбор можно изменить в настройках.",
+            "You can change this later in settings.",
+          )}
         </p>
-        {loading ? <p role="status">Загрузка…</p> : null}
+        {loading ? <p role="status">{tr("Загрузка…", "Loading…")}</p> : null}
         {error ? <p role="alert">{error}</p> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {!loading && !items ? (
-          <Button onClick={() => setRetry((value) => value + 1)}>Повторить</Button>
+          <Button onClick={() => setRetry((value) => value + 1)}>
+            {tr("Повторить", "Retry")}
+          </Button>
         ) : null}
         {!loading && items?.length === 0 ? (
           <>
-            <p role="status">Типы контента временно недоступны.</p>
-            <Button onClick={() => setRetry((value) => value + 1)}>Повторить</Button>
+            <p role="status">
+              {tr(
+                "Типы контента временно недоступны.",
+                "Content types are temporarily unavailable.",
+              )}
+            </p>
+            <Button onClick={() => setRetry((value) => value + 1)}>
+              {tr("Повторить", "Retry")}
+            </Button>
           </>
         ) : null}
         {items?.length ? (
           <>
             <fieldset disabled={loading || busy} className="content-preferences__choices">
-              <legend className="sr-only">Любимые типы контента</legend>
+              <legend className="sr-only">
+                {tr("Любимые типы контента", "Favorite content types")}
+              </legend>
               {items.map((item) => (
                 <label key={item.code} className="content-preferences__choice">
                   <input
@@ -309,7 +350,7 @@ function PreferencesDialog({
                       loading="lazy"
                     />
                   ) : null}
-                  <span>{item.label}</span>
+                  <span>{reviewTypeLabel(item)}</span>
                 </label>
               ))}
             </fieldset>
@@ -317,7 +358,11 @@ function PreferencesDialog({
               disabled={loading || busy || selected.length === 0}
               onClick={() => void save()}
             >
-              {busy ? "Сохранение…" : uncertain ? "Проверить сохранение" : "Сохранить"}
+              {busy
+                ? tr("Сохранение…", "Saving…")
+                : uncertain
+                  ? tr("Проверить сохранение", "Check save")
+                  : tr("Сохранить", "Save")}
             </Button>
           </>
         ) : null}

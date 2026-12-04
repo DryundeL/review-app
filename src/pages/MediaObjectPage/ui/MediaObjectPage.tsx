@@ -4,17 +4,26 @@ import { getMediaObject, getMediaTopReviews } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
-import { MEDIA_TYPE_LABELS } from "@/shared/types";
+import { mediaTypeLabel } from "@/shared/types";
 import { Button, MediaPoster } from "@/shared/ui";
 import { FeedReviewItem } from "@/widgets/Feed";
 import "./MediaObjectPage.css";
+import { tr } from "@/shared/i18n";
 
-const STATUS_LABELS = {
-  announced: "Анонсировано",
-  ongoing: "Выходит",
-  completed: "Завершено",
-  hiatus: "На паузе",
-};
+function releaseStatusLabel(
+  status: "announced" | "ongoing" | "completed" | "hiatus",
+): string {
+  switch (status) {
+    case "announced":
+      return tr("Анонсировано", "Announced");
+    case "ongoing":
+      return tr("Выходит", "Ongoing");
+    case "completed":
+      return tr("Завершено", "Completed");
+    case "hiatus":
+      return tr("На паузе", "On hiatus");
+  }
+}
 
 export function MediaObjectPage() {
   const { mediaId = "" } = useParams<{ mediaId: string }>();
@@ -34,24 +43,28 @@ export function MediaObjectPage() {
   const media = mediaQuery.data;
   usePageMeta({
     path: `/media-objects/${mediaId}`,
-    title: media?.title ?? "Произведение",
-    description: media ? `Информация и популярные обзоры: ${media.title}` : undefined,
+    title: media?.title ?? tr("Произведение", "Title"),
+    description: media
+      ? `${tr("Информация и популярные обзоры", "Details and popular reviews")}: ${media.title}`
+      : undefined,
     image: media?.posterUrl,
     // Страницы произведений — каталог без авторского контента, в индекс не идут.
     noindex: true,
   });
   return (
     <section className="media-page screen" aria-busy={mediaQuery.isLoading}>
-      {mediaQuery.isLoading ? <p role="status">Загрузка произведения…</p> : null}
+      {mediaQuery.isLoading ? (
+        <p role="status">{tr("Загрузка произведения…", "Loading title…")}</p>
+      ) : null}
       {mediaQuery.isError ? (
         <div role="alert">
           <h1>
             {mediaQuery.error instanceof ApiError && mediaQuery.error.status === 404
-              ? "Произведение не найдено"
-              : "Не удалось загрузить произведение"}
+              ? tr("Произведение не найдено", "Title not found")
+              : tr("Не удалось загрузить произведение", "Could not load the title")}
           </h1>
           <Button variant="secondary" onClick={() => void mediaQuery.refetch()}>
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </div>
       ) : null}
@@ -64,34 +77,38 @@ export function MediaObjectPage() {
               posterUrl={media.posterUrl}
             />
             <div>
-              <p>{MEDIA_TYPE_LABELS[media.type]}</p>
+              <p>{mediaTypeLabel(media.type)}</p>
               <h1>{media.title}</h1>
               {media.originalTitle ? <p>{media.originalTitle}</p> : null}
               <dl className="media-page__info">
-                <dt>Жанр</dt>
-                <dd>{media.info.genre || "Не указан"}</dd>
-                <dt>Год</dt>
-                <dd>{media.info.releaseYear ?? "Не указан"}</dd>
-                <dt>Статус</dt>
-                <dd>{STATUS_LABELS[media.info.releaseStatus]}</dd>
+                <dt>{tr("Жанр", "Genre")}</dt>
+                <dd>{media.info.genre || tr("Не указан", "Not specified")}</dd>
+                <dt>{tr("Год", "Year")}</dt>
+                <dd>{media.info.releaseYear ?? tr("Не указан", "Not specified")}</dd>
+                <dt>{tr("Статус", "Status")}</dt>
+                <dd>{releaseStatusLabel(media.info.releaseStatus)}</dd>
               </dl>
             </div>
           </header>
           <Button asChild variant="secondary" className="media-page__search-button">
             <Link to="/search">
-              <span aria-hidden>←</span> К поиску
+              <span aria-hidden>←</span> {tr("К поиску", "Back to search")}
             </Link>
           </Button>
           <Button asChild>
-            <Link to={`/create?mediaObjectId=${media.id}`}>Написать обзор</Link>
+            <Link to={`/create?mediaObjectId=${media.id}`}>
+              {tr("Написать обзор", "Write a review")}
+            </Link>
           </Button>
-          <h2>Популярные обзоры</h2>
-          {topQuery.isLoading ? <p role="status">Загрузка обзоров…</p> : null}
+          <h2>{tr("Популярные обзоры", "Popular reviews")}</h2>
+          {topQuery.isLoading ? (
+            <p role="status">{tr("Загрузка обзоров…", "Loading reviews…")}</p>
+          ) : null}
           {topQuery.isError ? (
             <div role="alert">
-              <p>Не удалось загрузить обзоры.</p>
+              <p>{tr("Не удалось загрузить обзоры.", "Could not load reviews.")}</p>
               <Button variant="secondary" onClick={() => void topQuery.refetch()}>
-                Повторить
+                {tr("Повторить", "Retry")}
               </Button>
             </div>
           ) : null}
@@ -105,7 +122,12 @@ export function MediaObjectPage() {
                 ))}
               </ul>
             ) : (
-              <p role="status">У этого произведения пока нет опубликованных обзоров.</p>
+              <p role="status">
+                {tr(
+                  "У этого произведения пока нет опубликованных обзоров.",
+                  "This title has no published reviews yet.",
+                )}
+              </p>
             )
           ) : null}
         </>

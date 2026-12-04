@@ -5,13 +5,17 @@ import {
   parseCommentText,
   parseCommentsText,
 } from "./parseComments";
+import { tr } from "@/shared/i18n";
 
 function assertId(id: string): string {
   if (!z.string().uuid().safeParse(id).success) {
     throw new ApiError(
       422,
       "VALIDATION_ERROR",
-      "Некорректный идентификатор комментария или обзора.",
+      tr(
+        "Некорректный идентификатор комментария или обзора.",
+        "Invalid comment or review ID.",
+      ),
     );
   }
   return id;

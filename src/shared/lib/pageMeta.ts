@@ -1,4 +1,5 @@
 import { appConfig } from "../config/index.ts";
+import { tr } from "../i18n/index.ts";
 
 export type PageMeta = {
   title?: string;
@@ -9,8 +10,13 @@ export type PageMeta = {
 };
 
 const SITE_NAME = "Review Hub";
-const DEFAULT_DESCRIPTION =
-  "Review Hub (Ревью Хаб) — обзоры аниме, манги, фильмов и сериалов. Делитесь рецензиями, ставьте оценки и находите, что посмотреть или почитать.";
+
+function defaultDescription(): string {
+  return tr(
+    "Review Hub (Ревью Хаб) — обзоры аниме, манги, фильмов и сериалов. Делитесь рецензиями, ставьте оценки и находите, что посмотреть или почитать.",
+    "Review Hub — reviews of anime, manga, movies and TV series. Share reviews, rate titles and find what to watch or read next.",
+  );
+}
 
 function upsertMeta(attr: "name" | "property", key: string, content: string): void {
   const selector = `meta[${attr}="${key}"]`;
@@ -39,8 +45,8 @@ export function resolvePageMeta(meta: PageMeta) {
     ? meta.title.includes(SITE_NAME)
       ? meta.title
       : `${meta.title} · ${SITE_NAME}`
-    : `${SITE_NAME} — обзоры аниме, манги, фильмов и сериалов`;
-  const description = meta.description?.trim() || DEFAULT_DESCRIPTION;
+    : `${SITE_NAME} — ${tr("обзоры аниме, манги, фильмов и сериалов", "reviews of anime, manga, movies and TV series")}`;
+  const description = meta.description?.trim() || defaultDescription();
   const path = meta.path ?? "/";
   const canonical = new URL(path, appConfig.siteUrl).toString();
   const image =
@@ -71,35 +77,44 @@ export function applyPageMeta(meta: PageMeta): void {
 /** Мета по pathname для публичных и служебных экранов. */
 export function metaForPath(pathname: string): PageMeta {
   if (pathname === "/") {
-    return { path: "/", title: undefined, description: DEFAULT_DESCRIPTION };
+    return { path: "/", title: undefined, description: defaultDescription() };
   }
   if (pathname === "/search") {
     return {
       path: "/search",
-      title: "Поиск",
+      title: tr("Поиск", "Search"),
       noindex: true,
-      description: "Поиск аниме, манги, фильмов и обзоров в Review Hub.",
+      description: tr(
+        "Поиск аниме, манги, фильмов и обзоров в Review Hub.",
+        "Search anime, manga, movies and reviews on Review Hub.",
+      ),
     };
   }
   if (pathname.startsWith("/profiles/")) {
     return {
       path: pathname,
-      title: "Профиль",
-      description: "Публичный профиль автора обзоров в Review Hub.",
+      title: tr("Профиль", "Profile"),
+      description: tr(
+        "Публичный профиль автора обзоров в Review Hub.",
+        "Public profile of a reviewer on Review Hub.",
+      ),
     };
   }
   if (pathname === "/lists") {
     return {
       path: "/lists",
-      title: "Топы и шаблоны",
-      description: "Тир-листы, топы и подборки по аниме, фильмам, играм и другим темам.",
+      title: tr("Топы и шаблоны", "Tops and templates"),
+      description: tr(
+        "Тир-листы, топы и подборки по аниме, фильмам, играм и другим темам.",
+        "Tier lists, tops and collections about anime, movies, games and more.",
+      ),
     };
   }
   if (/^\/reviews\/[^/]+$/.test(pathname)) {
     return {
       path: pathname,
-      title: "Обзор",
-      description: DEFAULT_DESCRIPTION,
+      title: tr("Обзор", "Review"),
+      description: defaultDescription(),
     };
   }
 
@@ -112,13 +127,16 @@ export function metaForPath(pathname: string): PageMeta {
 }
 
 function routeFallbackTitle(pathname: string): string {
-  if (/^\/list-templates\/[^/]+\/edit$/.test(pathname)) return "Редактор шаблона";
-  if (/^\/list-results\/[^/]+\/edit$/.test(pathname)) return "Редактор топа";
-  if (pathname === "/create" || pathname.endsWith("/edit")) return "Редактор обзора";
-  if (pathname === "/notifications") return "Уведомления";
-  if (pathname === "/settings") return "Настройки";
-  if (pathname === "/achievements") return "Достижения";
-  if (pathname === "/profile") return "Мой профиль";
+  if (/^\/list-templates\/[^/]+\/edit$/.test(pathname))
+    return tr("Редактор шаблона", "Template editor");
+  if (/^\/list-results\/[^/]+\/edit$/.test(pathname))
+    return tr("Редактор топа", "Top editor");
+  if (pathname === "/create" || pathname.endsWith("/edit"))
+    return tr("Редактор обзора", "Review editor");
+  if (pathname === "/notifications") return tr("Уведомления", "Notifications");
+  if (pathname === "/settings") return tr("Настройки", "Settings");
+  if (pathname === "/achievements") return tr("Достижения", "Achievements");
+  if (pathname === "/profile") return tr("Мой профиль", "My profile");
   return SITE_NAME;
 }
 

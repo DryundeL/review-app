@@ -12,6 +12,7 @@ import {
 import { refreshSessionProfile } from "../model/authController";
 import { useAbortableRequest } from "../model/useAbortableRequest";
 import "./EmailBind.css";
+import { tr } from "@/shared/i18n";
 
 type EmailBindProps = {
   email?: string;
@@ -55,7 +56,12 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
       return false;
     }
     rememberSend(address);
-    setInfo("Код на этот адрес уже запрашивали. Подождите минуту.");
+    setInfo(
+      tr(
+        "Код на этот адрес уже запрашивали. Подождите минуту.",
+        "A code was already requested for this address. Please wait a minute.",
+      ),
+    );
     return true;
   }
 
@@ -64,7 +70,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
     setError(null);
     setInfo(null);
     if (!normalizedDraft) {
-      setError("Проверьте адрес почты.");
+      setError(tr("Проверьте адрес почты.", "Check the email address."));
       return;
     }
     if (cooling) return;
@@ -76,7 +82,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
         setEditing(false);
         setDraft("");
         setPending(null);
-        setInfo("Эта почта уже привязана.");
+        setInfo(tr("Эта почта уже привязана.", "This email is already linked."));
         refreshSessionProfile();
         return;
       }
@@ -87,8 +93,14 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
       const replacing = shown !== undefined && shown !== normalizedDraft;
       setInfo(
         replacing
-          ? `Код отправлен на ${normalizedDraft}. Действует ${lifetime}. Прежний адрес работает, пока не подтвердите этот.`
-          : `Код отправлен на ${normalizedDraft}. Действует ${lifetime}.`,
+          ? tr(
+              `Код отправлен на ${normalizedDraft}. Действует ${lifetime}. Прежний адрес работает, пока не подтвердите этот.`,
+              `Code sent to ${normalizedDraft}. Valid for ${lifetime}. Your previous address keeps working until you confirm this one.`,
+            )
+          : tr(
+              `Код отправлен на ${normalizedDraft}. Действует ${lifetime}.`,
+              `Code sent to ${normalizedDraft}. Valid for ${lifetime}.`,
+            ),
       );
     } catch (caught) {
       if (!noteRateLimit(caught, normalizedDraft))
@@ -102,7 +114,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
     setError(null);
     const normalized = normalizeCode(code);
     if (!normalized) {
-      setError("Код — это 6 цифр.");
+      setError(tr("Код — это 6 цифр.", "The code is 6 digits."));
       return;
     }
     try {
@@ -113,7 +125,12 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
       setEditing(false);
       setCode("");
       setDraft("");
-      setInfo("Почта привязана. Теперь через неё можно войти.");
+      setInfo(
+        tr(
+          "Почта привязана. Теперь через неё можно войти.",
+          "Email linked. You can now sign in with it.",
+        ),
+      );
       refreshSessionProfile();
     } catch (caught) {
       setError(emailFlowMessage(caught, "code"));
@@ -130,13 +147,16 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
         setBound(pending);
         setPending(null);
         setEditing(false);
-        setInfo("Эта почта уже привязана.");
+        setInfo(tr("Эта почта уже привязана.", "This email is already linked."));
         refreshSessionProfile();
         return;
       }
       rememberSend(pending);
       setInfo(
-        `Код отправлен на ${pending}. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        tr(
+          `Код отправлен на ${pending}. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+          `Code sent to ${pending}. Valid for ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        ),
       );
     } catch (caught) {
       if (!noteRateLimit(caught, pending)) setError(emailFlowMessage(caught, "address"));
@@ -154,8 +174,13 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
   return (
     <section className="email-bind" aria-labelledby="email-bind-title">
       <div className="email-bind__copy">
-        <h2 id="email-bind-title">Почта</h2>
-        <p className="email-bind__hint">Чтобы входить по коду, без Telegram</p>
+        <h2 id="email-bind-title">{tr("Почта", "Email")}</h2>
+        <p className="email-bind__hint">
+          {tr(
+            "Чтобы входить по коду, без Telegram",
+            "To sign in with a code, without Telegram",
+          )}
+        </p>
       </div>
 
       {pending ? (
@@ -166,7 +191,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
           noValidate
         >
           <label className="email-bind__field" htmlFor="email-bind-code">
-            Код из письма
+            {tr("Код из письма", "Code from the email")}
             <Input
               id="email-bind-code"
               name="one-time-code"
@@ -186,7 +211,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
           <Messages error={error} info={info} />
           <div className="email-bind__actions">
             <Button type="submit" aria-busy={busy} disabled={busy || code.length !== 6}>
-              Подтвердить
+              {tr("Подтвердить", "Confirm")}
             </Button>
             <Button
               type="button"
@@ -194,7 +219,9 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
               disabled={busy || secondsLeft > 0}
               onClick={() => void resend()}
             >
-              {secondsLeft > 0 ? `Повторить через ${secondsLeft}` : "Отправить снова"}
+              {secondsLeft > 0
+                ? `${tr("Повторить через", "Retry in")} ${secondsLeft}`
+                : tr("Отправить снова", "Send again")}
             </Button>
           </div>
           <Button
@@ -208,7 +235,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
               setError(null);
             }}
           >
-            Другой адрес
+            {tr("Другой адрес", "Different address")}
           </Button>
         </form>
       ) : shown && !editing ? (
@@ -216,7 +243,7 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
           <div className="email-bind__current">
             <p className="email-bind__value">{shown}</p>
             <Button type="button" variant="secondary" onClick={startEdit}>
-              Изменить
+              {tr("Изменить", "Change")}
             </Button>
           </div>
           <Messages error={error} info={info} />
@@ -230,11 +257,14 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
         >
           {shown ? (
             <p className="email-bind__hint">
-              Прежний адрес работает, пока не подтвердите новый.
+              {tr(
+                "Прежний адрес работает, пока не подтвердите новый.",
+                "Your previous address keeps working until you confirm the new one.",
+              )}
             </p>
           ) : null}
           <label className="email-bind__field" htmlFor="email-bind-address">
-            Адрес
+            {tr("Адрес", "Address")}
             <Input
               id="email-bind-address"
               name="email"
@@ -258,7 +288,9 @@ export function EmailBind({ email: savedEmail }: EmailBindProps) {
           </label>
           <Messages error={error} info={info} />
           <Button type="submit" aria-busy={busy} disabled={busy || cooling}>
-            {cooling ? `Повторить через ${secondsLeft}` : "Отправить код"}
+            {cooling
+              ? `${tr("Повторить через", "Retry in")} ${secondsLeft}`
+              : tr("Отправить код", "Send code")}
           </Button>
         </form>
       )}

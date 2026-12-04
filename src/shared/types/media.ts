@@ -1,3 +1,5 @@
+import { tr } from "../i18n/index.ts";
+
 export type MediaType =
   | "manga"
   | "manhwa"
@@ -18,42 +20,59 @@ export type ReleaseStatus = "released" | "ongoing" | "announced";
 
 export type StatusSource = "admin" | "api" | "user";
 
-export const STATUS_LABELS: Record<ReleaseStatus, string> = {
-  released: "Вышло",
-  ongoing: "Выходит",
-  announced: "Анонс",
-};
-
-export const SOURCE_LABELS: Record<StatusSource, string> = {
-  admin: "подтверждено",
-  api: "каталог",
-  user: "не подтверждено",
-};
-
-export const FEED_GROUPS: { id: string; label: string; types: MediaType[] }[] = [
-  { id: "manga", label: "Манга", types: ["manga", "manhwa", "manhua"] },
-  { id: "anime", label: "Аниме", types: ["anime_series", "anime_movie"] },
-  { id: "series", label: "Сериалы", types: ["series", "dorama"] },
-  { id: "movies", label: "Фильмы", types: ["movie", "cartoon_movie"] },
-];
-
-export function isMediaType(value: unknown): value is MediaType {
-  return typeof value === "string" && value in MEDIA_TYPE_LABELS;
+export function statusLabel(status: ReleaseStatus): string {
+  switch (status) {
+    case "released":
+      return tr("Вышло", "Released");
+    case "ongoing":
+      return tr("Выходит", "Ongoing");
+    case "announced":
+      return tr("Анонс", "Announced");
+  }
 }
 
-export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
-  manga: "Манга",
-  manhwa: "Манхва",
-  manhua: "Маньхуа",
-  light_novel: "Ранобэ",
-  comic: "Комикс",
-  book: "Книга",
-  series: "Сериал",
-  movie: "Фильм",
-  dorama: "Дорама",
-  anime_series: "Аниме-сериал",
-  anime_movie: "Аниме-фильм",
-  cartoon_series: "Мультсериал",
-  cartoon_movie: "Мультфильм",
-  game: "Игра",
+export function sourceLabel(source: StatusSource): string {
+  switch (source) {
+    case "admin":
+      return tr("подтверждено", "verified");
+    case "api":
+      return tr("каталог", "catalog");
+    case "user":
+      return tr("не подтверждено", "unverified");
+  }
+}
+
+export function feedGroups(): { id: string; label: string; types: MediaType[] }[] {
+  return [
+    { id: "manga", label: tr("Манга", "Manga"), types: ["manga", "manhwa", "manhua"] },
+    { id: "anime", label: tr("Аниме", "Anime"), types: ["anime_series", "anime_movie"] },
+    { id: "series", label: tr("Сериалы", "TV series"), types: ["series", "dorama"] },
+    { id: "movies", label: tr("Фильмы", "Movies"), types: ["movie", "cartoon_movie"] },
+  ];
+}
+
+/** Подписи [ru, en]; строка выбирается в момент рендера, не при импорте. */
+const MEDIA_TYPE_NAMES: Record<MediaType, readonly [string, string]> = {
+  manga: ["Манга", "Manga"],
+  manhwa: ["Манхва", "Manhwa"],
+  manhua: ["Маньхуа", "Manhua"],
+  light_novel: ["Ранобэ", "Light novel"],
+  comic: ["Комикс", "Comic"],
+  book: ["Книга", "Book"],
+  series: ["Сериал", "TV series"],
+  movie: ["Фильм", "Movie"],
+  dorama: ["Дорама", "Drama"],
+  anime_series: ["Аниме-сериал", "Anime series"],
+  anime_movie: ["Аниме-фильм", "Anime movie"],
+  cartoon_series: ["Мультсериал", "Animated series"],
+  cartoon_movie: ["Мультфильм", "Animated movie"],
+  game: ["Игра", "Game"],
 };
+
+export function isMediaType(value: unknown): value is MediaType {
+  return typeof value === "string" && Object.hasOwn(MEDIA_TYPE_NAMES, value);
+}
+
+export function mediaTypeLabel(type: MediaType): string {
+  return tr(...MEDIA_TYPE_NAMES[type]);
+}

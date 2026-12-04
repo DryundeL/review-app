@@ -2,7 +2,8 @@ import { FollowButton } from "@/features/follow-user";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { MEDIA_TYPE_LABELS, isMediaType } from "@/shared/types";
+import { isMediaType, mediaTypeLabel } from "@/shared/types";
+import { reviewTypeLabel } from "@/entities/settings";
 import {
   fetchSearch,
   fetchSearchTrends,
@@ -18,14 +19,14 @@ import { useAuthSession } from "@/features/auth";
 import { useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { useDebouncedValue } from "@/shared/hooks";
-import { ruPlural } from "@/shared/lib/ruPlural";
 import { Button, Input, MediaPoster, UserAvatar } from "@/shared/ui";
 import "./SearchPage.css";
+import { plural, tr } from "@/shared/i18n";
 
-const TABS: { id: SearchTrendsTab; label: string }[] = [
-  { id: "media", label: "Тайтлы" },
-  { id: "authors", label: "Авторы" },
-  { id: "types", label: "Типы" },
+const TABS: { id: SearchTrendsTab; label: () => string }[] = [
+  { id: "media", label: () => tr("Тайтлы", "Titles") },
+  { id: "authors", label: () => tr("Авторы", "Authors") },
+  { id: "types", label: () => tr("Типы", "Types") },
 ];
 
 export function SearchPage() {
@@ -71,7 +72,7 @@ export function SearchPage() {
   return (
     <section className="search-page" ref={contentRef}>
       <header className="search-page__header">
-        <h1 className="search-page__title">Поиск</h1>
+        <h1 className="search-page__title">{tr("Поиск", "Search")}</h1>
         <div className="search-page__field">
           <Input
             className="search-page__input"
@@ -80,16 +81,19 @@ export function SearchPage() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Поиск @ника, обзоров, тайтлов"
+            placeholder={tr(
+              "Поиск @ника, обзоров, тайтлов",
+              "Search @handles, reviews, titles",
+            )}
             value={query}
-            aria-label="Поиск"
+            aria-label={tr("Поиск", "Search")}
             onChange={(event) => setQuery(event.target.value)}
           />
           {query ? (
             <button
               type="button"
               className="search-page__clear"
-              aria-label="Очистить поиск"
+              aria-label={tr("Очистить поиск", "Clear search")}
               onClick={() => setQuery("")}
             >
               ×
@@ -100,7 +104,11 @@ export function SearchPage() {
 
       {!searching ? (
         <>
-          <div className="search-page__tabs" role="tablist" aria-label="Тренды">
+          <div
+            className="search-page__tabs"
+            role="tablist"
+            aria-label={tr("Тренды", "Trends")}
+          >
             {TABS.map((item) => (
               <button
                 key={item.id}
@@ -114,7 +122,7 @@ export function SearchPage() {
                 }
                 onClick={() => setTab(item.id)}
               >
-                {item.label}
+                {item.label()}
               </button>
             ))}
           </div>
@@ -123,7 +131,7 @@ export function SearchPage() {
             <div
               className="search-page__skeleton"
               aria-busy="true"
-              aria-label="Загрузка трендов"
+              aria-label={tr("Загрузка трендов", "Loading trends")}
             >
               <div />
               <div />
@@ -133,13 +141,13 @@ export function SearchPage() {
 
           {trendsQuery.isError ? (
             <div className="search-page__error" role="alert">
-              <p>Не удалось загрузить тренды.</p>
+              <p>{tr("Не удалось загрузить тренды.", "Could not load trends.")}</p>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={() => void trendsQuery.refetch()}
               >
-                Повторить
+                {tr("Повторить", "Retry")}
               </Button>
             </div>
           ) : null}
@@ -158,7 +166,11 @@ export function SearchPage() {
       {searching ? (
         <>
           {searchQuery.isLoading || pending ? (
-            <div className="search-page__skeleton" aria-busy="true" aria-label="Поиск">
+            <div
+              className="search-page__skeleton"
+              aria-busy="true"
+              aria-label={tr("Поиск", "Search")}
+            >
               <div />
               <div />
               <div />
@@ -167,13 +179,13 @@ export function SearchPage() {
 
           {searchQuery.isError && !pending ? (
             <div className="search-page__error" role="alert">
-              <p>Не удалось выполнить поиск.</p>
+              <p>{tr("Не удалось выполнить поиск.", "Search failed.")}</p>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={() => void searchQuery.refetch()}
               >
-                Повторить
+                {tr("Повторить", "Retry")}
               </Button>
             </div>
           ) : null}
@@ -207,7 +219,7 @@ function TrendsList({
   if (data.items.length === 0) {
     return (
       <p className="search-page__empty" role="status">
-        Пока нет трендов.
+        {tr("Пока нет трендов.", "No trends yet.")}
       </p>
     );
   }
@@ -272,7 +284,7 @@ function SearchResults({
   if (empty) {
     return (
       <p className="search-page__empty" role="status">
-        Ничего не найдено.
+        {tr("Ничего не найдено.", "Nothing found.")}
       </p>
     );
   }
@@ -280,8 +292,11 @@ function SearchResults({
   return (
     <>
       {users.length > 0 ? (
-        <section className="search-page__section" aria-label="Пользователи">
-          <h2 className="search-page__section-title">Люди</h2>
+        <section
+          className="search-page__section"
+          aria-label={tr("Пользователи", "Users")}
+        >
+          <h2 className="search-page__section-title">{tr("Люди", "People")}</h2>
           <ul className="search-page__list">
             {users.map((item) => (
               <li key={item.id} data-reveal-id={`author:${item.id}`}>
@@ -293,8 +308,8 @@ function SearchResults({
       ) : null}
 
       {reviews.length > 0 ? (
-        <section className="search-page__section" aria-label="Обзоры">
-          <h2 className="search-page__section-title">Обзоры</h2>
+        <section className="search-page__section" aria-label={tr("Обзоры", "Reviews")}>
+          <h2 className="search-page__section-title">{tr("Обзоры", "Reviews")}</h2>
           <ul className="search-page__list">
             {reviews.map((item) => (
               <li key={item.id} data-reveal-id={`review:${item.id}`}>
@@ -306,8 +321,8 @@ function SearchResults({
       ) : null}
 
       {mediaObjects.length > 0 ? (
-        <section className="search-page__section" aria-label="Тайтлы">
-          <h2 className="search-page__section-title">Тайтлы</h2>
+        <section className="search-page__section" aria-label={tr("Тайтлы", "Titles")}>
+          <h2 className="search-page__section-title">{tr("Тайтлы", "Titles")}</h2>
           <ul className="search-page__list">
             {mediaObjects.map((item) => (
               <li key={item.id} data-reveal-id={`media:${item.id}`}>
@@ -330,7 +345,8 @@ function AuthorRow({
 }) {
   const isMe = viewerId !== null && viewerId === item.id;
   const display =
-    item.firstName.trim() || (item.username ? `@${item.username}` : "Пользователь");
+    item.firstName.trim() ||
+    (item.username ? `@${item.username}` : tr("Пользователь", "User"));
 
   return (
     <div className="search-page__row search-page__row--author">
@@ -346,7 +362,11 @@ function AuthorRow({
           <span className="search-page__row-meta">
             {item.username ? `@${item.username} · ` : null}
             {item.followersCount}{" "}
-            {ruPlural(item.followersCount, "подписчик", "подписчика", "подписчиков")}
+            {plural(
+              item.followersCount,
+              ["подписчик", "подписчика", "подписчиков"],
+              ["follower", "followers"],
+            )}
           </span>
         </span>
       </Link>
@@ -377,7 +397,7 @@ function MediaTrendRow({
       <span className="search-page__row-body">
         <span className="search-page__row-title">{item.title}</span>
         <span className="search-page__row-meta">
-          {MEDIA_TYPE_LABELS[item.type]} · {item.reviewsCount} обз.
+          {mediaTypeLabel(item.type)} · {item.reviewsCount} {tr("обз.", "rev.")}
         </span>
       </span>
     </button>
@@ -394,7 +414,7 @@ function MediaHitRow({ item, onPick }: { item: SearchMediaHit; onPick: () => voi
       />
       <span className="search-page__row-body">
         <span className="search-page__row-title">{item.title}</span>
-        <span className="search-page__row-meta">{MEDIA_TYPE_LABELS[item.type]}</span>
+        <span className="search-page__row-meta">{mediaTypeLabel(item.type)}</span>
       </span>
     </button>
   );
@@ -415,15 +435,17 @@ function TypeTrendRow({
         {rank}
       </span>
       <span className="search-page__row-body">
-        <span className="search-page__row-title">{item.label}</span>
-        <span className="search-page__row-meta">{item.reviewsCount} обз.</span>
+        <span className="search-page__row-title">{reviewTypeLabel(item)}</span>
+        <span className="search-page__row-meta">
+          {item.reviewsCount} {tr("обз.", "rev.")}
+        </span>
       </span>
     </button>
   );
 }
 
 function ReviewRow({ item }: { item: SearchReviewHit }) {
-  const authorLabel = item.username ? `@${item.username}` : "Автор";
+  const authorLabel = item.username ? `@${item.username}` : tr("Автор", "Author");
   const backdrop = item.backdrop;
 
   return (

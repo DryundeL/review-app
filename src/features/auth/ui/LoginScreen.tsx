@@ -8,12 +8,14 @@ import { useAuthSession } from "../model/useAuthSession";
 import { isTelegramLoginUrl } from "../model/telegramLoginUrl";
 import { EmailLogin } from "./EmailLogin";
 import "./LoginScreen.css";
+import { tr } from "@/shared/i18n";
 
-const REOPEN_MINI_APP =
-  "Не удалось подтвердить сессию Telegram. Закройте Mini App и откройте его снова: Telegram выдаст новые данные для входа.";
-
-const TAGLINE = "Твои истории\nо том, что вдохновляет";
-const CAPTION = "Делись. Читай. Оценивай. Открывай новое.";
+function reopenMiniAppText(): string {
+  return tr(
+    "Не удалось подтвердить сессию Telegram. Закройте Mini App и откройте его снова: Telegram выдаст новые данные для входа.",
+    "Could not verify the Telegram session. Close the Mini App and open it again: Telegram will issue new sign-in data.",
+  );
+}
 
 export function LoginScreen() {
   usePageMeta(metaForPath(window.location.pathname));
@@ -71,11 +73,19 @@ export function LoginScreen() {
               objectFit="contain"
             />
           </h1>
-          {emailLogin ? null : <p className="login-screen__tagline">{TAGLINE}</p>}
+          {emailLogin ? null : (
+            <p className="login-screen__tagline">
+              {tr(
+                "Твои истории\nо том, что вдохновляет",
+                "Your stories\nabout what inspires you",
+              )}
+            </p>
+          )}
           <p className="login-screen__description">
-            Review Hub (Ревью Хаб) — сообщество с обзорами аниме, манги, фильмов и
-            сериалов. Делитесь рецензиями, ставьте оценки и находите, что посмотреть или
-            почитать.
+            {tr(
+              "Review Hub (Ревью Хаб) — сообщество с обзорами аниме, манги, фильмов и сериалов. Делитесь рецензиями, ставьте оценки и находите, что посмотреть или почитать.",
+              "Review Hub is a community for reviews of anime, manga, movies and TV series. Share reviews, rate titles and find what to watch or read next.",
+            )}
           </p>
         </header>
 
@@ -97,7 +107,7 @@ export function LoginScreen() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Открыть Telegram
+              {tr("Открыть Telegram", "Open Telegram")}
             </a>
           ) : null}
           {showBrowserLogin && emailLogin ? (
@@ -111,7 +121,7 @@ export function LoginScreen() {
                 onClick={session.startBrowserLogin}
               >
                 <TelegramIcon />
-                Войти через Telegram
+                {tr("Войти через Telegram", "Sign in with Telegram")}
               </Button>
               <Button
                 type="button"
@@ -119,7 +129,7 @@ export function LoginScreen() {
                 className="login-screen__action"
                 onClick={() => setEmailLogin(true)}
               >
-                Войти по почте
+                {tr("Войти по почте", "Sign in with email")}
               </Button>
             </>
           ) : null}
@@ -129,11 +139,16 @@ export function LoginScreen() {
               className="login-screen__action"
               onClick={session.retryMiniAppLogin}
             >
-              Повторить
+              {tr("Повторить", "Retry")}
             </Button>
           ) : null}
           {showCaption && !emailLogin ? (
-            <p className="login-screen__caption">{CAPTION}</p>
+            <p className="login-screen__caption">
+              {tr(
+                "Делись. Читай. Оценивай. Открывай новое.",
+                "Share. Read. Rate. Discover.",
+              )}
+            </p>
           ) : null}
         </div>
       </div>
@@ -165,17 +180,29 @@ function messageFor(
   switch (phase) {
     case "booting":
     case "authenticating":
-      return "Входим…";
+      return tr("Входим…", "Signing in…");
     case "awaiting_confirmation":
-      return "Подтвердите вход в Telegram, затем вернитесь в браузер.";
+      return tr(
+        "Подтвердите вход в Telegram, затем вернитесь в браузер.",
+        "Confirm the sign-in in Telegram, then return to the browser.",
+      );
     case "denied":
-      return "Вход отклонён.";
+      return tr("Вход отклонён.", "Sign-in was declined.");
     case "expired":
-      return "Ссылка на вход истекла. Начните заново.";
+      return tr(
+        "Ссылка на вход истекла. Начните заново.",
+        "The sign-in link has expired. Start over.",
+      );
     case "failed":
-      return failure ?? "Не удалось выполнить запрос. Попробуйте ещё раз.";
+      return (
+        failure ??
+        tr(
+          "Не удалось выполнить запрос. Попробуйте ещё раз.",
+          "The request failed. Please try again.",
+        )
+      );
     case "miniapp_reopen":
-      return REOPEN_MINI_APP;
+      return reopenMiniAppText();
     case "anonymous":
     case "authenticated":
       return "";

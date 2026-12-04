@@ -8,6 +8,7 @@ import { loginPath } from "@/shared/lib/returnPath";
 import { Button } from "@/shared/ui";
 import { createResultMessage } from "../model/errorMessage";
 import "./OwnerActions.css";
+import { tr } from "@/shared/i18n";
 
 type CreateResultButtonProps = {
   templateId: string;
@@ -29,7 +30,9 @@ export function CreateResultButton({ templateId, label }: CreateResultButtonProp
     },
     onError: (err) =>
       setError(
-        err instanceof ApiError ? createResultMessage(err) : "Не удалось создать топ",
+        err instanceof ApiError
+          ? createResultMessage(err)
+          : tr("Не удалось создать топ", "Could not create the top"),
       ),
   });
 
@@ -42,7 +45,7 @@ export function CreateResultButton({ templateId, label }: CreateResultButtonProp
       ) : (
         <Button asChild>
           <Link to={loginPath(`/list-templates/${templateId}`)}>
-            Войти и собрать свой
+            {tr("Войти и собрать свой", "Sign in and make your own")}
           </Link>
         </Button>
       )}

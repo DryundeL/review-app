@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FORMAT_HINTS, arrangeHint } from "./hints.ts";
+import { formatHint, arrangeHint } from "./hints.ts";
 
-test("FORMAT_HINTS объясняют формат одной строкой", () => {
-  assert.deepEqual(FORMAT_HINTS, {
-    tiers: "Раскладываете по уровням S, A, B…",
-    ranked: "Выстраиваете по местам от 1-го",
-    collection: "Просто собираете любимое",
-  });
+test("formatHint объясняют формат одной строкой", () => {
+  assert.equal(formatHint("tiers"), "Раскладываете по уровням S, A, B…");
+  assert.equal(formatHint("ranked"), "Выстраиваете по местам от 1-го");
+  assert.equal(formatHint("collection"), "Просто собираете любимое");
 });
 
 test("arrangeHint на пустой доске говорит, куда тащить", () => {
@@ -18,6 +16,9 @@ test("arrangeHint на пустой доске говорит, куда тащи
 
 test("arrangeHint после расстановки напоминает о публикации", () => {
   for (const format of ["tiers", "ranked", "collection"] as const) {
-    assert.equal(arrangeHint(format, true), "Расстановку видите только вы, пока не опубликуете");
+    assert.equal(
+      arrangeHint(format, true),
+      "Расстановку видите только вы, пока не опубликуете",
+    );
   }
 });

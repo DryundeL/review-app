@@ -5,6 +5,7 @@ import type {
 } from "../../../entities/list/api/listsApi.ts";
 import type { ReadinessInput } from "../../../entities/list/model/readiness.ts";
 import type { Format, Template } from "../../../entities/list/model/types.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 /** `key` — стабильный ключ строки: id сервера или локальный UUID для новых. */
 export type DraftTier = { key: string; id?: string; name: string; color: string };
@@ -102,7 +103,12 @@ function assignedIds<T extends { key: string; id?: string }>(
   const ids = new Map<string, string>();
   if (!sent.some((entry) => !entry.id)) return ids;
   if (sent.length !== saved.length) {
-    throw new Error("Ответ сервера не совпадает с отправленным списком.");
+    throw new Error(
+      tr(
+        "Ответ сервера не совпадает с отправленным списком.",
+        "The server response does not match the submitted list.",
+      ),
+    );
   }
   sent.forEach((entry, index) => {
     if (!entry.id) ids.set(entry.key, saved[index].id);
@@ -174,15 +180,15 @@ function missingFieldLabel(issue: { field: string; index?: number }): string {
   const n = issue.index === undefined ? "" : ` ${issue.index + 1}`;
   switch (issue.field) {
     case "title":
-      return "название";
+      return tr("название", "title");
     case "items":
-      return "элементы";
+      return tr("элементы", "items");
     case "items.title":
-      return `название элемента${n}`;
+      return tr(`название элемента${n}`, `item${n} title`);
     case "items.image":
-      return `картинку элемента${n}`;
+      return tr(`картинку элемента${n}`, `item${n} image`);
     case "tiers.name":
-      return `название тира${n}`;
+      return tr(`название тира${n}`, `tier${n} name`);
     default:
       return issue.field;
   }
@@ -190,7 +196,7 @@ function missingFieldLabel(issue: { field: string; index?: number }): string {
 
 /** Сообщение о том, чего не хватает для публикации (по `templatePublishIssues`). */
 export function missingFieldsText(issues: { field: string; index?: number }[]): string {
-  return `Заполните: ${issues.map(missingFieldLabel).join(", ")}`;
+  return `${tr("Заполните", "Fill in")}: ${issues.map(missingFieldLabel).join(", ")}`;
 }
 
 /** Сдвиг на одну позицию; за границей — тот же массив. */
@@ -217,5 +223,9 @@ export const LIMITS = {
 export const NEW_TIER_COLOR = "#7fbfff";
 
 export function newTier(): DraftTier {
-  return { key: crypto.randomUUID(), name: "Новый тир", color: NEW_TIER_COLOR };
+  return {
+    key: crypto.randomUUID(),
+    name: tr("Новый тир", "New tier"),
+    color: NEW_TIER_COLOR,
+  };
 }

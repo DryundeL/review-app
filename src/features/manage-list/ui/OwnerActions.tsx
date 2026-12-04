@@ -22,6 +22,7 @@ import {
   type OwnerActionId,
 } from "../model/ownerActionLayout";
 import "./OwnerActions.css";
+import { tr } from "@/shared/i18n";
 
 type OwnerActionsProps = {
   kind: ListKind;
@@ -55,7 +56,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
     setError(
       err instanceof ApiError
         ? ownerActionMessage(err, action)
-        : "Не удалось выполнить действие",
+        : tr("Не удалось выполнить действие", "Could not complete the action"),
     );
   };
 
@@ -141,11 +142,20 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
     },
     unpublish: {
       id: "unpublish",
-      label: "Снять с публикации",
+      label: tr("Снять с публикации", "Unpublish"),
       onSelect: () => unpublish.mutate(),
     },
-    copy: { id: "copy", label: "Сделать копию", onSelect: () => copy.mutate() },
-    delete: { id: "delete", label: "Удалить", danger: true, onSelect: openDelete },
+    copy: {
+      id: "copy",
+      label: tr("Сделать копию", "Make a copy"),
+      onSelect: () => copy.mutate(),
+    },
+    delete: {
+      id: "delete",
+      label: tr("Удалить", "Delete"),
+      danger: true,
+      onSelect: openDelete,
+    },
   };
 
   return (
@@ -154,11 +164,13 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
         {layout.primary.map((action) =>
           action === "edit" ? (
             <Button key={action} asChild variant="secondary">
-              <Link to={`/list-${kind}/${object.id}/edit`}>Редактировать</Link>
+              <Link to={`/list-${kind}/${object.id}/edit`}>
+                {tr("Редактировать", "Edit")}
+              </Link>
             </Button>
           ) : action === "publish" ? (
             <Button key={action} type="button" disabled={busy} onClick={openPublish}>
-              Опубликовать
+              {tr("Опубликовать", "Publish")}
             </Button>
           ) : action === "share" ? (
             <ShareButton
@@ -169,7 +181,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
           ) : null,
         )}
         <ActionSheet
-          title="Действия"
+          title={tr("Действия", "Actions")}
           disabled={busy}
           actions={layout.more.flatMap((action) =>
             action in sheetActions
@@ -182,12 +194,12 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
         <div className="owner-actions__share">
           <Input
             readOnly
-            aria-label="Ссылка на страницу"
+            aria-label={tr("Ссылка на страницу", "Page link")}
             value={manualUrl}
             onFocus={(event) => event.currentTarget.select()}
           />
           <Button type="button" variant="ghost" onClick={() => setManualUrl(null)}>
-            Скрыть
+            {tr("Скрыть", "Hide")}
           </Button>
         </div>
       ) : null}
@@ -197,9 +209,15 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
         </p>
       ) : null}
 
-      <Modal open={publishOpen} onOpenChange={setPublishOpen} title="Опубликовать">
+      <Modal
+        open={publishOpen}
+        onOpenChange={setPublishOpen}
+        title={tr("Опубликовать", "Publish")}
+      >
         <fieldset className="owner-actions__radios">
-          <legend className="owner-actions__legend">Кто увидит</legend>
+          <legend className="owner-actions__legend">
+            {tr("Кто увидит", "Who can see it")}
+          </legend>
           <label>
             <input
               type="radio"
@@ -207,7 +225,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
               checked={visibility === "public"}
               onChange={() => setVisibility("public")}
             />
-            <span>Всем</span>
+            <span>{tr("Всем", "Everyone")}</span>
           </label>
           <label>
             <input
@@ -216,7 +234,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
               checked={visibility === "unlisted"}
               onChange={() => setVisibility("unlisted")}
             />
-            <span>По ссылке</span>
+            <span>{tr("По ссылке", "Link only")}</span>
           </label>
         </fieldset>
         {error ? (
@@ -231,20 +249,24 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
             disabled={publish.isPending}
             onClick={() => setPublishOpen(false)}
           >
-            Отмена
+            {tr("Отмена", "Cancel")}
           </Button>
           <Button
             type="button"
             disabled={publish.isPending}
             onClick={() => publish.mutate()}
           >
-            Опубликовать
+            {tr("Опубликовать", "Publish")}
           </Button>
         </div>
       </Modal>
 
-      <Modal open={deleteOpen} onOpenChange={setDeleteOpen} title="Удалить">
-        <p>Удалить без возможности восстановления?</p>
+      <Modal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={tr("Удалить", "Delete")}
+      >
+        <p>{tr("Удалить без возможности восстановления?", "Delete permanently?")}</p>
         <div className="owner-actions__modal-buttons">
           <Button
             type="button"
@@ -252,7 +274,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
             disabled={remove.isPending}
             onClick={() => setDeleteOpen(false)}
           >
-            Отмена
+            {tr("Отмена", "Cancel")}
           </Button>
           <Button
             type="button"
@@ -260,7 +282,7 @@ export function OwnerActions({ kind, object }: OwnerActionsProps) {
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            Удалить
+            {tr("Удалить", "Delete")}
           </Button>
         </div>
       </Modal>
@@ -297,7 +319,7 @@ function ShareButton({
 
   return (
     <Button type="button" onClick={() => void share()}>
-      {copied ? "Ссылка скопирована" : "Поделиться"}
+      {copied ? tr("Ссылка скопирована", "Link copied") : tr("Поделиться", "Share")}
     </Button>
   );
 }

@@ -3,6 +3,7 @@ import type {
   ReviewEditorData,
   UpdateReviewInput,
 } from "../../../entities/review/model/remote.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 type Fields = Pick<CreateReviewInput, "title" | "rating" | "body">;
 type Transport = {
@@ -134,7 +135,7 @@ export class DraftSession {
   async publish() {
     while (this.state.dirty && !this.state.conflict && !this.disposed) await this.save();
     if (this.disposed || this.state.conflict || !this.state.saved)
-      throw new Error("Сначала сохраните обзор.");
+      throw new Error(tr("Сначала сохраните обзор.", "Save the review first."));
     try {
       const result = await this.transport.publish(
         this.state.saved.id,

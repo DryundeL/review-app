@@ -35,11 +35,12 @@
     <div
       id="telegram-startup"
       class="auth-loading"
-      aria-label="Загрузка приложения"
+      aria-labelledby="telegram-startup-label"
       aria-busy="true"
     >
+      <span id="telegram-startup-label" hidden><!--ssr-startup-label--></span>
       <img class="auth-loading__mark" src="/favicon.png" width="72" height="72" alt="" />
-      <p class="auth-loading__title" role="status">Готовим ваш Review Hub</p>
+      <p class="auth-loading__title" role="status"><!--ssr-startup-title--></p>
       <div class="auth-loading__track" aria-hidden="true"></div>
     </div>
     <div id="root"><!--ssr-outlet--></div>

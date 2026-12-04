@@ -1,3 +1,4 @@
+import { tr } from "@/shared/i18n";
 type IconProps = {
   size?: number;
   className?: string;
@@ -67,16 +68,25 @@ type VoteCountsProps = {
 export function VoteCounts({ likes, dislikes, views, className }: VoteCountsProps) {
   return (
     <span className={className ? `vote-counts ${className}` : "vote-counts"}>
-      <span className="vote-counts__item" aria-label={`Нравится: ${likes}`}>
+      <span
+        className="vote-counts__item"
+        aria-label={`${tr("Нравится", "Likes")}: ${likes}`}
+      >
         <LikeIcon />
         <span>{likes}</span>
       </span>
-      <span className="vote-counts__item" aria-label={`Не нравится: ${dislikes}`}>
+      <span
+        className="vote-counts__item"
+        aria-label={`${tr("Не нравится", "Dislikes")}: ${dislikes}`}
+      >
         <DislikeIcon />
         <span>{dislikes}</span>
       </span>
       {views !== undefined ? (
-        <span className="vote-counts__item" aria-label={`Просмотры: ${views}`}>
+        <span
+          className="vote-counts__item"
+          aria-label={`${tr("Просмотры", "Views")}: ${views}`}
+        >
           <ViewsIcon />
           <span>{views}</span>
         </span>

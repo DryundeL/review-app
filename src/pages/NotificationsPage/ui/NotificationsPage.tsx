@@ -17,6 +17,7 @@ import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { ApiError } from "@/shared/api";
 import { Button, Modal } from "@/shared/ui";
 import "./NotificationsPage.css";
+import { intlLocale, tr } from "@/shared/i18n";
 
 export function NotificationsPage() {
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -148,7 +149,9 @@ export function NotificationsPage() {
   return (
     <section className="screen notifications-page" ref={contentRef}>
       <div className="notifications-page__header">
-        <h1 className="notifications-page__title">Уведомления</h1>
+        <h1 className="notifications-page__title">
+          {tr("Уведомления", "Notifications")}
+        </h1>
         <div className="notifications-page__header-actions">
           {unreadCount > 0 ? (
             <Button
@@ -159,14 +162,14 @@ export function NotificationsPage() {
               disabled={readAllMutation.isPending}
               onClick={() => readAllMutation.mutate()}
             >
-              Прочитать все
+              {tr("Прочитать все", "Mark all as read")}
             </Button>
           ) : null}
           <Button
             type="button"
             variant="ghost"
             className="notifications-page__gear"
-            aria-label="Настройки уведомлений"
+            aria-label={tr("Настройки уведомлений", "Notification settings")}
             onClick={() => setPrefsOpen(true)}
           >
             <SettingsGearIcon />
@@ -176,26 +179,31 @@ export function NotificationsPage() {
 
       {inboxQuery.isLoading ? (
         <p className="notifications-page__muted" aria-busy="true">
-          Загрузка…
+          {tr("Загрузка…", "Loading…")}
         </p>
       ) : null}
 
       {inboxQuery.isError ? (
         <div className="notifications-page__prefs-error" role="alert">
-          <p>{messageFromError(inboxQuery.error, "Не удалось загрузить уведомления.")}</p>
+          <p>
+            {messageFromError(
+              inboxQuery.error,
+              tr("Не удалось загрузить уведомления.", "Could not load notifications."),
+            )}
+          </p>
           <Button
             type="button"
             variant="secondary"
             onClick={() => void inboxQuery.refetch()}
           >
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </div>
       ) : null}
 
       {inboxQuery.data && items.length === 0 ? (
         <p className="notifications-page__muted" role="status">
-          Пока нет уведомлений.
+          {tr("Пока нет уведомлений.", "No notifications yet.")}
         </p>
       ) : null}
 
@@ -242,21 +250,27 @@ export function NotificationsPage() {
 
       {readAllMutation.isError ? (
         <p className="notifications-page__error" role="alert">
-          {messageFromError(readAllMutation.error, "Не удалось отметить уведомления.")}
+          {messageFromError(
+            readAllMutation.error,
+            tr(
+              "Не удалось отметить уведомления.",
+              "Could not mark notifications as read.",
+            ),
+          )}
         </p>
       ) : null}
 
       <Modal
         open={prefsOpen}
         onOpenChange={setPrefsOpen}
-        title="Настройки уведомлений"
+        title={tr("Настройки уведомлений", "Notification settings")}
         className="notifications-page__prefs-modal"
       >
         {settingsQuery.data && !settingsQuery.data.allowNotifications ? (
           <p className="notifications-page__mute-note" role="status">
-            Уведомления в чат отключены в{" "}
+            {tr("Уведомления в чат отключены в", "Chat notifications are turned off in")}{" "}
             <Link className="notifications-page__inline-link" to="/settings">
-              Настройках
+              {tr("Настройках", "Settings")}
             </Link>
             .
           </p>
@@ -264,7 +278,7 @@ export function NotificationsPage() {
 
         {prefsQuery.isLoading ? (
           <p className="notifications-page__muted" aria-busy="true">
-            Загрузка…
+            {tr("Загрузка…", "Loading…")}
           </p>
         ) : null}
 
@@ -276,7 +290,7 @@ export function NotificationsPage() {
               variant="secondary"
               onClick={() => void prefsQuery.refetch()}
             >
-              Повторить
+              {tr("Повторить", "Retry")}
             </Button>
           </div>
         ) : null}
@@ -284,7 +298,7 @@ export function NotificationsPage() {
         {prefsQuery.data ? (
           prefsQuery.data.items.length === 0 ? (
             <p className="notifications-page__muted" role="status">
-              Нет доступных типов уведомлений.
+              {tr("Нет доступных типов уведомлений.", "No notification types available.")}
             </p>
           ) : (
             <ul className="notifications-page__prefs-list">
@@ -342,7 +356,9 @@ function NotificationRow({ item }: { item: InboxNotification }) {
   return (
     <>
       <span className="notes__main">
-        {!item.isRead ? <span className="sr-only">Непрочитано. </span> : null}
+        {!item.isRead ? (
+          <span className="sr-only">{tr("Непрочитано. ", "Unread. ")}</span>
+        ) : null}
         <span className="notes__title">{item.title}</span>
         <span className="notes__body">{item.body}</span>
       </span>
@@ -370,7 +386,7 @@ function notificationHref(item: InboxNotification): string | null {
 function formatNotifTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("ru-RU", {
+  return date.toLocaleString(intlLocale(), {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -391,7 +407,7 @@ function SettingsGearIcon() {
 
 function messageFromError(
   error: unknown,
-  fallback = "Не удалось загрузить настройки.",
+  fallback = tr("Не удалось загрузить настройки.", "Could not load settings."),
 ): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error && error.message) return error.message;

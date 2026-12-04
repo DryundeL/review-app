@@ -9,16 +9,24 @@ import { AppImage } from "@/shared/ui";
 import { AccountMenu } from "./AccountMenu";
 import { CreateMenu } from "./CreateMenu";
 import "./BottomNavigation.css";
+import { tr } from "@/shared/i18n";
 
 const links = [
-  { to: "/", label: "Главная", end: true, icon: "home" },
-  { to: "/search", label: "Поиск", end: true, icon: "search" },
-  { to: "/notifications", label: "Уведомления", end: true, icon: "bell" },
-  { to: "/profile", label: "Профиль", end: true, icon: "user" },
+  { to: "/", label: () => tr("Главная", "Home"), end: true, icon: "home" },
+  { to: "/search", label: () => tr("Поиск", "Search"), end: true, icon: "search" },
+  {
+    to: "/notifications",
+    label: () => tr("Уведомления", "Notifications"),
+    end: true,
+    icon: "bell",
+  },
+  { to: "/profile", label: () => tr("Профиль", "Profile"), end: true, icon: "user" },
 ] as const;
 
 // Только на ПК. Профиль, достижения, магазин и настройки — в AccountMenu.
-const secondaryLinks = [{ to: "/lists", label: "Топы", icon: "list" }] as const;
+const secondaryLinks = [
+  { to: "/lists", label: () => tr("Топы", "Tops"), icon: "list" },
+] as const;
 
 function isExactTab(pathname: string, to: string): boolean {
   return pathname === to;
@@ -55,14 +63,14 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
   return (
     <nav
       className={`bottom-nav${hideOnMobile ? " bottom-nav--desktop-only" : ""}`}
-      aria-label="Основная навигация"
+      aria-label={tr("Основная навигация", "Main navigation")}
     >
       <div className="bottom-nav__panel">
         <NavLink
           to="/"
           end
           className="bottom-nav__brand"
-          aria-label="Review Hub — главная"
+          aria-label={tr("Review Hub — главная", "Review Hub — home")}
         >
           <AppImage
             className="bottom-nav__logo"
@@ -100,7 +108,9 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
                 to={link.to}
                 end={link.end}
                 aria-label={
-                  showBadge ? `${link.label}, непрочитанных: ${unreadCount}` : link.label
+                  showBadge
+                    ? `${link.label()}, ${tr("непрочитанных", "unread")}: ${unreadCount}`
+                    : link.label()
                 }
                 className={({ isActive }) =>
                   [
@@ -129,7 +139,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
                     </span>
                   ) : null}
                 </span>
-                <span className="bottom-nav__label">{link.label}</span>
+                <span className="bottom-nav__label">{link.label()}</span>
               </NavLink>
             );
           })}
@@ -141,7 +151,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
                 key={link.to}
                 to={link.to}
                 end
-                aria-label={link.label}
+                aria-label={link.label()}
                 className={({ isActive }) =>
                   `bottom-nav__link${isActive ? " bottom-nav__link--active" : ""}`
                 }
@@ -149,7 +159,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
                 <span className="bottom-nav__icon-wrap">
                   <NavIcon name={link.icon} />
                 </span>
-                <span className="bottom-nav__label">{link.label}</span>
+                <span className="bottom-nav__label">{link.label()}</span>
               </NavLink>
             ))}
           </div>
@@ -160,7 +170,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
           <button
             ref={createRef}
             type="button"
-            aria-label={createOpen ? "Закрыть" : "Добавить"}
+            aria-label={createOpen ? tr("Закрыть", "Close") : tr("Добавить", "Add")}
             aria-haspopup="dialog"
             aria-expanded={createOpen}
             className={[
@@ -177,7 +187,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
               <NavIcon name="plus" />
             </span>
             <span className="bottom-nav__label bottom-nav__label--create">
-              {createOpen ? "Закрыть" : "Добавить"}
+              {createOpen ? tr("Закрыть", "Close") : tr("Добавить", "Add")}
             </span>
           </button>
           <CreateMenu
@@ -191,7 +201,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
         <NavLink
           to="/profile"
           end
-          aria-label="Войти"
+          aria-label={tr("Войти", "Sign in")}
           className={({ isActive }) =>
             `bottom-nav__link bottom-nav__create${isActive ? " bottom-nav__link--active" : ""}`
           }
@@ -199,7 +209,9 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
           <span className="bottom-nav__icon-wrap">
             <NavIcon name="user" />
           </span>
-          <span className="bottom-nav__label bottom-nav__label--create">Войти</span>
+          <span className="bottom-nav__label bottom-nav__label--create">
+            {tr("Войти", "Sign in")}
+          </span>
         </NavLink>
       )}
     </nav>

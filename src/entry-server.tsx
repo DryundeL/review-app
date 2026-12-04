@@ -24,19 +24,47 @@ import {
 } from "@/entities/search";
 import { ApiError, setForwardedForProvider } from "@/shared/api";
 import { PageMetaContext } from "@/shared/hooks/pageMetaContext";
-import { metaForPath, resolvePageMeta, type PageMeta } from "@/shared/lib/pageMeta";
+import {
+  metaForPath,
+  resolvePageMeta as resolveMeta,
+  type PageMeta,
+} from "@/shared/lib/pageMeta";
+import {
+  localeFromAcceptLanguage,
+  setLocaleProvider,
+  tr,
+  type Locale,
+} from "@/shared/i18n";
 import { isClientOnlyPath, isPublicPath } from "@/shared/lib/publicRoutes";
 
-const visitorIp = new AsyncLocalStorage<string | undefined>();
-setForwardedForProvider(() => visitorIp.getStore());
+type Visitor = { ip: string | undefined; locale: Locale };
+
+const visitor = new AsyncLocalStorage<Visitor>();
+setForwardedForProvider(() => visitor.getStore()?.ip);
+setLocaleProvider(() => visitor.getStore()?.locale ?? "ru");
+
+/** Accept-Language → локаль; сервер подставляет её и в оболочку документа. */
+export function resolveLocale(acceptLanguage: unknown): Locale {
+  return localeFromAcceptLanguage(acceptLanguage);
+}
 
 /**
- * Только гостевые данные: headers/cookies посетителя не принимаются.
+ * Только гостевые данные: cookies и авторизация посетителя не принимаются.
  * clientIp — X-Real-IP от хостового nginx; нужен только для rate limit API.
+ * locale — из Accept-Language (resolveLocale); влияет только на язык интерфейса.
  */
-export function render(url: string, requestSignal?: AbortSignal, clientIp?: unknown) {
+export function render(
+  url: string,
+  requestSignal?: AbortSignal,
+  clientIp?: unknown,
+  locale: Locale = "ru",
+) {
   const ip = typeof clientIp === "string" && isIP(clientIp) ? clientIp : undefined;
-  return visitorIp.run(ip, () => renderPage(url, requestSignal));
+  return visitor.run({ ip, locale }, () => renderPage(url, requestSignal));
+}
+
+export function resolvePageMeta(meta: PageMeta, locale: Locale = "ru") {
+  return visitor.run({ ip: undefined, locale }, () => resolveMeta(meta));
 }
 
 async function renderPage(url: string, requestSignal?: AbortSignal) {
@@ -166,7 +194,10 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
       status,
       meta: {
         path: pathname,
-        title: status === 404 ? "Страница недоступна" : "Сервис временно недоступен",
+        title:
+          status === 404
+            ? tr("Страница недоступна", "Page unavailable")
+            : tr("Сервис временно недоступен", "Service temporarily unavailable"),
         noindex: true,
       },
       state: null,
@@ -181,12 +212,13 @@ function errorHtml(status: number) {
     <main className="screen">
       <h1>
         {status === 404
-          ? "Страница недоступна или не существует"
-          : "Не удалось загрузить страницу"}
+          ? tr(
+              "Страница недоступна или не существует",
+              "This page is unavailable or does not exist",
+            )
+          : tr("Не удалось загрузить страницу", "Could not load the page")}
       </h1>
-      <a href="/">На главную</a>
+      <a href="/">{tr("На главную", "Go to home")}</a>
     </main>,
   );
 }
-
-export { resolvePageMeta };

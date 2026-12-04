@@ -25,6 +25,7 @@ import {
 import { ItemTypeTag } from "@/widgets/ListBoard";
 import "@/widgets/ListBoard/ListBoard.css";
 import "./LayoutEditor.css";
+import { tr } from "@/shared/i18n";
 
 type LayoutEditorProps = {
   format: Format;
@@ -107,7 +108,7 @@ function Tile({
         <span className="layout-editor__controls">
           <button
             type="button"
-            aria-label={`Выше: ${item.title}`}
+            aria-label={`${tr("Выше", "Up")}: ${item.title}`}
             disabled={disabled || !controls.canUp}
             onClick={controls.onUp}
           >
@@ -115,7 +116,7 @@ function Tile({
           </button>
           <button
             type="button"
-            aria-label={`Ниже: ${item.title}`}
+            aria-label={`${tr("Ниже", "Down")}: ${item.title}`}
             disabled={disabled || !controls.canDown}
             onClick={controls.onDown}
           >
@@ -123,11 +124,11 @@ function Tile({
           </button>
           <button
             type="button"
-            aria-label={`Убрать: ${item.title}`}
+            aria-label={`${tr("Убрать", "Remove")}: ${item.title}`}
             disabled={disabled}
             onClick={controls.onRemove}
           >
-            Убрать
+            {tr("Убрать", "Remove")}
           </button>
         </span>
       ) : null}
@@ -264,7 +265,10 @@ export function LayoutEditor({
   return (
     <div ref={rootRef} className={cn("layout-editor", drag && "is-dragging")}>
       <p className="layout-editor__hint muted">
-        Перетащите элемент в нужное место или выберите его и нажмите на тир.
+        {tr(
+          "Перетащите элемент в нужное место или выберите его и нажмите на тир.",
+          "Drag an item into place, or select it and tap a tier.",
+        )}
       </p>
       {format === "tiers" ? (
         <div className="list-board__tiers">
@@ -283,7 +287,7 @@ export function LayoutEditor({
                 className="list-board__tier-label layout-editor__target"
                 style={{ background: tier.color, color: readableTextColor(tier.color) }}
                 disabled={disabled || !selectedId}
-                aria-label={`Положить в тир ${tierLabel(tier.name)}`}
+                aria-label={`${tr("Положить в тир", "Put in tier")} ${tierLabel(tier.name)}`}
                 onClick={() =>
                   selectedId && apply(placeAtEnd(layout, selectedId, tier.id))
                 }
@@ -301,14 +305,14 @@ export function LayoutEditor({
             "layout-editor__list",
             isDropGroup(drag, null) && "is-drop-target",
           )}
-          aria-label="Раскладка"
+          aria-label={tr("Раскладка", "Arrangement")}
         >
           <Button
             variant="secondary"
             disabled={disabled || !selectedId}
             onClick={() => selectedId && apply(placeAtEnd(layout, selectedId, null))}
           >
-            Положить в конец списка
+            {tr("Положить в конец списка", "Put at the end of the list")}
           </Button>
           <ul className="list-board__grid layout-editor__drop-area">
             {groupTiles(null, format === "ranked")}
@@ -322,11 +326,13 @@ export function LayoutEditor({
           "layout-editor__unplaced",
           isDropGroup(drag, "unplaced") && "is-drop-target",
         )}
-        aria-label="Неразложенные"
+        aria-label={tr("Неразложенные", "Unplaced")}
       >
-        <h2 className="layout-editor__heading">Неразложенные</h2>
+        <h2 className="layout-editor__heading">{tr("Неразложенные", "Unplaced")}</h2>
         {unplaced.length === 0 ? (
-          <p className="muted">Все элементы разложены.</p>
+          <p className="muted">
+            {tr("Все элементы разложены.", "All items are placed.")}
+          </p>
         ) : (
           <ul className="list-board__grid">
             {unplaced.map((item) => (

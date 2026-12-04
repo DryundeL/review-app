@@ -8,19 +8,20 @@ import {
   type ListFilters,
   type ListScope,
 } from "@/entities/list";
-import { fetchReviewTypes } from "@/entities/settings";
+import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
 import { useDebouncedValue, usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
 import { Button, Input } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
 import { ListsFeed, ListsHint } from "@/widgets/ListsFeed";
 import { CreateTopModal } from "./CreateTopModal";
 import "./ListsPage.css";
+import { tr } from "@/shared/i18n";
 
 // Топы — то, ради чего приходят; шаблоны — заготовки, из которых их составляют.
 const TABS = [
-  { id: "results", label: "Топы" },
-  { id: "templates", label: "Шаблоны" },
+  { id: "results", label: () => tr("Топы", "Tops") },
+  { id: "templates", label: () => tr("Шаблоны", "Templates") },
 ] as const;
 
 const FORMATS: Format[] = ["tiers", "ranked", "collection"];
@@ -87,15 +88,21 @@ export function ListsPage() {
   return (
     <section className="lists-page">
       <div className="lists-page__header">
-        <h1 className="lists-page__title">Топы</h1>
+        <h1 className="lists-page__title">{tr("Топы", "Tops")}</h1>
         {profile ? (
           <Button asChild variant="secondary" className="lists-page__mine">
-            <Link to="/my-lists">Мои топы и шаблоны</Link>
+            <Link to="/my-lists">
+              {tr("Мои топы и шаблоны", "My tops and templates")}
+            </Link>
           </Button>
         ) : null}
       </div>
 
-      <div className="lists-page__tabs" role="tablist" aria-label="Раздел">
+      <div
+        className="lists-page__tabs"
+        role="tablist"
+        aria-label={tr("Раздел", "Section")}
+      >
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -111,7 +118,7 @@ export function ListsPage() {
               patchParams({ tab: tab.id === "templates" ? "templates" : undefined })
             }
           >
-            {tab.label}
+            {tab.label()}
           </button>
         ))}
       </div>
@@ -119,21 +126,27 @@ export function ListsPage() {
       <ListsHint
         action={
           <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>
-            Создать топ
+            {tr("Создать топ", "Create a top")}
           </Button>
         }
       >
         {kind === "results"
-          ? "Тир-листы, рейтинги и подборки пользователей. Понравился — соберите свой вариант"
-          : "Откройте набор и расставьте элементы по-своему"}
+          ? tr(
+              "Тир-листы, рейтинги и подборки пользователей. Понравился — соберите свой вариант",
+              "Tier lists, rankings and collections by users. Like one? Make your own version",
+            )
+          : tr(
+              "Откройте набор и расставьте элементы по-своему",
+              "Open a set and arrange the items your way",
+            )}
       </ListsHint>
 
       <Input
         type="search"
         enterKeyHint="search"
         autoComplete="off"
-        placeholder="Поиск по названию"
-        aria-label="Поиск по названию"
+        placeholder={tr("Поиск по названию", "Search by title")}
+        aria-label={tr("Поиск по названию", "Search by title")}
         maxLength={Q_MAX}
         value={q}
         onChange={(event) => setQ(event.target.value)}
@@ -142,28 +155,28 @@ export function ListsPage() {
       <div className="lists-page__filters">
         <select
           className="lists-page__select"
-          aria-label="Тип произведения"
+          aria-label={tr("Тип произведения", "Media type")}
           value={type ?? ""}
           onChange={(event) => patchParams({ type: event.target.value || undefined })}
         >
-          <option value="">Все типы</option>
+          <option value="">{tr("Все типы", "All types")}</option>
           {(typesQuery.data ?? []).map((item) => (
             <option key={item.code} value={item.code}>
-              {item.label}
+              {reviewTypeLabel(item)}
             </option>
           ))}
-          <option value={MIXED_TYPE_CODE}>Смешанные</option>
+          <option value={MIXED_TYPE_CODE}>{tr("Смешанные", "Mixed")}</option>
         </select>
         <select
           className="lists-page__select"
-          aria-label="Формат"
+          aria-label={tr("Формат", "Format")}
           value={format ?? ""}
           onChange={(event) => patchParams({ format: event.target.value || undefined })}
         >
-          <option value="">Все форматы</option>
+          <option value="">{tr("Все форматы", "All formats")}</option>
           {FORMATS.map((item) => (
             <option key={item} value={item}>
-              {FORMAT_LABELS[item]}
+              {formatLabel(item)}
             </option>
           ))}
         </select>
@@ -175,13 +188,18 @@ export function ListsPage() {
         emptyState={
           kind === "results" ? (
             <>
-              <p>Топов пока нет. Станьте первым.</p>
+              <p>{tr("Топов пока нет. Станьте первым.", "No tops yet. Be the first.")}</p>
               <Button type="button" onClick={() => setCreateOpen(true)}>
-                Создать топ
+                {tr("Создать топ", "Create a top")}
               </Button>
             </>
           ) : (
-            <p>Шаблонов по этим условиям нет. Попробуйте изменить поиск или фильтры.</p>
+            <p>
+              {tr(
+                "Шаблонов по этим условиям нет. Попробуйте изменить поиск или фильтры.",
+                "No templates match. Try changing the search or filters.",
+              )}
+            </p>
           )
         }
       />

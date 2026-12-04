@@ -2,16 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FORMAT_HINTS,
+  formatHint,
   MIXED_TYPE_CODE,
-  MIXED_TYPE_LABEL,
+  mixedTypeLabel,
   createTemplate,
   type Format,
 } from "@/entities/list";
-import { fetchReviewTypes } from "@/entities/settings";
+import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
 import { ApiError } from "@/shared/api";
 import { Button, Input, Modal } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
+import { tr } from "@/shared/i18n";
 
 const FORMATS: Format[] = ["tiers", "ranked", "collection"];
 const TITLE_MAX = 150;
@@ -19,11 +20,11 @@ const TITLE_MAX = 150;
 function errorText(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 422 && error.code === "QUOTA_EXCEEDED") {
-      return "Достигнут лимит: 50 шаблонов";
+      return tr("Достигнут лимит: 50 шаблонов", "Limit reached: 50 templates");
     }
     return error.message;
   }
-  return "Не удалось создать шаблон.";
+  return tr("Не удалось создать шаблон.", "Could not create the template.");
 }
 
 export function CreateTemplateModal({
@@ -74,14 +75,20 @@ export function CreateTemplateModal({
   }
 
   return (
-    <Modal open={open} onOpenChange={handleOpenChange} title="Свой набор">
+    <Modal
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={tr("Свой набор", "Your own set")}
+    >
       <form className="my-lists-page__form" onSubmit={handleSubmit}>
         <p className="my-lists-page__intro">
-          Соберите произведения, затем расставьте их — получится ваш топ. По набору смогут
-          собрать свой и другие.
+          {tr(
+            "Соберите произведения, затем расставьте их — получится ваш топ. По набору смогут собрать свой и другие.",
+            "Collect titles, then arrange them — that's your top. Others can make their own from the same set.",
+          )}
         </p>
         <label className="my-lists-page__field">
-          Тип произведения
+          {tr("Тип произведения", "Media type")}
           <select
             className="my-lists-page__select"
             value={selectedType}
@@ -90,17 +97,18 @@ export function CreateTemplateModal({
           >
             {types.map((item) => (
               <option key={item.code} value={item.code}>
-                {item.label}
+                {reviewTypeLabel(item)}
               </option>
             ))}
             <option value={MIXED_TYPE_CODE}>
-              {MIXED_TYPE_LABEL} — любые типы вперемешку
+              {mixedTypeLabel()} —{" "}
+              {tr("любые типы вперемешку", "any types mixed together")}
             </option>
           </select>
         </label>
 
         <fieldset className="my-lists-page__field my-lists-page__formats">
-          <legend>Формат</legend>
+          <legend>{tr("Формат", "Format")}</legend>
           {FORMATS.map((item) => (
             <label key={item} className="my-lists-page__radio">
               <input
@@ -111,15 +119,15 @@ export function CreateTemplateModal({
                 onChange={() => setFormat(item)}
               />
               <span>
-                {FORMAT_LABELS[item]}
-                <span className="my-lists-page__format-hint">{FORMAT_HINTS[item]}</span>
+                {formatLabel(item)}
+                <span className="my-lists-page__format-hint">{formatHint(item)}</span>
               </span>
             </label>
           ))}
         </fieldset>
 
         <label className="my-lists-page__field">
-          Название (необязательно)
+          {tr("Название (необязательно)", "Title (optional)")}
           <Input
             maxLength={TITLE_MAX}
             value={title}
@@ -129,7 +137,7 @@ export function CreateTemplateModal({
 
         {typesQuery.isError ? (
           <p className="my-lists-page__error" role="alert">
-            Не удалось загрузить типы.
+            {tr("Не удалось загрузить типы.", "Could not load types.")}
           </p>
         ) : null}
         {mutation.isError ? (
@@ -139,7 +147,7 @@ export function CreateTemplateModal({
         ) : null}
 
         <Button type="submit" disabled={mutation.isPending || !selectedType}>
-          {mutation.isPending ? "Создаём…" : "Создать"}
+          {mutation.isPending ? tr("Создаём…", "Creating…") : tr("Создать", "Create")}
         </Button>
       </form>
     </Modal>

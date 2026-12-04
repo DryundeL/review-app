@@ -6,18 +6,22 @@ import { Button } from "@/shared/ui";
 import { ListsFeed, ListsHint } from "@/widgets/ListsFeed";
 import { CreateTemplateModal } from "./CreateTemplateModal";
 import "./MyListsPage.css";
+import { tr } from "@/shared/i18n";
 
 const TABS = [
-  { id: "results", label: "Мои топы" },
-  { id: "templates", label: "Мои шаблоны" },
+  { id: "results", label: () => tr("Мои топы", "My tops") },
+  { id: "templates", label: () => tr("Мои шаблоны", "My templates") },
 ] as const;
 
-const STATUSES: { value: NonNullable<ListFilters["status"]> | ""; label: string }[] = [
-  { value: "", label: "Все" },
-  { value: "draft", label: "Черновики" },
-  { value: "published", label: "Опубликованные" },
-  { value: "unlisted", label: "По ссылке" },
-  { value: "hidden", label: "Скрыто модератором" },
+const STATUSES: {
+  value: NonNullable<ListFilters["status"]> | "";
+  label: () => string;
+}[] = [
+  { value: "", label: () => tr("Все", "All") },
+  { value: "draft", label: () => tr("Черновики", "Drafts") },
+  { value: "published", label: () => tr("Опубликованные", "Published") },
+  { value: "unlisted", label: () => tr("По ссылке", "Link only") },
+  { value: "hidden", label: () => tr("Скрыто модератором", "Hidden by a moderator") },
 ];
 
 function parseStatus(value: string | null): ListFilters["status"] {
@@ -33,7 +37,11 @@ export function MyListsPage() {
   const kind = searchParams.get("tab") === "templates" ? "templates" : "results";
   const status = parseStatus(searchParams.get("status"));
 
-  usePageMeta({ title: "Мои топы и шаблоны", path: "/my-lists", noindex: true });
+  usePageMeta({
+    title: tr("Мои топы и шаблоны", "My tops and templates"),
+    path: "/my-lists",
+    noindex: true,
+  });
 
   function patchParams(patch: Record<string, string | undefined>) {
     setSearchParams(
@@ -55,16 +63,22 @@ export function MyListsPage() {
   return (
     <section className="my-lists-page screen">
       <div className="my-lists-page__header">
-        <h1 className="my-lists-page__title">Мои топы и шаблоны</h1>
+        <h1 className="my-lists-page__title">
+          {tr("Мои топы и шаблоны", "My tops and templates")}
+        </h1>
       </div>
 
       <div className="my-lists-page__actions">
         <Button asChild>
-          <Link to="/lists?create=1">Создать топ</Link>
+          <Link to="/lists?create=1">{tr("Создать топ", "Create a top")}</Link>
         </Button>
       </div>
 
-      <div className="my-lists-page__tabs" role="tablist" aria-label="Раздел">
+      <div
+        className="my-lists-page__tabs"
+        role="tablist"
+        aria-label={tr("Раздел", "Section")}
+      >
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -80,29 +94,37 @@ export function MyListsPage() {
               patchParams({ tab: tab.id === "templates" ? "templates" : undefined })
             }
           >
-            {tab.label}
+            {tab.label()}
           </button>
         ))}
       </div>
 
       <select
         className="my-lists-page__select"
-        aria-label="Статус"
+        aria-label={tr("Статус", "Status")}
         value={status ?? ""}
         onChange={(event) => patchParams({ status: event.target.value || undefined })}
       >
         {STATUSES.map((item) => (
           <option key={item.value} value={item.value}>
-            {item.label}
+            {item.label()}
           </option>
         ))}
       </select>
 
       {kind === "results" ? (
-        <ListsHint>Ваши расстановки. Черновики видите только вы.</ListsHint>
+        <ListsHint>
+          {tr(
+            "Ваши расстановки. Черновики видите только вы.",
+            "Your arrangements. Only you can see drafts.",
+          )}
+        </ListsHint>
       ) : (
         <ListsHint>
-          Ваши наборы элементов. По опубликованному набору свой топ может собрать любой.
+          {tr(
+            "Ваши наборы элементов. По опубликованному набору свой топ может собрать любой.",
+            "Your item sets. Anyone can make their own top from a published set.",
+          )}
         </ListsHint>
       )}
 
@@ -111,19 +133,19 @@ export function MyListsPage() {
         filters={filters}
         emptyState={
           status ? (
-            <p>Здесь ничего нет.</p>
+            <p>{tr("Здесь ничего нет.", "Nothing here.")}</p>
           ) : kind === "results" ? (
             <>
-              <p>У вас пока нет топов.</p>
+              <p>{tr("У вас пока нет топов.", "You have no tops yet.")}</p>
               <Button asChild>
-                <Link to="/lists?create=1">Создать топ</Link>
+                <Link to="/lists?create=1">{tr("Создать топ", "Create a top")}</Link>
               </Button>
             </>
           ) : (
             <>
-              <p>У вас пока нет своих наборов.</p>
+              <p>{tr("У вас пока нет своих наборов.", "You have no sets yet.")}</p>
               <Button type="button" onClick={() => setCreateOpen(true)}>
-                Собрать набор
+                {tr("Собрать набор", "Make a set")}
               </Button>
             </>
           )

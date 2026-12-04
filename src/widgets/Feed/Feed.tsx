@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { listFeed, type FeedSort } from "@/entities/review";
-import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
+import { fetchReviewTypes, reviewTypeLabel, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
 import { setFeedFilterOwner, useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
@@ -9,13 +9,14 @@ import { AppImage, Button, Modal } from "@/shared/ui";
 import { FeedListItem } from "./FeedListItem";
 import { FeedReviewItem } from "./FeedReviewItem";
 import "./Feed.css";
+import { tr } from "@/shared/i18n";
 
 const PAGE_SIZE = 20;
 
-const SORT_OPTIONS: { value: FeedSort; label: string }[] = [
-  { value: "new", label: "Новые" },
-  { value: "views", label: "По просмотрам" },
-  { value: "likes", label: "По лайкам" },
+const SORT_OPTIONS: { value: FeedSort; label: () => string }[] = [
+  { value: "new", label: () => tr("Новые", "Newest") },
+  { value: "views", label: () => tr("По просмотрам", "Most viewed") },
+  { value: "likes", label: () => tr("По лайкам", "Most liked") },
 ];
 
 export function Feed() {
@@ -40,14 +41,18 @@ export function Feed() {
   });
   const filterTypes = typesQuery.data ?? [];
   const typesStatus = typesQuery.isPending ? (
-    <p role="status">Загрузка типов…</p>
+    <p role="status">{tr("Загрузка типов…", "Loading types…")}</p>
   ) : typesQuery.isError ? (
     <div role="alert">
-      <p>Не удалось загрузить типы.</p>
-      <Button onClick={() => void typesQuery.refetch()}>Повторить</Button>
+      <p>{tr("Не удалось загрузить типы.", "Could not load types.")}</p>
+      <Button onClick={() => void typesQuery.refetch()}>
+        {tr("Повторить", "Retry")}
+      </Button>
     </div>
   ) : filterTypes.length === 0 ? (
-    <p role="status">Типы временно недоступны.</p>
+    <p role="status">
+      {tr("Типы временно недоступны.", "Types are temporarily unavailable.")}
+    </p>
   ) : null;
 
   function scrollFilters(direction: -1 | 1) {
@@ -112,15 +117,19 @@ export function Feed() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const sortLabel =
-    SORT_OPTIONS.find((option) => option.value === sort)?.label ?? "Новые";
-  const typeLabel = type
-    ? (filterTypes.find((item) => item.code === type)?.label ?? type)
-    : null;
+    SORT_OPTIONS.find((option) => option.value === sort)?.label() ??
+    tr("Новые", "Newest");
+  const selectedType = type ? filterTypes.find((item) => item.code === type) : undefined;
+  const typeLabel = type ? (selectedType ? reviewTypeLabel(selectedType) : type) : null;
 
   return (
     <section className="feed" ref={contentRef}>
       {profile ? (
-        <div className="feed__tabs" role="tablist" aria-label="Режим ленты">
+        <div
+          className="feed__tabs"
+          role="tablist"
+          aria-label={tr("Режим ленты", "Feed mode")}
+        >
           <button
             type="button"
             role="tab"
@@ -128,7 +137,7 @@ export function Feed() {
             className={mode === "all" ? "feed__tab feed__tab--active" : "feed__tab"}
             onClick={() => setMode("all")}
           >
-            Для тебя
+            {tr("Для тебя", "For you")}
           </button>
           <button
             type="button"
@@ -137,22 +146,22 @@ export function Feed() {
             className={mode === "following" ? "feed__tab feed__tab--active" : "feed__tab"}
             onClick={() => setMode("following")}
           >
-            Подписки
+            {tr("Подписки", "Following")}
           </button>
         </div>
       ) : null}
 
       <div className="feed__controls">
         <label className="feed__sort-control">
-          <span className="sr-only">Сортировка</span>
+          <span className="sr-only">{tr("Сортировка", "Sort")}</span>
           <select
             value={sort}
-            aria-label="Сортировка"
+            aria-label={tr("Сортировка", "Sort")}
             onChange={(event) => setSort(event.target.value as FeedSort)}
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {option.label()}
               </option>
             ))}
           </select>
@@ -171,14 +180,14 @@ export function Feed() {
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen(true)}
         >
-          {typeLabel ?? "Тип"}
+          {typeLabel ?? tr("Тип", "Type")}
         </button>
 
         <div className="feed__filter-rail">
           <button
             type="button"
             className="feed__filter-arrow"
-            aria-label="Прокрутить типы влево"
+            aria-label={tr("Прокрутить типы влево", "Scroll types left")}
             onClick={() => scrollFilters(-1)}
           >
             <span aria-hidden="true">‹</span>
@@ -187,7 +196,7 @@ export function Feed() {
             ref={filtersRef}
             className="feed__desktop-filters"
             role="group"
-            aria-label="Тип произведения"
+            aria-label={tr("Тип произведения", "Media type")}
           >
             <button
               type="button"
@@ -195,7 +204,7 @@ export function Feed() {
               aria-pressed={!type}
               onClick={clearType}
             >
-              Все типы
+              {tr("Все типы", "All types")}
             </button>
             {filterTypes.map((item) => (
               <button
@@ -214,7 +223,7 @@ export function Feed() {
           <button
             type="button"
             className="feed__filter-arrow"
-            aria-label="Прокрутить типы вправо"
+            aria-label={tr("Прокрутить типы вправо", "Scroll types right")}
             onClick={() => scrollFilters(1)}
           >
             <span aria-hidden="true">›</span>
@@ -226,11 +235,15 @@ export function Feed() {
       <Modal
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
-        title="Тип произведения"
+        title={tr("Тип произведения", "Media type")}
         className="feed__filters-modal"
       >
         {typesStatus}
-        <div className="feed__filter-grid" role="group" aria-label="Тип произведения">
+        <div
+          className="feed__filter-grid"
+          role="group"
+          aria-label={tr("Тип произведения", "Media type")}
+        >
           {filterTypes.map((item) => {
             const active = type === item.code;
             return (
@@ -259,13 +272,17 @@ export function Feed() {
               setFiltersOpen(false);
             }}
           >
-            Сбросить фильтр
+            {tr("Сбросить фильтр", "Reset filter")}
           </Button>
         ) : null}
       </Modal>
 
       {feedQuery.isLoading ? (
-        <div className="feed__skeleton" aria-busy="true" aria-label="Загрузка ленты">
+        <div
+          className="feed__skeleton"
+          aria-busy="true"
+          aria-label={tr("Загрузка ленты", "Loading feed")}
+        >
           <div />
           <div />
           <div />
@@ -274,13 +291,13 @@ export function Feed() {
 
       {feedQuery.isError ? (
         <div className="feed__error" role="alert">
-          <p>Не удалось загрузить ленту.</p>
+          <p>{tr("Не удалось загрузить ленту.", "Could not load the feed.")}</p>
           <Button
             type="button"
             variant="secondary"
             onClick={() => void feedQuery.refetch()}
           >
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </div>
       ) : null}
@@ -288,8 +305,14 @@ export function Feed() {
       {!feedQuery.isLoading && !feedQuery.isError && items.length === 0 ? (
         <p className="feed__empty" role="status">
           {mode === "following"
-            ? "Пока нет обзоров и топов от тех, на кого вы подписаны."
-            : "Нет публикаций по выбранным фильтрам."}
+            ? tr(
+                "Пока нет обзоров и топов от тех, на кого вы подписаны.",
+                "No reviews or tops from people you follow yet.",
+              )
+            : tr(
+                "Нет публикаций по выбранным фильтрам.",
+                "No posts match the selected filters.",
+              )}
         </p>
       ) : null}
 
@@ -316,7 +339,7 @@ export function Feed() {
 
       {feedQuery.isFetchingNextPage ? (
         <p className="feed__loading-more" role="status">
-          Загрузка…
+          {tr("Загрузка…", "Loading…")}
         </p>
       ) : null}
     </section>
@@ -336,7 +359,7 @@ function TypeContent({ item }: { item: ReviewType }) {
           loading="lazy"
         />
       ) : null}
-      <span>{item.label}</span>
+      <span>{reviewTypeLabel(item)}</span>
     </>
   );
 }

@@ -1,11 +1,6 @@
+import { tr } from "../../../shared/i18n/index.ts";
 export type OwnerActionId =
-  | "edit"
-  | "publish"
-  | "share"
-  | "toggleVisibility"
-  | "unpublish"
-  | "copy"
-  | "delete";
+  "edit" | "publish" | "share" | "toggleVisibility" | "unpublish" | "copy" | "delete";
 
 type ActionLayout = { primary: OwnerActionId[]; more: OwnerActionId[] };
 
@@ -21,5 +16,7 @@ export function ownerActionLayout(status: "draft" | "published"): ActionLayout {
 }
 
 export function toggleVisibilityLabel(visibility: "public" | "unlisted"): string {
-  return visibility === "unlisted" ? "Показать всем" : "Только по ссылке";
+  return visibility === "unlisted"
+    ? tr("Показать всем", "Show to everyone")
+    : tr("Только по ссылке", "Link only");
 }

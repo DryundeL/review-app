@@ -181,19 +181,24 @@ export async function createAppServer({
           const renderer = dev
             ? await vite.ssrLoadModule("/src/entry-server.tsx")
             : production;
+          const locale = renderer.resolveLocale(req.headers["accept-language"]);
           const result = await renderer.render(
             req.url,
             controller.signal,
             req.headers["x-real-ip"],
+            locale,
           );
           if (res.destroyed) return;
           const html = renderDocument(
             source,
             result,
-            renderer.resolvePageMeta(result.meta ?? {}),
+            renderer.resolvePageMeta(result.meta ?? {}, locale),
+            locale,
           );
           if (result.status === 503) res.setHeader("Retry-After", "30");
           if (result.meta?.noindex) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+          // Язык страницы зависит от Accept-Language — кэши не должны смешивать версии.
+          res.setHeader("Vary", "Accept-Language");
           res.writeHead(result.status, { "Content-Type": "text/html; charset=utf-8" });
           res.end(req.method === "HEAD" ? undefined : html);
         } finally {

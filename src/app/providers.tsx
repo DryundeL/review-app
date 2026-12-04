@@ -5,6 +5,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
 import { PlatformProvider } from "@/shared/platform";
 import { createQueryClient } from "./queryClient";
 
@@ -23,7 +24,9 @@ export function AppProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <HydrationBoundary state={dehydratedState}>
-        <PlatformProvider>{children}</PlatformProvider>
+        <PlatformProvider>
+          <LocaleProvider>{children}</LocaleProvider>
+        </PlatformProvider>
       </HydrationBoundary>
     </QueryClientProvider>
   );

@@ -1,12 +1,17 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { reportList, type ListKind } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
-import { FALLBACK_REPORT_REASONS, listReportReasons } from "@/features/report-review";
+import {
+  fallbackReportReasons,
+  listReportReasons,
+  localizeReportReasons,
+} from "@/features/report-review";
 import { ApiError } from "@/shared/api";
 import { Button, Modal } from "@/shared/ui";
 import "./ReportListControl.css";
+import { tr } from "@/shared/i18n";
 
 type ReportListControlProps = {
   kind: ListKind;
@@ -23,7 +28,7 @@ export function ReportListControl({ kind, id }: ReportListControlProps) {
       <button
         type="button"
         className="report-list__trigger"
-        aria-label="Пожаловаться"
+        aria-label={tr("Пожаловаться", "Report")}
         onClick={() => setOpen(true)}
       >
         <WarningTriangleIcon />
@@ -68,9 +73,13 @@ export function ReportListDialog({
     retry: false,
   });
 
-  const reasons = reasonsQuery.data?.items.length
-    ? reasonsQuery.data.items
-    : FALLBACK_REPORT_REASONS.items;
+  const reasons = useMemo(
+    () =>
+      reasonsQuery.data?.items.length
+        ? localizeReportReasons(reasonsQuery.data).items
+        : fallbackReportReasons().items,
+    [reasonsQuery.data],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -100,38 +109,47 @@ export function ReportListDialog({
         onForbidden?.();
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Не удалось отправить жалобу");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : tr("Не удалось отправить жалобу", "Could not send the report"),
+      );
     },
   });
 
   return (
-    <Modal open={open} onOpenChange={setOpen} title="Пожаловаться">
+    <Modal open={open} onOpenChange={setOpen} title={tr("Пожаловаться", "Report")}>
       {!profile ? (
         <>
-          <p className="report-list__hint">Войдите, чтобы отправить жалобу.</p>
+          <p className="report-list__hint">
+            {tr("Войдите, чтобы отправить жалобу.", "Sign in to send a report.")}
+          </p>
           <Button asChild>
-            <Link to="/profile">Войти</Link>
+            <Link to="/profile">{tr("Войти", "Sign in")}</Link>
           </Button>
         </>
       ) : alreadyReported ? (
         <>
           <p className="report-list__hint" role="status">
-            Жалоба уже отправлена
+            {tr("Жалоба уже отправлена", "The report has already been sent")}
           </p>
           <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-            Понятно
+            {tr("Понятно", "Got it")}
           </Button>
         </>
       ) : (
         <>
           <p className="report-list__hint">
-            Выберите причину. Жалоба анонимна для автора.
+            {tr(
+              "Выберите причину. Жалоба анонимна для автора.",
+              "Choose a reason. The author will not see who reported it.",
+            )}
           </p>
           <label className="report-list__select">
-            <span className="sr-only">Причина жалобы</span>
+            <span className="sr-only">{tr("Причина жалобы", "Report reason")}</span>
             <select
               value={reasonCode}
-              aria-label="Причина жалобы"
+              aria-label={tr("Причина жалобы", "Report reason")}
               disabled={reportMutation.isPending}
               onChange={(event) => {
                 setReasonCode(event.target.value);
@@ -146,7 +164,7 @@ export function ReportListDialog({
             </select>
             <span className="report-list__select-face" aria-hidden>
               {reasons.find((item) => item.code === reasonCode)?.label ??
-                "Выберите причину"}
+                tr("Выберите причину", "Choose a reason")}
             </span>
           </label>
           {error ? (
@@ -161,14 +179,14 @@ export function ReportListDialog({
               disabled={reportMutation.isPending}
               onClick={() => setOpen(false)}
             >
-              Отмена
+              {tr("Отмена", "Cancel")}
             </Button>
             <Button
               type="button"
               disabled={reportMutation.isPending || !reasonCode}
               onClick={() => reportMutation.mutate()}
             >
-              Отправить
+              {tr("Отправить", "Send")}
             </Button>
           </div>
         </>

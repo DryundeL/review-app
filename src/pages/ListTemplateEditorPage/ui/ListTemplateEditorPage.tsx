@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   MIXED_TYPE_CODE,
-  MIXED_TYPE_LABEL,
+  mixedTypeLabel,
   isMixedType,
   fetchTemplate,
   publishList,
@@ -18,7 +18,7 @@ import {
   type Visibility,
 } from "@/entities/list";
 import type { SearchMediaHit } from "@/entities/search";
-import { fetchReviewTypes } from "@/entities/settings";
+import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
 import { currentAccountId, useAuthSession } from "@/features/auth";
 import { ConflictDialog, ListAutosave, useListAutosave } from "@/features/list-autosave";
 import { fieldReasonMessage, ownerActionMessage } from "@/features/manage-list";
@@ -26,7 +26,7 @@ import { ApiError } from "@/shared/api";
 import { confirmLeave, usePageMeta, useUnsavedChangesGuard } from "@/shared/hooks";
 import { displayImageUrl } from "@/shared/lib/imageUrl";
 import { Button, Input } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
 import {
   draftFromTemplate,
   fieldErrorKey,
@@ -45,20 +45,31 @@ import { FieldError } from "./FieldError";
 import { ItemsEditor } from "./ItemsEditor";
 import { TiersEditor } from "./TiersEditor";
 import "./ListTemplateEditorPage.css";
+import { tr } from "@/shared/i18n";
 
 const FORMATS: Format[] = ["tiers", "ranked", "collection"];
 
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
     ? error
-    : new ApiError(0, "UNKNOWN", "Не удалось выполнить действие. Попробуйте ещё раз.");
+    : new ApiError(
+        0,
+        "UNKNOWN",
+        tr(
+          "Не удалось выполнить действие. Попробуйте ещё раз.",
+          "Could not complete the action. Please try again.",
+        ),
+      );
 }
 
 const accountChangedError = () =>
   new ApiError(
     0,
     "ACCOUNT_CHANGED",
-    "Войдите в аккаунт автора, чтобы сохранить изменения.",
+    tr(
+      "Войдите в аккаунт автора, чтобы сохранить изменения.",
+      "Sign in to the author's account to save changes.",
+    ),
   );
 
 const isRevisionConflict = (error: ApiError) =>
@@ -73,7 +84,7 @@ export function ListTemplateEditorPage() {
   const pageMeta = useMemo(
     () => ({
       path: `/list-templates/${templateId ?? ""}/edit`,
-      title: "Редактор шаблона",
+      title: tr("Редактор шаблона", "Template editor"),
       noindex: true,
     }),
     [templateId],
@@ -92,7 +103,7 @@ export function ListTemplateEditorPage() {
   if (waiting) {
     return (
       <section className="template-editor screen" aria-busy="true">
-        <p className="muted">Загрузка…</p>
+        <p className="muted">{tr("Загрузка…", "Loading…")}</p>
       </section>
     );
   }
@@ -100,8 +111,14 @@ export function ListTemplateEditorPage() {
     Boolean(template) || (query.error instanceof ApiError && query.error.status === 404);
   return (
     <section className="template-editor screen">
-      <h1>{notFound ? "Не найдено" : "Ошибка загрузки"}</h1>
-      <Link to="/my-lists">К моим топам и шаблонам</Link>
+      <h1>
+        {notFound
+          ? tr("Не найдено", "Not found")
+          : tr("Ошибка загрузки", "Loading error")}
+      </h1>
+      <Link to="/my-lists">
+        {tr("К моим топам и шаблонам", "Back to my tops and templates")}
+      </Link>
     </section>
   );
 }
@@ -182,7 +199,8 @@ function TemplateEditor({ template }: { template: Template }) {
 
   const fieldErrors = useMemo(() => {
     const map = new Map<string, string>();
-    for (const issue of issues ?? []) map.set(fieldErrorKey(issue), "Обязательное поле");
+    for (const issue of issues ?? [])
+      map.set(fieldErrorKey(issue), tr("Обязательное поле", "Required field"));
     for (const e of [error, actionError]) {
       if (e?.status === 422 && e.details?.field) {
         map.set(
@@ -271,7 +289,11 @@ function TemplateEditor({ template }: { template: Template }) {
       if (!checkReadiness()) return;
       const revision = session.snapshot().saved.revision;
       if (revision === undefined)
-        throw new ApiError(0, "NO_REVISION", "Обновите страницу.");
+        throw new ApiError(
+          0,
+          "NO_REVISION",
+          tr("Обновите страницу.", "Refresh the page."),
+        );
       const published = await publishList("templates", id, revision, visibility);
       queryClient.setQueryData(queryKey, published);
       navigate(`/list-templates/${id}`);
@@ -300,14 +322,23 @@ function TemplateEditor({ template }: { template: Template }) {
       if (!(await flushSafely())) return;
       const revision = session.snapshot().saved.revision;
       if (revision === undefined)
-        throw new ApiError(0, "NO_REVISION", "Обновите страницу.");
+        throw new ApiError(
+          0,
+          "NO_REVISION",
+          tr("Обновите страницу.", "Refresh the page."),
+        );
       const fresh = await refreshItemFromCatalog(id, item.id, revision);
       session.reload(fresh);
       queryClient.setQueryData(queryKey, fresh);
     } catch (cause) {
       const apiError = toApiError(cause);
       if (apiError.status === 409 && apiError.code === "CONFLICT") {
-        setNotice("Произведение недоступно в каталоге");
+        setNotice(
+          tr(
+            "Произведение недоступно в каталоге",
+            "The title is unavailable in the catalog",
+          ),
+        );
       } else {
         handleActionError(apiError, "other");
       }
@@ -348,16 +379,19 @@ function TemplateEditor({ template }: { template: Template }) {
 
   const hasConflict = conflict || actionConflict;
   const statusText = hasConflict
-    ? "Конфликт версий"
+    ? tr("Конфликт версий", "Version conflict")
     : saving
-      ? "Сохранение…"
+      ? tr("Сохранение…", "Saving…")
       : error && !isRevisionConflict(error)
         ? error.status === 422 && error.details?.field
-          ? "Не сохранено: исправьте подсвеченные поля"
-          : `Не сохранено: ${error.message}`
+          ? tr(
+              "Не сохранено: исправьте подсвеченные поля",
+              "Not saved: fix the highlighted fields",
+            )
+          : `${tr("Не сохранено", "Not saved")}: ${error.message}`
         : dirty
-          ? "Есть несохранённые изменения"
-          : "Сохранено";
+          ? tr("Есть несохранённые изменения", "Unsaved changes")
+          : tr("Сохранено", "Saved");
   const disabled = busy || refreshingId !== null || conflictBusy;
   const types = typesQuery.data ?? [];
   const titleError = errorFor("title");
@@ -368,9 +402,11 @@ function TemplateEditor({ template }: { template: Template }) {
   return (
     <section className="template-editor screen">
       <header className="template-editor__header">
-        <h1 className="template-editor__title">Редактор шаблона</h1>
+        <h1 className="template-editor__title">
+          {tr("Редактор шаблона", "Template editor")}
+        </h1>
         <Button variant="ghost" disabled={disabled} onClick={() => void leave()}>
-          {auto ? "Готово" : "Назад"}
+          {auto ? tr("Готово", "Done") : tr("Назад", "Back")}
         </Button>
       </header>
 
@@ -382,14 +418,14 @@ function TemplateEditor({ template }: { template: Template }) {
         </span>
         {hasConflict && conflictHidden ? (
           <Button variant="ghost" onClick={() => setConflictHidden(false)}>
-            Решить
+            {tr("Решить", "Resolve")}
           </Button>
         ) : null}
       </div>
 
       <fieldset className="template-editor__form" disabled={disabled}>
         <label className="template-editor__field">
-          Название
+          {tr("Название", "Title")}
           <Input
             className={titleError ? "is-invalid" : undefined}
             aria-invalid={titleError ? true : undefined}
@@ -401,7 +437,7 @@ function TemplateEditor({ template }: { template: Template }) {
         </label>
 
         <label className="template-editor__field">
-          Описание
+          {tr("Описание", "Description")}
           <textarea
             className={`template-editor__textarea${descriptionError ? " is-invalid" : ""}`}
             aria-invalid={descriptionError ? true : undefined}
@@ -414,7 +450,7 @@ function TemplateEditor({ template }: { template: Template }) {
         </label>
 
         <label className="template-editor__field">
-          Тип произведения
+          {tr("Тип произведения", "Media type")}
           <select
             className="template-editor__select"
             aria-invalid={typeError ? true : undefined}
@@ -428,18 +464,21 @@ function TemplateEditor({ template }: { template: Template }) {
             )}
             {types.map((type) => (
               <option key={type.code} value={type.code}>
-                {type.label}
+                {reviewTypeLabel(type)}
               </option>
             ))}
             <option value={MIXED_TYPE_CODE}>
-              {MIXED_TYPE_LABEL} — любые типы вперемешку
+              {mixedTypeLabel()} —{" "}
+              {tr("любые типы вперемешку", "any types mixed together")}
             </option>
           </select>
           <FieldError text={typeError} />
           {!locked && isMixedType(draft.typeCode) ? (
             <span className="template-editor__hint">
-              Можно добавлять произведения любых типов и свои картинки. Тип нельзя сменить
-              после публикации.
+              {tr(
+                "Можно добавлять произведения любых типов и свои картинки. Тип нельзя сменить после публикации.",
+                "You can add titles of any type and your own images. The type cannot be changed after publishing.",
+              )}
             </span>
           ) : null}
         </label>
@@ -448,7 +487,7 @@ function TemplateEditor({ template }: { template: Template }) {
           className="template-editor__field template-editor__formats"
           disabled={locked}
         >
-          <legend>Формат</legend>
+          <legend>{tr("Формат", "Format")}</legend>
           {FORMATS.map((format) => (
             <label key={format} className="template-editor__radio">
               <input
@@ -458,13 +497,18 @@ function TemplateEditor({ template }: { template: Template }) {
                 checked={draft.format === format}
                 onChange={() => changeFormat(format)}
               />
-              {FORMAT_LABELS[format]}
+              {formatLabel(format)}
             </label>
           ))}
           <FieldError text={formatError} />
         </fieldset>
         {locked ? (
-          <p className="muted">Тип и формат нельзя изменить после первой публикации.</p>
+          <p className="muted">
+            {tr(
+              "Тип и формат нельзя изменить после первой публикации.",
+              "The type and format cannot be changed after the first publication.",
+            )}
+          </p>
         ) : null}
 
         {draft.format === "tiers" ? (
@@ -499,15 +543,23 @@ function TemplateEditor({ template }: { template: Template }) {
                   setVisibility(event.target.checked ? "unlisted" : "public")
                 }
               />
-              Только по ссылке
+              {tr("Только по ссылке", "Link only")}
             </label>
             <Button disabled={disabled || hasConflict} onClick={() => void publish()}>
-              {busy ? "Публикуем…" : "Готово — расставить"}
+              {busy
+                ? tr("Публикуем…", "Publishing…")
+                : tr("Готово — расставить", "Done — arrange")}
             </Button>
             <p className="muted template-editor__publish-note">
               {visibility === "unlisted"
-                ? "Набор будет доступен по ссылке — по нему можно будет собрать свой топ"
-                : "Набор станет доступен другим — они смогут собрать по нему свой топ"}
+                ? tr(
+                    "Набор будет доступен по ссылке — по нему можно будет собрать свой топ",
+                    "The set will be available via link — anyone with it can make their own top",
+                  )
+                : tr(
+                    "Набор станет доступен другим — они смогут собрать по нему свой топ",
+                    "The set will be visible to others — they can make their own top from it",
+                  )}
             </p>
           </>
         ) : (
@@ -515,7 +567,7 @@ function TemplateEditor({ template }: { template: Template }) {
             disabled={!dirty || saving || disabled || hasConflict}
             onClick={() => void savePublished()}
           >
-            {saving ? "Сохранение…" : "Сохранить"}
+            {saving ? tr("Сохранение…", "Saving…") : tr("Сохранить", "Save")}
           </Button>
         )}
       </footer>
@@ -529,7 +581,7 @@ function TemplateEditor({ template }: { template: Template }) {
         onAdd={addFromCatalog}
       />
       <ConflictDialog
-        title="Шаблон изменился"
+        title={tr("Шаблон изменился", "This template has changed")}
         errorCode={error?.code}
         open={hasConflict && !conflictHidden}
         onOpenChange={(open) => setConflictHidden(!open)}

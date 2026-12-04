@@ -44,13 +44,17 @@ export {
 export type { GroupKey, Layout, LayoutSource } from "./model/layout";
 export { resultPublishIssues, templatePublishIssues } from "./model/readiness";
 export type { PublishIssue, ReadinessInput } from "./model/readiness";
-export { FORMAT_HINTS, arrangeHint } from "./model/hints";
+export { formatHint, arrangeHint } from "./model/hints";
 export { tierLabel } from "./model/tierLabel";
 export {
   MIXED_TYPE_CODE,
-  MIXED_TYPE_LABEL,
+  mixedTypeLabel,
   isMixedType,
   itemTypeLabel,
   listTypeLabel,
 } from "./model/typeLabel";
-export { useOwnerSnapshot, useResultQuery, useTemplateQuery } from "./model/useListObject";
+export {
+  useOwnerSnapshot,
+  useResultQuery,
+  useTemplateQuery,
+} from "./model/useListObject";

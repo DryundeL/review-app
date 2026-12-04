@@ -1,5 +1,6 @@
 import { Button, Modal } from "@/shared/ui";
 import "./ConflictDialog.css";
+import { tr } from "@/shared/i18n";
 
 type ConflictDialogProps = {
   open: boolean;
@@ -21,7 +22,7 @@ export function ConflictDialog({
   error,
   onReload,
   onOverwrite,
-  title = "Объект изменился",
+  title,
   errorCode,
 }: ConflictDialogProps) {
   // Ответ не сопоставился с правками: перезапись создала бы строки повторно.
@@ -30,13 +31,23 @@ export function ConflictDialog({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={mismatch ? "Не удалось сопоставить изменения" : title}
+      title={
+        mismatch
+          ? tr("Не удалось сопоставить изменения", "Could not reconcile the changes")
+          : (title ?? tr("Объект изменился", "This item has changed"))
+      }
     >
       <div className="list-conflict">
         <p>
           {mismatch
-            ? "Обновите страницу, чтобы загрузить актуальную версию."
-            : "Объект изменили в другой вкладке или на другом устройстве. Автосохранение остановлено, ваши правки на месте."}
+            ? tr(
+                "Обновите страницу, чтобы загрузить актуальную версию.",
+                "Refresh the page to load the latest version.",
+              )
+            : tr(
+                "Объект изменили в другой вкладке или на другом устройстве. Автосохранение остановлено, ваши правки на месте.",
+                "This item was changed in another tab or on another device. Autosave is paused; your edits are still here.",
+              )}
         </p>
         {error ? (
           <p className="list-conflict__error" role="alert">
@@ -44,11 +55,11 @@ export function ConflictDialog({
           </p>
         ) : null}
         <Button disabled={busy} onClick={onReload}>
-          Загрузить актуальную версию
+          {tr("Загрузить актуальную версию", "Load the latest version")}
         </Button>
         {mismatch ? null : (
           <Button variant="secondary" disabled={busy} onClick={onOverwrite}>
-            Перезаписать своей
+            {tr("Перезаписать своей", "Overwrite with mine")}
           </Button>
         )}
       </div>

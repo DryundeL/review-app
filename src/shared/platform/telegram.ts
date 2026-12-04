@@ -16,6 +16,13 @@ export function readTelegramInitData(): string | null {
   return initData;
 }
 
+/** language_code из Telegram: язык, выбранный пользователем в самом Telegram. */
+export function readTelegramLanguageCode(): string | null {
+  if (!readTelegramInitData()) return null;
+  const code = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
+  return typeof code === "string" ? code : null;
+}
+
 /**
  * CSS vars для safe-area.
  * Top: только contentSafeArea (зона под Close). Сумма с safe + floor 88px давала

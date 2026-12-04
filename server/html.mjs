@@ -20,7 +20,17 @@ export function serializeState(state) {
   );
 }
 
-export function renderHead({ title, description, canonical, image, robots }) {
+const STARTUP_TITLE = {
+  ru: "Готовим ваш Review Hub",
+  en: "Getting your Review Hub ready",
+};
+const STARTUP_LABEL = { ru: "Загрузка приложения", en: "Loading the app" };
+
+function documentLocale(locale) {
+  return locale === "en" ? "en" : "ru";
+}
+
+export function renderHead({ title, description, canonical, image, robots }, locale) {
   const meta = (attribute, name, content) =>
     `<meta ${attribute}="${name}" content="${escapeHtml(content)}">`;
   return [
@@ -30,7 +40,7 @@ export function renderHead({ title, description, canonical, image, robots }) {
     meta("name", "robots", robots),
     meta("property", "og:type", "website"),
     meta("property", "og:site_name", "Review Hub"),
-    meta("property", "og:locale", "ru_RU"),
+    meta("property", "og:locale", documentLocale(locale) === "en" ? "en_US" : "ru_RU"),
     meta("property", "og:title", title),
     meta("property", "og:description", description),
     meta("property", "og:url", canonical),
@@ -42,9 +52,13 @@ export function renderHead({ title, description, canonical, image, robots }) {
   ].join("\n");
 }
 
-export function renderDocument(template, result, values) {
+export function renderDocument(template, result, values, locale) {
+  const lang = documentLocale(locale);
   return template
-    .replace("<!--ssr-head-->", () => renderHead(values))
+    .replace('<html lang="ru">', () => `<html lang="${lang}">`)
+    .replace("<!--ssr-startup-label-->", () => STARTUP_LABEL[lang])
+    .replace("<!--ssr-startup-title-->", () => STARTUP_TITLE[lang])
+    .replace("<!--ssr-head-->", () => renderHead(values, lang))
     .replace("<!--ssr-outlet-->", () => result.html)
     .replace("<!--ssr-state-->", () =>
       result.state

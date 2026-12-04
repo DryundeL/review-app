@@ -1,6 +1,7 @@
 import { ApiError } from "../../../shared/api/errors.ts";
 import type { ApiQuery } from "../../../shared/api/url.ts";
 import type { Format } from "../model/types.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 export type ListKind = "templates" | "results";
 
@@ -28,7 +29,7 @@ export function listPath(scope: ListScope): string {
   if (scope.owner === "all") return `/v1/${segment}`;
   if (scope.owner === "me") return `/v1/profile/${segment}`;
   if (!UUID.test(scope.owner.userId)) {
-    throw new ApiError(404, "NOT_FOUND", "Не найдено.");
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return `/v1/profiles/${scope.owner.userId}/${segment}`;
 }

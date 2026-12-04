@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { listTypeLabel, type Card } from "@/entities/list";
-import { FORMAT_LABELS } from "./formatLabels";
+import { formatLabel } from "./formatLabels";
 import { MediaPoster, UserAvatar } from "@/shared/ui";
 import "./ListCard.css";
+import { tr } from "@/shared/i18n";
 
 type ListCardProps = {
   card: Card;
@@ -15,32 +16,44 @@ export function ListCard({ card, href, kind }: ListCardProps) {
   const typeLabel = listTypeLabel(card.typeCode);
   return (
     <article className="list-card">
-      <Link className="list-card__main" to={href} aria-label={`${kind === "templates" ? "Шаблон" : "Топ"}: ${card.title}`}>
+      <Link
+        className="list-card__main"
+        to={href}
+        aria-label={`${kind === "templates" ? tr("Шаблон", "Template") : tr("Топ", "Top")}: ${card.title}`}
+      >
         <span className="list-card__cover">
           <MediaPoster title={card.title} posterUrl={card.coverUrl} />
         </span>
         <span className="list-card__body">
           <span className="list-card__meta">
             {kind === "templates" ? (
-              <span className="list-card__badge list-card__badge--template">Шаблон</span>
+              <span className="list-card__badge list-card__badge--template">
+                {tr("Шаблон", "Template")}
+              </span>
             ) : null}
-            <span className="list-card__badge">{FORMAT_LABELS[card.format]}</span>
+            <span className="list-card__badge">{formatLabel(card.format)}</span>
             {typeLabel ? <span className="list-card__badge">{typeLabel}</span> : null}
             {card.status === "draft" ? (
-              <span className="list-card__badge list-card__badge--status">Черновик</span>
+              <span className="list-card__badge list-card__badge--status">
+                {tr("Черновик", "Draft")}
+              </span>
             ) : null}
             {card.visibility === "unlisted" ? (
-              <span className="list-card__badge list-card__badge--status">По ссылке</span>
+              <span className="list-card__badge list-card__badge--status">
+                {tr("По ссылке", "Link only")}
+              </span>
             ) : null}
             {card.moderation === "hidden" ? (
               <span className="list-card__badge list-card__badge--danger">
-                Скрыто модератором
+                {tr("Скрыто модератором", "Hidden by a moderator")}
               </span>
             ) : null}
           </span>
           <span className="list-card__title">{card.title}</span>
           {card.templateTitle ? (
-            <span className="list-card__subtitle">по шаблону «{card.templateTitle}»</span>
+            <span className="list-card__subtitle">
+              {tr("по шаблону", "from template")} «{card.templateTitle}»
+            </span>
           ) : null}
           <span className="list-card__author">
             <UserAvatar

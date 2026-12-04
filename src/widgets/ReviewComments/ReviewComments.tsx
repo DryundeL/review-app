@@ -11,6 +11,7 @@ import {
 import { useAuthSession } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import { Button, UserAvatar } from "@/shared/ui";
+import { intlLocale, tr } from "@/shared/i18n";
 
 // TipTap и ProseMirror — самая тяжёлая часть клиента, поэтому редактор
 // грузится отдельным чанком. До монтирования (SSR и гидратация) всегда
@@ -77,16 +78,19 @@ export function ReviewComments({
   return (
     <section className="review-comments" aria-labelledby="comments-title" id="comments">
       <header className="review-comments__header">
-        <h2 id="comments-title">Обсуждение</h2>
-        <span>Делитесь впечатлениями</span>
+        <h2 id="comments-title">{tr("Обсуждение", "Discussion")}</h2>
+        <span>{tr("Делитесь впечатлениями", "Share your impressions")}</span>
       </header>
       {unavailable ? (
-        <p role="alert">Обсуждение недоступно.</p>
+        <p role="alert">
+          {tr("Обсуждение недоступно.", "The discussion is unavailable.")}
+        </p>
       ) : (
         <>
           {!profile ? (
             <p className="review-comments__signin">
-              <Link to="/profile">Войдите</Link>, чтобы присоединиться к обсуждению.
+              <Link to="/profile">{tr("Войдите", "Sign in")}</Link>
+              {tr(", чтобы присоединиться к обсуждению.", " to join the discussion.")}
             </p>
           ) : null}
           <CommentComposer
@@ -98,7 +102,7 @@ export function ReviewComments({
           />
           {parentId ? (
             <div className="review-comments__context">
-              <span>Ответы из уведомления</span>
+              <span>{tr("Ответы из уведомления", "Replies from the notification")}</span>
               <button
                 type="button"
                 onClick={() =>
@@ -113,7 +117,7 @@ export function ReviewComments({
                   )
                 }
               >
-                Все комментарии
+                {tr("Все комментарии", "All comments")}
               </button>
             </div>
           ) : null}
@@ -173,27 +177,30 @@ function CommentBranch(props: BranchProps) {
     <div className="review-comments__branch" aria-busy={query.isFetching}>
       {query.isPending ? (
         <p className="muted" role="status">
-          Загрузка комментариев…
+          {tr("Загрузка комментариев…", "Loading comments…")}
         </p>
       ) : null}
       {query.isError && !notFound ? (
         <div role="alert">
-          <p>Не удалось загрузить комментарии.</p>
+          <p>{tr("Не удалось загрузить комментарии.", "Could not load comments.")}</p>
           <Button
             variant="ghost"
             onClick={() =>
               void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
             }
           >
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </div>
       ) : null}
       {query.isSuccess && items.length === 0 ? (
         <p className="muted">
           {parentId
-            ? "Ответов пока нет."
-            : "Здесь пока тихо. Оставьте первый комментарий."}
+            ? tr("Ответов пока нет.", "No replies yet.")
+            : tr(
+                "Здесь пока тихо. Оставьте первый комментарий.",
+                "It's quiet here. Leave the first comment.",
+              )}
         </p>
       ) : null}
       {items.map((comment) => (
@@ -205,12 +212,19 @@ function CommentBranch(props: BranchProps) {
           disabled={isFetching}
           onClick={() => void fetchNextPage()}
         >
-          {isFetching ? "Загрузка…" : parentId ? "Ещё ответы" : "Ещё комментарии"}
+          {isFetching
+            ? tr("Загрузка…", "Loading…")
+            : parentId
+              ? tr("Ещё ответы", "More replies")
+              : tr("Ещё комментарии", "More comments")}
         </Button>
       ) : null}
       {searching && query.isSuccess && !hasNextPage && !isFetching ? (
         <p role="status" className="muted">
-          Комментарий из уведомления не найден.
+          {tr(
+            "Комментарий из уведомления не найден.",
+            "The comment from the notification was not found.",
+          )}
         </p>
       ) : null}
     </div>
@@ -241,14 +255,18 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
       <header className="review-comment__header">
         <Link to={`/profiles/${comment.author.id}`} className="review-comment__author">
           <UserAvatar
-            label={comment.author.username || "Автор"}
+            label={comment.author.username || tr("Автор", "Author")}
             photoUrl={comment.author.photoUrl}
             className="review-comment__avatar"
           />
-          <span>{comment.author.username ? `@${comment.author.username}` : "Автор"}</span>
+          <span>
+            {comment.author.username
+              ? `@${comment.author.username}`
+              : tr("Автор", "Author")}
+          </span>
         </Link>
         <time dateTime={comment.createdAt}>
-          {new Date(comment.createdAt).toLocaleString("ru-RU", {
+          {new Date(comment.createdAt).toLocaleString(intlLocale(), {
             day: "numeric",
             month: "short",
             hour: "2-digit",
@@ -267,7 +285,7 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
               )
             }
           >
-            Ответить
+            {tr("Ответить", "Reply")}
           </button>
         ) : null}
         {hasReplies ? (
@@ -276,7 +294,9 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
             aria-expanded={expanded}
             onClick={() => setExpanded((value) => !value)}
           >
-            {expanded ? "Скрыть ответы ↑" : "Показать ответы ↓"}
+            {expanded
+              ? tr("Скрыть ответы ↑", "Hide replies ↑")
+              : tr("Показать ответы ↓", "Show replies ↓")}
           </button>
         ) : null}
       </div>

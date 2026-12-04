@@ -20,6 +20,7 @@ import {
   nextPollWait,
 } from "./poll";
 import { isTelegramLoginUrl } from "./telegramLoginUrl";
+import { tr } from "@/shared/i18n";
 
 const RATE_LIMIT_BACKOFF_MS = 5_000;
 const MAX_RATE_LIMIT_STRIKES = 3;
@@ -108,7 +109,15 @@ export function acceptAccessToken(token: string): void {
   abortProfile();
   browserLoginInFlight = false;
   if (!setAccessToken(token)) {
-    setSnapshot(phaseSnapshot("failed", "Сервер вернул неожиданный ответ."));
+    setSnapshot(
+      phaseSnapshot(
+        "failed",
+        tr(
+          "Сервер вернул неожиданный ответ.",
+          "The server returned an unexpected response.",
+        ),
+      ),
+    );
     return;
   }
   void loadProfile(gen);
@@ -224,7 +233,15 @@ async function signInMiniApp(gen: number): Promise<void> {
     const token = await exchangeTelegramInitData(initData);
     if (gen !== generation) return;
     if (!setAccessToken(token)) {
-      setSnapshot(phaseSnapshot("failed", "Сервер вернул неожиданный ответ."));
+      setSnapshot(
+        phaseSnapshot(
+          "failed",
+          tr(
+            "Сервер вернул неожиданный ответ.",
+            "The server returned an unexpected response.",
+          ),
+        ),
+      );
       return;
     }
     await loadProfile(gen);
@@ -282,7 +299,15 @@ async function runBrowserLogin(gen: number, popup: Window | null): Promise<void>
     }
     if (!isTelegramLoginUrl(login.url)) {
       closePopup(popup);
-      setSnapshot(phaseSnapshot("failed", "Сервер вернул неожиданный ответ."));
+      setSnapshot(
+        phaseSnapshot(
+          "failed",
+          tr(
+            "Сервер вернул неожиданный ответ.",
+            "The server returned an unexpected response.",
+          ),
+        ),
+      );
       return;
     }
 
@@ -350,7 +375,15 @@ async function pollUntilConfirmed(
           return;
         }
         if (!setAccessToken(result.token)) {
-          setSnapshot(phaseSnapshot("failed", "Сервер вернул неожиданный ответ."));
+          setSnapshot(
+            phaseSnapshot(
+              "failed",
+              tr(
+                "Сервер вернул неожиданный ответ.",
+                "The server returned an unexpected response.",
+              ),
+            ),
+          );
           return;
         }
         await loadProfile(gen);
@@ -369,7 +402,13 @@ async function pollUntilConfirmed(
         }
         if (failure === "invalid" || failure === "unauthorized") {
           setSnapshot(
-            phaseSnapshot("failed", "Не удалось проверить вход. Начните заново."),
+            phaseSnapshot(
+              "failed",
+              tr(
+                "Не удалось проверить вход. Начните заново.",
+                "Could not verify the sign-in. Start over.",
+              ),
+            ),
           );
           return;
         }
@@ -417,7 +456,10 @@ function setSnapshot(next: AuthSnapshot): void {
 
 function failureMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
-  return "Не удалось связаться с сервером. Попробуйте ещё раз.";
+  return tr(
+    "Не удалось связаться с сервером. Попробуйте ещё раз.",
+    "Could not reach the server. Please try again.",
+  );
 }
 
 function abortPoll(): void {

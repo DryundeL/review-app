@@ -12,6 +12,7 @@ import {
 import { acceptAccessToken } from "../model/authController";
 import { useAbortableRequest } from "../model/useAbortableRequest";
 import "./LoginScreen.css";
+import { tr } from "@/shared/i18n";
 
 type EmailLoginProps = {
   onClose: () => void;
@@ -49,7 +50,12 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
       return false;
     }
     rememberSend(address);
-    setInfo("Код на этот адрес уже запрашивали. Подождите минуту.");
+    setInfo(
+      tr(
+        "Код на этот адрес уже запрашивали. Подождите минуту.",
+        "A code was already requested for this address. Please wait a minute.",
+      ),
+    );
     return true;
   }
 
@@ -58,7 +64,8 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
     setError(null);
     setInfo(null);
     if (!normalizedDraft || cooling) {
-      if (!normalizedDraft) setError("Проверьте адрес почты.");
+      if (!normalizedDraft)
+        setError(tr("Проверьте адрес почты.", "Check the email address."));
       return;
     }
     try {
@@ -68,7 +75,10 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
       setPending(normalizedDraft);
       setCode("");
       setInfo(
-        `Если ${normalizedDraft} привязан к аккаунту, код уже в письме. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        tr(
+          `Если ${normalizedDraft} привязан к аккаунту, код уже в письме. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+          `If ${normalizedDraft} is linked to an account, the code is in your inbox. It is valid for ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        ),
       );
     } catch (caught) {
       if (!noteRateLimit(caught, normalizedDraft))
@@ -82,7 +92,7 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
     setError(null);
     const normalized = normalizeCode(code);
     if (!normalized) {
-      setError("Код — это 6 цифр.");
+      setError(tr("Код — это 6 цифр.", "The code is 6 digits."));
       return;
     }
     try {
@@ -104,7 +114,10 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
       if (!outcome.ok) return;
       rememberSend(pending);
       setInfo(
-        `Если ${pending} привязан к аккаунту, код уже в письме. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        tr(
+          `Если ${pending} привязан к аккаунту, код уже в письме. Действует ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+          `If ${pending} is linked to an account, the code is in your inbox. It is valid for ${codeLifetimeLabel(outcome.value.expiresIn)}.`,
+        ),
       );
     } catch (caught) {
       if (!noteRateLimit(caught, pending)) setError(emailFlowMessage(caught, "address"));
@@ -115,7 +128,7 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
     <div className="login-screen__form">
       {pending ? (
         <form key="code" onSubmit={(event) => void confirm(event)} noValidate>
-          <Field id="email-login-code" label="Код из письма">
+          <Field id="email-login-code" label={tr("Код из письма", "Code from the email")}>
             <Input
               id="email-login-code"
               name="one-time-code"
@@ -140,7 +153,7 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
               className="login-screen__action"
               disabled={busy || code.length !== 6}
             >
-              Войти
+              {tr("Войти", "Sign in")}
             </Button>
             <Button
               type="button"
@@ -150,7 +163,9 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
               aria-busy={busy}
               onClick={() => void resend()}
             >
-              {secondsLeft > 0 ? `Повторить через ${secondsLeft}` : "Отправить снова"}
+              {secondsLeft > 0
+                ? `${tr("Повторить через", "Retry in")} ${secondsLeft}`
+                : tr("Отправить снова", "Send again")}
             </Button>
             <Button
               type="button"
@@ -162,13 +177,13 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
                 setError(null);
               }}
             >
-              Другая почта
+              {tr("Другая почта", "Different email")}
             </Button>
           </div>
         </form>
       ) : (
         <form key="email" onSubmit={(event) => void sendAddress(event)} noValidate>
-          <Field id="email-login-address" label="Почта">
+          <Field id="email-login-address" label={tr("Почта", "Email")}>
             <Input
               id="email-login-address"
               name="email"
@@ -198,10 +213,12 @@ export function EmailLogin({ onClose }: EmailLoginProps) {
               className="login-screen__action"
               disabled={busy || cooling}
             >
-              {cooling ? `Повторить через ${secondsLeft}` : "Получить код"}
+              {cooling
+                ? `${tr("Повторить через", "Retry in")} ${secondsLeft}`
+                : tr("Получить код", "Get code")}
             </Button>
             <Button type="button" variant="ghost" onClick={onClose}>
-              К входу через Telegram
+              {tr("К входу через Telegram", "Back to Telegram sign-in")}
             </Button>
           </div>
         </form>

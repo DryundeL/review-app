@@ -1,15 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import {
-  fetchLists,
-  type Card,
-  type ListFilters,
-  type ListScope,
-} from "@/entities/list";
+import { fetchLists, type Card, type ListFilters, type ListScope } from "@/entities/list";
 import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import { ListCard } from "@/widgets/ListCard";
 import "./ListsFeed.css";
+import { tr } from "@/shared/i18n";
 
 const PAGE_SIZE = 20;
 
@@ -60,7 +56,7 @@ export function ListsFeed({
     <div className="lists-feed">
       {query.isLoading ? (
         <p className="lists-feed__status" role="status" aria-busy="true">
-          Загрузка…
+          {tr("Загрузка…", "Loading…")}
         </p>
       ) : null}
 
@@ -71,13 +67,13 @@ export function ListsFeed({
           </p>
         ) : (
           <div className="lists-feed__error" role="alert">
-            <p>Не удалось загрузить списки.</p>
+            <p>{tr("Не удалось загрузить списки.", "Could not load the lists.")}</p>
             <Button
               type="button"
               variant="secondary"
               onClick={() => void query.refetch()}
             >
-              Повторить
+              {tr("Повторить", "Retry")}
             </Button>
           </div>
         )
@@ -90,7 +86,9 @@ export function ListsFeed({
           </div>
         ) : (
           <p className="lists-feed__status" role="status">
-            {scope.kind === "templates" ? "Шаблонов пока нет" : "Топов пока нет"}
+            {scope.kind === "templates"
+              ? tr("Шаблонов пока нет", "No templates yet")
+              : tr("Топов пока нет", "No tops yet")}
           </p>
         )
       ) : null}
@@ -111,7 +109,7 @@ export function ListsFeed({
 
       {query.isFetchNextPageError ? (
         <div className="lists-feed__error" role="alert">
-          <p>Не удалось загрузить продолжение.</p>
+          <p>{tr("Не удалось загрузить продолжение.", "Could not load more.")}</p>
         </div>
       ) : null}
 
@@ -123,7 +121,9 @@ export function ListsFeed({
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
-          {query.isFetchingNextPage ? "Загрузка…" : "Показать ещё"}
+          {query.isFetchingNextPage
+            ? tr("Загрузка…", "Loading…")
+            : tr("Показать ещё", "Show more")}
         </Button>
       ) : null}
     </div>

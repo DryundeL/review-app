@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { isMixedType } from "@/entities/list";
 import { fetchSearch, sanitizeSearchQuery, type SearchMediaHit } from "@/entities/search";
-import { MEDIA_TYPE_LABELS } from "@/shared/types";
+import { mediaTypeLabel } from "@/shared/types";
 import { ApiError } from "@/shared/api";
 import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, Modal } from "@/shared/ui";
+import { tr } from "@/shared/i18n";
 
 const QUERY_MAX = 100;
 const SEARCH_LIMIT = 20;
@@ -44,31 +45,39 @@ export function CatalogItemPicker({
   );
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Добавить из каталога">
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title={tr("Добавить из каталога", "Add from catalog")}
+    >
       <div className="template-editor__picker">
         <Input
           type="search"
-          aria-label="Поиск в каталоге"
-          placeholder="Название произведения"
+          aria-label={tr("Поиск в каталоге", "Search the catalog")}
+          placeholder={tr("Название произведения", "Title name")}
           maxLength={QUERY_MAX}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        {full ? <p className="muted">Достигнут лимит: 50 элементов</p> : null}
+        {full ? (
+          <p className="muted">
+            {tr("Достигнут лимит: 50 элементов", "Limit reached: 50 items")}
+          </p>
+        ) : null}
         {q === null ? (
-          <p className="muted">Введите название.</p>
+          <p className="muted">{tr("Введите название.", "Enter a title.")}</p>
         ) : query.isPending ? (
           <p className="muted" aria-busy="true">
-            Поиск…
+            {tr("Поиск…", "Searching…")}
           </p>
         ) : query.isError ? (
           <p className="template-editor__error" role="alert">
             {query.error instanceof ApiError
               ? query.error.message
-              : "Не удалось выполнить поиск."}
+              : tr("Не удалось выполнить поиск.", "Search failed.")}
           </p>
         ) : hits.length === 0 ? (
-          <p className="muted">Ничего не найдено.</p>
+          <p className="muted">{tr("Ничего не найдено.", "Nothing found.")}</p>
         ) : (
           <ul className="template-editor__hits">
             {hits.map((hit) => {
@@ -84,7 +93,7 @@ export function CatalogItemPicker({
                     {hit.title}
                     {mixed ? (
                       <span className="template-editor__hit-type">
-                        {MEDIA_TYPE_LABELS[hit.type]}
+                        {mediaTypeLabel(hit.type)}
                       </span>
                     ) : null}
                   </span>
@@ -92,11 +101,13 @@ export function CatalogItemPicker({
                     variant="secondary"
                     disabled={added || full}
                     aria-label={
-                      added ? `${hit.title}: уже добавлено` : `Добавить ${hit.title}`
+                      added
+                        ? `${hit.title}: ${tr("уже добавлено", "already added")}`
+                        : `${tr("Добавить", "Add")} ${hit.title}`
                     }
                     onClick={() => onAdd(hit)}
                   >
-                    {added ? "Добавлено" : "Добавить"}
+                    {added ? tr("Добавлено", "Added") : tr("Добавить", "Add")}
                   </Button>
                 </li>
               );

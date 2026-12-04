@@ -1,2 +1,6 @@
 export { ReportReviewControl } from "./ui/ReportReviewControl";
-export { FALLBACK_REPORT_REASONS, listReportReasons } from "./api/reportsApi";
+export {
+  fallbackReportReasons,
+  listReportReasons,
+  localizeReportReasons,
+} from "./api/reportsApi";

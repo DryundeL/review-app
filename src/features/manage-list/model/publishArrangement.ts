@@ -15,6 +15,7 @@ import {
   ownerActionMessage,
   type ErrorLike,
 } from "./errorMessage.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 /** Тело PUT /list-results/:id; совместимо с `ResultInput` из API (файл тестируется без `@/`). */
 type ResultInput = {
@@ -42,7 +43,11 @@ export class NotReady extends Error {
   readonly field: "title" | "entries";
 
   constructor(field: "title" | "entries") {
-    super(field === "title" ? "Введите название" : "Разложите хотя бы один элемент");
+    super(
+      field === "title"
+        ? tr("Введите название", "Enter a title")
+        : tr("Разложите хотя бы один элемент", "Place at least one item"),
+    );
     this.field = field;
   }
 }
@@ -57,8 +62,11 @@ export class DraftLeftBehind extends Error {
   constructor(resultId: string, stage: "save" | "publish", cause?: unknown) {
     super(
       stage === "save"
-        ? "Топ создан, но расстановку сохранить не удалось"
-        : "Топ сохранён как черновик",
+        ? tr(
+            "Топ создан, но расстановку сохранить не удалось",
+            "The top was created, but the arrangement could not be saved",
+          )
+        : tr("Топ сохранён как черновик", "The top was saved as a draft"),
     );
     this.resultId = resultId;
     this.stage = stage;
@@ -85,7 +93,7 @@ export function publishErrorText(error: unknown): string {
       : error.message;
   }
   if (isErrorLike(error)) return createResultMessage(error);
-  return "Не удалось опубликовать топ";
+  return tr("Не удалось опубликовать топ", "Could not publish the top");
 }
 
 /** Свой топ по шаблону одним шагом: создать → сохранить расстановку → опубликовать. */

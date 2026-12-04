@@ -3,6 +3,7 @@ import { parseTokenPayload } from "../../../shared/api/authPayload.ts";
 import { apiClient } from "../../../shared/api/client.ts";
 import { ApiError, unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { normalizeCode, normalizeEmail } from "../../../shared/lib/email.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 export const EMAIL_RESEND_MS = 60_000;
 
@@ -24,13 +25,23 @@ export function parseEmailChallenge(payload: unknown): EmailChallenge {
 
 function requireEmail(raw: string): string {
   const email = normalizeEmail(raw);
-  if (!email) throw new ApiError(422, "VALIDATION_ERROR", "Проверьте адрес почты.");
+  if (!email)
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Проверьте адрес почты.", "Check the email address."),
+    );
   return email;
 }
 
 function requireCode(raw: string): string {
   const code = normalizeCode(raw);
-  if (!code) throw new ApiError(422, "VALIDATION_ERROR", "Код — это 6 цифр.");
+  if (!code)
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Код — это 6 цифр.", "The code is 6 digits."),
+    );
   return code;
 }
 
@@ -98,19 +109,30 @@ export function emailFlowMessage(
   step: "address" | "code" | "login",
 ): string {
   if (!(error instanceof ApiError)) {
-    return "Не удалось связаться с сервером. Попробуйте ещё раз.";
+    return tr(
+      "Не удалось связаться с сервером. Попробуйте ещё раз.",
+      "Could not reach the server. Please try again.",
+    );
   }
   if (error.code === "EMAIL_CONFLICT")
-    return "Этот адрес уже привязан к другому аккаунту.";
+    return tr(
+      "Этот адрес уже привязан к другому аккаунту.",
+      "This address is already linked to another account.",
+    );
   if (error.code === "EMAIL_UNAVAILABLE")
-    return "Не удалось отправить письмо. Попробуйте позже.";
+    return tr(
+      "Не удалось отправить письмо. Попробуйте позже.",
+      "Could not send the email. Please try again later.",
+    );
   if (error.status === 422) {
-    return step === "address" ? "Проверьте адрес почты." : "Код — это 6 цифр.";
+    return step === "address"
+      ? tr("Проверьте адрес почты.", "Check the email address.")
+      : tr("Код — это 6 цифр.", "The code is 6 digits.");
   }
   if (error.status === 401) {
     return step === "login"
-      ? "Не удалось войти. Проверьте код."
-      : "Код неверный или устарел.";
+      ? tr("Не удалось войти. Проверьте код.", "Could not sign in. Check the code.")
+      : tr("Код неверный или устарел.", "The code is invalid or has expired.");
   }
   return error.message;
 }

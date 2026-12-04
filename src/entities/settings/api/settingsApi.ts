@@ -13,6 +13,7 @@ import {
   parseSettingsText,
   parseUnreadCountText,
 } from "./parseSettings";
+import { tr } from "@/shared/i18n";
 
 const LANGUAGE = /^[A-Za-z0-9-]{2,16}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -20,7 +21,7 @@ const PAGE_LIMIT = 20;
 
 function assertUuid(value: string): string {
   if (!UUID.test(value)) {
-    throw new ApiError(404, "NOT_FOUND", "Не найдено.");
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return value;
 }
@@ -40,7 +41,11 @@ function clampOffset(offset?: number): number {
 
 function assertLanguage(value: string): string {
   if (!LANGUAGE.test(value)) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Некорректный язык.");
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Некорректный язык.", "Invalid language."),
+    );
   }
   return value;
 }
@@ -49,7 +54,11 @@ function normalizePatchSettings(input: PatchSettingsInput): PatchSettingsInput {
   const body: PatchSettingsInput = {};
   if (input.isProfilePrivate !== undefined) {
     if (typeof input.isProfilePrivate !== "boolean") {
-      throw new ApiError(422, "VALIDATION_ERROR", "Некорректная настройка приватности.");
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Некорректная настройка приватности.", "Invalid privacy setting."),
+      );
     }
     body.isProfilePrivate = input.isProfilePrivate;
   }
@@ -66,17 +75,29 @@ function normalizePatchNotificationSettings(
   input: PatchNotificationSettingsInput,
 ): PatchNotificationSettingsInput {
   if (!Array.isArray(input.items) || input.items.length === 0) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Список настроек пуст.");
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Список настроек пуст.", "The settings list is empty."),
+    );
   }
 
   const seen = new Set<string>();
   const items = input.items.map((item) => {
     const name = typeof item.name === "string" ? item.name.trim() : "";
     if (!name) {
-      throw new ApiError(422, "VALIDATION_ERROR", "Некорректный тип уведомления.");
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Некорректный тип уведомления.", "Invalid notification type."),
+      );
     }
     if (seen.has(name)) {
-      throw new ApiError(422, "VALIDATION_ERROR", "Дублирующий тип уведомления.");
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Дублирующий тип уведомления.", "Duplicate notification type."),
+      );
     }
     seen.add(name);
     return { name, enabled: Boolean(item.enabled) };

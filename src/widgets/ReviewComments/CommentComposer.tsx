@@ -6,6 +6,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { createComment, type CommentTarget, type RemoteComment } from "@/entities/review";
 import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
+import { tr } from "@/shared/i18n";
 
 type Props = {
   reviewId: string;
@@ -64,7 +65,8 @@ export function CommentComposer({
         clearSpacer();
       }
       const bounds = form.getBoundingClientRect();
-      const headerBottom = document.querySelector(".app-shell__header")?.getBoundingClientRect().bottom ?? 0;
+      const headerBottom =
+        document.querySelector(".app-shell__header")?.getBoundingClientRect().bottom ?? 0;
       const visibleTop = Math.max(top, headerBottom);
       const overflow = bounds.bottom - (top + height) + 12;
       if (overflow > 0) {
@@ -117,17 +119,19 @@ export function CommentComposer({
       }),
       Placeholder.configure({
         placeholder: parentId
-          ? "Напишите ответ…"
+          ? tr("Напишите ответ…", "Write a reply…")
           : target === "list-results"
-            ? "Что вы думаете о топе?"
-            : "Что вы думаете об обзоре?",
+            ? tr("Что вы думаете о топе?", "What do you think of this top?")
+            : tr("Что вы думаете об обзоре?", "What do you think of this review?"),
       }),
     ],
     editorProps: {
       attributes: {
         class: "comment-composer__canvas",
         role: "textbox",
-        "aria-label": parentId ? "Текст ответа" : "Текст комментария",
+        "aria-label": parentId
+          ? tr("Текст ответа", "Reply text")
+          : tr("Текст комментария", "Comment text"),
         "aria-multiline": "true",
         "aria-describedby": `${countId} ${errorId}`,
       },
@@ -148,11 +152,20 @@ export function CommentComposer({
   const count = Array.from(text.trim()).length;
   const error =
     mutation.error instanceof ApiError && mutation.error.status === 404
-      ? "Обсуждение недоступно. Возможно, обзор больше не опубликован."
+      ? tr(
+          "Обсуждение недоступно. Возможно, обзор больше не опубликован.",
+          "The discussion is unavailable. The review may no longer be published.",
+        )
       : mutation.error instanceof ApiError && mutation.error.status === 401
-        ? "Войдите в аккаунт, чтобы отправить комментарий. Текст сохранён в редакторе."
+        ? tr(
+            "Войдите в аккаунт, чтобы отправить комментарий. Текст сохранён в редакторе.",
+            "Sign in to post a comment. Your text is kept in the editor.",
+          )
         : mutation.isError
-          ? "Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз."
+          ? tr(
+              "Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз.",
+              "Could not post the comment. Your text is saved — please try again.",
+            )
           : null;
 
   return (
@@ -167,9 +180,11 @@ export function CommentComposer({
     >
       {parentId ? (
         <div className="comment-composer__reply">
-          Ответ {replyTo ? `@${replyTo}` : "автору"}
+          {replyTo
+            ? `${tr("Ответ", "Replying to")} @${replyTo}`
+            : tr("Ответ автору", "Replying to the author")}
           <button type="button" onClick={onCancel} disabled={mutation.isPending}>
-            Отмена
+            {tr("Отмена", "Cancel")}
           </button>
         </div>
       ) : null}
@@ -192,7 +207,7 @@ export function CommentComposer({
           }
           aria-busy={mutation.isPending}
         >
-          {mutation.isPending ? "Отправка…" : "Отправить"}
+          {mutation.isPending ? tr("Отправка…", "Sending…") : tr("Отправить", "Send")}
         </Button>
       </div>
       <div id={errorId}>

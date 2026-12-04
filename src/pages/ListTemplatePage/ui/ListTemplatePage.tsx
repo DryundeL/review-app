@@ -7,15 +7,20 @@ import {
   useTemplateQuery,
 } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
-import { ArrangeAndPublish, CreateResultButton, OwnerActions } from "@/features/manage-list";
+import {
+  ArrangeAndPublish,
+  CreateResultButton,
+  OwnerActions,
+} from "@/features/manage-list";
 import { ReportListControl } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import { UserAvatar } from "@/shared/ui";
-import { FORMAT_LABELS } from "@/widgets/ListCard";
+import { formatLabel } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
 import "./ListTemplatePage.css";
+import { tr } from "@/shared/i18n";
 
 export function ListTemplatePage() {
   const { templateId } = useParams();
@@ -25,7 +30,7 @@ export function ListTemplatePage() {
 
   const pageMeta = useMemo((): PageMeta => {
     const path = `/list-templates/${templateId ?? ""}`;
-    if (!template) return { path, title: "Шаблон", noindex: true };
+    if (!template) return { path, title: tr("Шаблон", "Template"), noindex: true };
     return {
       path,
       title: template.title,
@@ -41,7 +46,7 @@ export function ListTemplatePage() {
   if (query.isLoading) {
     return (
       <section className="list-page screen" aria-busy="true">
-        <p className="muted">Загрузка…</p>
+        <p className="muted">{tr("Загрузка…", "Loading…")}</p>
       </section>
     );
   }
@@ -50,10 +55,10 @@ export function ListTemplatePage() {
       <section className="list-page screen">
         <h1>
           {query.error instanceof ApiError && query.error.status === 404
-            ? "Не найдено"
-            : "Ошибка загрузки"}
+            ? tr("Не найдено", "Not found")
+            : tr("Ошибка загрузки", "Loading error")}
         </h1>
-        <Link to="/lists?tab=templates">К шаблонам</Link>
+        <Link to="/lists?tab=templates">{tr("К шаблонам", "Back to templates")}</Link>
       </section>
     );
   }
@@ -67,20 +72,22 @@ export function ListTemplatePage() {
         <div className="list-page__banners">
           {template.moderation === "hidden" ? (
             <p className="list-page__banner list-page__banner--danger">
-              Скрыто модератором
+              {tr("Скрыто модератором", "Hidden by a moderator")}
             </p>
           ) : null}
           {template.status === "draft" ? (
-            <p className="list-page__banner">Черновик</p>
+            <p className="list-page__banner">{tr("Черновик", "Draft")}</p>
           ) : null}
           {template.visibility === "unlisted" ? (
-            <p className="list-page__banner">Доступно по ссылке</p>
+            <p className="list-page__banner">
+              {tr("Доступно по ссылке", "Available via link")}
+            </p>
           ) : null}
         </div>
       ) : null}
       <header className="list-page__head">
         <p className="list-page__badges">
-          <span className="list-page__badge">{FORMAT_LABELS[template.format]}</span>
+          <span className="list-page__badge">{formatLabel(template.format)}</span>
           {typeLabel ? <span className="list-page__badge">{typeLabel}</span> : null}
         </p>
         <h1 className="list-page__title">{template.title}</h1>
@@ -105,15 +112,27 @@ export function ListTemplatePage() {
       {template.canCreateResult && profile ? (
         <ArrangeAndPublish key={template.id} template={template} />
       ) : template.canCreateResult ? (
-        <section className="list-page__cta" aria-label="Свой топ по шаблону">
+        <section
+          className="list-page__cta"
+          aria-label={tr("Свой топ по шаблону", "Your top from the template")}
+        >
           <p className="list-page__cta-text">
-            Войдите, чтобы расставить элементы по-своему и опубликовать свой топ.
+            {tr(
+              "Войдите, чтобы расставить элементы по-своему и опубликовать свой топ.",
+              "Sign in to arrange the items your way and publish your own top.",
+            )}
           </p>
-          <CreateResultButton templateId={template.id} label="Собрать свой вариант" />
+          <CreateResultButton
+            templateId={template.id}
+            label={tr("Собрать свой вариант", "Make your own version")}
+          />
         </section>
       ) : owner && template.status === "draft" ? (
         <p className="list-page__cta-text">
-          Опубликуйте набор, чтобы расставить его и собрать свой топ.
+          {tr(
+            "Опубликуйте набор, чтобы расставить его и собрать свой топ.",
+            "Publish the set to arrange it and make your own top.",
+          )}
         </p>
       ) : null}
 

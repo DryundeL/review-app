@@ -2,6 +2,7 @@ import { FollowButton } from "@/features/follow-user";
 import { Link } from "react-router-dom";
 import type { RemoteReviewAuthor } from "@/entities/review";
 import { UserAvatar } from "@/shared/ui";
+import { tr } from "@/shared/i18n";
 
 type FeedAuthorProps = {
   authorId: string;
@@ -12,7 +13,7 @@ type FeedAuthorProps = {
 /** Шапка карточки ленты: автор и «Подписаться». Общая для обзоров и топов. */
 export function FeedAuthor({ authorId, author, viewerId }: FeedAuthorProps) {
   const username = author?.username.trim() ?? "";
-  const authorLabel = username ? `@${username}` : "Автор";
+  const authorLabel = username ? `@${username}` : tr("Автор", "Author");
   const isMe = viewerId !== null && viewerId === authorId;
 
   return (
@@ -30,4 +31,3 @@ export function FeedAuthor({ authorId, author, viewerId }: FeedAuthorProps) {
     </div>
   );
 }
-

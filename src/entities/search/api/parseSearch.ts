@@ -2,7 +2,7 @@ import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
-import { MEDIA_TYPE_LABELS, type MediaType } from "../../../shared/types/media.ts";
+import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
 import type {
   SearchAuthorHit,
   SearchMediaHit,
@@ -16,9 +16,7 @@ import type {
 
 const uuid = z.string().uuid();
 
-const mediaTypeSchema = z.custom<MediaType>(
-  (value) => typeof value === "string" && value in MEDIA_TYPE_LABELS,
-);
+const mediaTypeSchema = z.custom<MediaType>((value) => isMediaType(value));
 
 const authorHitSchema = z.object({
   id: uuid,

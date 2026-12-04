@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { fetchSearchTrends, type SearchTrendsTab } from "@/entities/search";
 import { useAuthSession } from "@/features/auth";
-import { ruPlural } from "@/shared/lib/ruPlural";
-import { MEDIA_TYPE_LABELS } from "@/shared/types";
+import { mediaTypeLabel } from "@/shared/types";
 import { MediaPoster, UserAvatar } from "@/shared/ui";
 import "./RightRail.css";
+import { plural, tr } from "@/shared/i18n";
 
 const VISIBLE = 5;
 
@@ -27,7 +27,7 @@ function useTrends<T extends SearchTrendsTab>(tab: T, limit = 10) {
 /** Правая колонка на широком ПК: популярные тайтлы и авторы. */
 export function RightRail() {
   return (
-    <aside className="right-rail" aria-label="Рекомендации">
+    <aside className="right-rail" aria-label={tr("Рекомендации", "Recommendations")}>
       <PopularMedia />
       <SuggestedAuthors />
     </aside>
@@ -42,7 +42,7 @@ function PopularMedia() {
   return (
     <section className="right-rail__card" aria-labelledby="right-rail-media">
       <h2 id="right-rail-media" className="right-rail__title">
-        Популярное
+        {tr("Популярное", "Popular")}
       </h2>
       {query.isLoading ? <RailSkeleton /> : null}
       <ol className="right-rail__list">
@@ -60,8 +60,12 @@ function PopularMedia() {
               <span className="right-rail__body">
                 <span className="right-rail__name">{item.title}</span>
                 <span className="right-rail__meta">
-                  {MEDIA_TYPE_LABELS[item.type]} · {item.reviewsCount}{" "}
-                  {ruPlural(item.reviewsCount, "обзор", "обзора", "обзоров")}
+                  {mediaTypeLabel(item.type)} · {item.reviewsCount}{" "}
+                  {plural(
+                    item.reviewsCount,
+                    ["обзор", "обзора", "обзоров"],
+                    ["review", "reviews"],
+                  )}
                 </span>
               </span>
             </Link>
@@ -69,7 +73,7 @@ function PopularMedia() {
         ))}
       </ol>
       <Link className="right-rail__more" to="/search">
-        Все тренды
+        {tr("Все тренды", "All trends")}
       </Link>
     </section>
   );
@@ -90,13 +94,14 @@ function SuggestedAuthors() {
   return (
     <section className="right-rail__card" aria-labelledby="right-rail-authors">
       <h2 id="right-rail-authors" className="right-rail__title">
-        Кого почитать
+        {tr("Кого почитать", "Who to read")}
       </h2>
       {query.isLoading ? <RailSkeleton /> : null}
       <ul className="right-rail__list">
         {items.map((item) => {
           const display =
-            item.firstName.trim() || (item.username ? `@${item.username}` : "Пользователь");
+            item.firstName.trim() ||
+            (item.username ? `@${item.username}` : tr("Пользователь", "User"));
           return (
             <li key={item.id}>
               <Link className="right-rail__row" to={`/profiles/${item.id}`}>
@@ -111,7 +116,11 @@ function SuggestedAuthors() {
                   <span className="right-rail__meta">
                     {item.username ? `@${item.username} · ` : null}
                     {item.followersCount}{" "}
-                    {ruPlural(item.followersCount, "подписчик", "подписчика", "подписчиков")}
+                    {plural(
+                      item.followersCount,
+                      ["подписчик", "подписчика", "подписчиков"],
+                      ["follower", "followers"],
+                    )}
                   </span>
                 </span>
               </Link>
@@ -120,7 +129,7 @@ function SuggestedAuthors() {
         })}
       </ul>
       <Link className="right-rail__more" to="/search?tab=authors">
-        Больше авторов
+        {tr("Больше авторов", "More authors")}
       </Link>
     </section>
   );
@@ -128,7 +137,11 @@ function SuggestedAuthors() {
 
 function RailSkeleton() {
   return (
-    <div className="right-rail__skeleton" aria-busy="true" aria-label="Загрузка">
+    <div
+      className="right-rail__skeleton"
+      aria-busy="true"
+      aria-label={tr("Загрузка", "Loading")}
+    >
       <div />
       <div />
       <div />

@@ -4,6 +4,7 @@ import { fetchProfileAchievements, type Achievement } from "@/entities/achieveme
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { AppImage, Modal } from "@/shared/ui";
 import "./AchievementsStrip.css";
+import { tr } from "@/shared/i18n";
 
 const PREVIEW_LIMIT = 6;
 
@@ -20,7 +21,7 @@ export function AchievementsStrip({ profileId }: AchievementsStripProps) {
       <div
         className="achievements-strip achievements-strip--skeleton"
         aria-busy="true"
-        aria-label="Загрузка достижений"
+        aria-label={tr("Загрузка достижений", "Loading achievements")}
       >
         <div className="achievements-strip__meta">
           <div className="achievements-strip__skeleton-bar" />
@@ -51,7 +52,9 @@ export function AchievementsStrip({ profileId }: AchievementsStripProps) {
         aria-expanded={open}
       >
         <span className="achievements-strip__meta">
-          <span className="achievements-strip__label">Достижения</span>
+          <span className="achievements-strip__label">
+            {tr("Достижения", "Achievements")}
+          </span>
           <span className="achievements-strip__count">
             {unlocked}/{total}
           </span>
@@ -74,7 +77,7 @@ export function AchievementsStrip({ profileId }: AchievementsStripProps) {
         ) : null}
       </button>
 
-      <Modal open={open} onOpenChange={setOpen} title="Достижения">
+      <Modal open={open} onOpenChange={setOpen} title={tr("Достижения", "Achievements")}>
         <AchievementsBoard achievements={list} />
       </Modal>
     </>
@@ -92,7 +95,7 @@ export function AchievementsBoardPage({ profileId }: AchievementsBoardPageProps)
   if (query.isPending) {
     return (
       <p className="achievements-board__empty" aria-busy="true">
-        Загрузка…
+        {tr("Загрузка…", "Loading…")}
       </p>
     );
   }
@@ -100,7 +103,7 @@ export function AchievementsBoardPage({ profileId }: AchievementsBoardPageProps)
   if (query.isError || !query.data) {
     return (
       <p className="achievements-board__empty" role="status">
-        Не удалось загрузить достижения.
+        {tr("Не удалось загрузить достижения.", "Could not load achievements.")}
       </p>
     );
   }
@@ -111,7 +114,10 @@ export function AchievementsBoardPage({ profileId }: AchievementsBoardPageProps)
   return (
     <div className="achievements-page-board">
       <p className="achievements-page-board__count">
-        Открыто {unlocked} из {list.length}
+        {tr(
+          `Открыто ${unlocked} из ${list.length}`,
+          `${unlocked} of ${list.length} unlocked`,
+        )}
       </p>
       <AchievementsBoard achievements={list} />
     </div>
@@ -125,7 +131,9 @@ function AchievementsBoard({ achievements }: { achievements: Achievement[] }) {
   return (
     <ul className="achievements-board" role="list" ref={boardRef}>
       {achievements.length === 0 ? (
-        <li className="achievements-board__empty">Пока нет достижений.</li>
+        <li className="achievements-board__empty">
+          {tr("Пока нет достижений.", "No achievements yet.")}
+        </li>
       ) : null}
       {achievements.map((item) => {
         const unlocked = Boolean(item.unlockedAt);
@@ -155,7 +163,7 @@ function AchievementsBoard({ achievements }: { achievements: Achievement[] }) {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(item.progress)}
-                aria-label={`${item.title}: ${item.current} из ${item.target}`}
+                aria-label={`${item.title}: ${item.current} ${tr("из", "of")} ${item.target}`}
               >
                 <div
                   className="achievements-board__bar-fill"
@@ -163,7 +171,7 @@ function AchievementsBoard({ achievements }: { achievements: Achievement[] }) {
                 />
               </div>
               <span className="achievements-board__stats">
-                {unlocked ? "Открыто · " : ""}
+                {unlocked ? tr("Открыто · ", "Unlocked · ") : ""}
                 {item.current}/{item.target}
               </span>
             </div>

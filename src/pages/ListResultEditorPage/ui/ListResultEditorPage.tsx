@@ -29,18 +29,43 @@ import {
 } from "../model/resultDraft";
 import { LayoutEditor } from "@/features/arrange-list";
 import "./ListResultEditorPage.css";
+import { tr } from "@/shared/i18n";
 
-const PUBLISH_ISSUES_TEXT = "Нужно название и хотя бы один разложенный элемент";
-const STALE_LAYOUT_TEXT = "Раскладка устарела, обновите страницу";
+function publishIssuesText(): string {
+  return tr(
+    "Нужно название и хотя бы один разложенный элемент",
+    "A title and at least one placed item are required",
+  );
+}
+function staleLayoutText(): string {
+  return tr(
+    "Раскладка устарела, обновите страницу",
+    "The arrangement is outdated, refresh the page",
+  );
+}
 
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
     ? error
-    : new ApiError(0, "UNKNOWN", "Не удалось выполнить действие. Попробуйте ещё раз.");
+    : new ApiError(
+        0,
+        "UNKNOWN",
+        tr(
+          "Не удалось выполнить действие. Попробуйте ещё раз.",
+          "Could not complete the action. Please try again.",
+        ),
+      );
 }
 
 const accountChangedError = () =>
-  new ApiError(0, "ACCOUNT_CHANGED", "Войдите в аккаунт автора, чтобы сохранить изменения.");
+  new ApiError(
+    0,
+    "ACCOUNT_CHANGED",
+    tr(
+      "Войдите в аккаунт автора, чтобы сохранить изменения.",
+      "Sign in to the author's account to save changes.",
+    ),
+  );
 
 const isRevisionConflict = (error: ApiError) =>
   error.status === 409 && error.code === "REVISION_CONFLICT";
@@ -57,7 +82,7 @@ export function ListResultEditorPage() {
   const pageMeta = useMemo(
     () => ({
       path: `/list-results/${resultId ?? ""}/edit`,
-      title: "Редактор топа",
+      title: tr("Редактор топа", "Top editor"),
       noindex: true,
     }),
     [resultId],
@@ -76,7 +101,7 @@ export function ListResultEditorPage() {
   if (waiting) {
     return (
       <section className="result-editor screen" aria-busy="true">
-        <p className="muted">Загрузка…</p>
+        <p className="muted">{tr("Загрузка…", "Loading…")}</p>
       </section>
     );
   }
@@ -84,8 +109,14 @@ export function ListResultEditorPage() {
     Boolean(result) || (query.error instanceof ApiError && query.error.status === 404);
   return (
     <section className="result-editor screen">
-      <h1>{notFound ? "Не найдено" : "Ошибка загрузки"}</h1>
-      <Link to="/my-lists">К моим топам и шаблонам</Link>
+      <h1>
+        {notFound
+          ? tr("Не найдено", "Not found")
+          : tr("Ошибка загрузки", "Loading error")}
+      </h1>
+      <Link to="/my-lists">
+        {tr("К моим топам и шаблонам", "Back to my tops and templates")}
+      </Link>
     </section>
   );
 }
@@ -156,10 +187,12 @@ function ResultEditor({ result }: { result: Result }) {
 
   function checkReadiness(): boolean {
     const { title, layout } = session.snapshot().draft;
-    if (resultPublishIssues(title, entriesFromLayout(layout, result.tiers)).length === 0) {
+    if (
+      resultPublishIssues(title, entriesFromLayout(layout, result.tiers)).length === 0
+    ) {
       return true;
     }
-    setNotice(PUBLISH_ISSUES_TEXT);
+    setNotice(publishIssuesText());
     return false;
   }
 
@@ -172,9 +205,9 @@ function ResultEditor({ result }: { result: Result }) {
     }
     setActionError(apiError);
     if (action === "publish" && apiError.status === 403) {
-      setNotice("Шаблон скрыт модератором");
+      setNotice(tr("Шаблон скрыт модератором", "The template is hidden by a moderator"));
     } else if (isStaleLayout(apiError)) {
-      setNotice(STALE_LAYOUT_TEXT);
+      setNotice(staleLayoutText());
     } else {
       setNotice(ownerActionMessage(apiError, action));
     }
@@ -189,7 +222,11 @@ function ResultEditor({ result }: { result: Result }) {
       if (!checkReadiness()) return;
       const revision = session.snapshot().saved.revision;
       if (revision === undefined) {
-        throw new ApiError(0, "NO_REVISION", "Обновите страницу.");
+        throw new ApiError(
+          0,
+          "NO_REVISION",
+          tr("Обновите страницу.", "Refresh the page."),
+        );
       }
       const published = await publishList("results", id, revision, visibility);
       queryClient.setQueryData(queryKey, published);
@@ -258,28 +295,30 @@ function ResultEditor({ result }: { result: Result }) {
   const hasConflict = conflict || actionConflict;
   const stale = isStaleLayout(error) || isStaleLayout(actionError);
   const statusText = hasConflict
-    ? "Конфликт версий"
+    ? tr("Конфликт версий", "Version conflict")
     : saving
-      ? "Сохранение…"
+      ? tr("Сохранение…", "Saving…")
       : stale
-        ? STALE_LAYOUT_TEXT
+        ? staleLayoutText()
         : error && !isRevisionConflict(error)
-          ? `Не сохранено: ${error.message}`
+          ? `${tr("Не сохранено", "Not saved")}: ${error.message}`
           : dirty
-            ? "Есть несохранённые изменения"
-            : "Сохранено";
+            ? tr("Есть несохранённые изменения", "Unsaved changes")
+            : tr("Сохранено", "Saved");
   const disabled = busy || conflictBusy;
   const titleInvalid = error?.status === 422 && error.details?.field === "title";
 
   return (
     <section className="result-editor screen">
       <header className="result-editor__header">
-        <h1 className="result-editor__title">Редактор топа</h1>
+        <h1 className="result-editor__title">{tr("Редактор топа", "Top editor")}</h1>
         <Button variant="ghost" disabled={disabled} onClick={() => void leave()}>
-          {auto ? "Готово" : "Назад"}
+          {auto ? tr("Готово", "Done") : tr("Назад", "Back")}
         </Button>
       </header>
-      <p className="muted">Шаблон: {saved.template.title}</p>
+      <p className="muted">
+        {tr("Шаблон", "Template")}: {saved.template.title}
+      </p>
 
       <div className="result-editor__status" role="status" aria-live="polite">
         <span className={error || hasConflict ? "result-editor__status--error" : "muted"}>
@@ -287,19 +326,23 @@ function ResultEditor({ result }: { result: Result }) {
         </span>
         {hasConflict && conflictHidden ? (
           <Button variant="ghost" onClick={() => setConflictHidden(false)}>
-            Решить
+            {tr("Решить", "Resolve")}
           </Button>
         ) : null}
         {stale ? (
-          <Button variant="ghost" disabled={conflictBusy} onClick={() => void reloadStale()}>
-            Обновить
+          <Button
+            variant="ghost"
+            disabled={conflictBusy}
+            onClick={() => void reloadStale()}
+          >
+            {tr("Обновить", "Refresh")}
           </Button>
         ) : null}
       </div>
 
       <fieldset className="result-editor__form" disabled={disabled}>
         <label className="result-editor__field">
-          Название
+          {tr("Название", "Title")}
           <Input
             aria-invalid={titleInvalid ? true : undefined}
             maxLength={LIMITS.title}
@@ -308,7 +351,7 @@ function ResultEditor({ result }: { result: Result }) {
           />
         </label>
         <label className="result-editor__field">
-          Описание
+          {tr("Описание", "Description")}
           <textarea
             className="result-editor__textarea"
             maxLength={LIMITS.description}
@@ -341,7 +384,7 @@ function ResultEditor({ result }: { result: Result }) {
         {auto ? (
           <>
             <fieldset className="result-editor__formats" disabled={disabled}>
-              <legend>Кто увидит</legend>
+              <legend>{tr("Кто увидит", "Who can see it")}</legend>
               <label className="result-editor__radio">
                 <input
                   type="radio"
@@ -349,7 +392,7 @@ function ResultEditor({ result }: { result: Result }) {
                   checked={visibility === "public"}
                   onChange={() => setVisibility("public")}
                 />
-                Всем
+                {tr("Всем", "Everyone")}
               </label>
               <label className="result-editor__radio">
                 <input
@@ -358,11 +401,11 @@ function ResultEditor({ result }: { result: Result }) {
                   checked={visibility === "unlisted"}
                   onChange={() => setVisibility("unlisted")}
                 />
-                По ссылке
+                {tr("По ссылке", "Link only")}
               </label>
             </fieldset>
             <Button disabled={disabled || hasConflict} onClick={() => void publish()}>
-              {busy ? "Публикуем…" : "Опубликовать"}
+              {busy ? tr("Публикуем…", "Publishing…") : tr("Опубликовать", "Publish")}
             </Button>
           </>
         ) : (
@@ -370,13 +413,13 @@ function ResultEditor({ result }: { result: Result }) {
             disabled={!dirty || saving || disabled || hasConflict}
             onClick={() => void savePublished()}
           >
-            {saving ? "Сохранение…" : "Сохранить"}
+            {saving ? tr("Сохранение…", "Saving…") : tr("Сохранить", "Save")}
           </Button>
         )}
       </footer>
 
       <ConflictDialog
-        title="Топ изменился"
+        title={tr("Топ изменился", "This top has changed")}
         errorCode={error?.code}
         open={hasConflict && !conflictHidden}
         onOpenChange={(open) => setConflictHidden(!open)}

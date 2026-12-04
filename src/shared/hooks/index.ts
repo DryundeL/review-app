@@ -4,7 +4,7 @@ export { useSecondsLeft } from "./useSecondsLeft";
 export {
   confirmLeave,
   isOnUnsavedGuardEntry,
-  UNSAVED_CHANGES_PROMPT,
+  unsavedChangesPrompt,
   useUnsavedChangesGuard,
 } from "./useUnsavedChangesGuard";
 export { useMediaQuery } from "./useMediaQuery";

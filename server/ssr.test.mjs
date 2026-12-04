@@ -226,6 +226,37 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
   assert.ok(html.includes('property="og:title" content="Матрица SSR · Review Hub"'));
 });
 
+test("SSR picks the interface language from Accept-Language without leaking it across requests", async () => {
+  const [en, ru, none] = await Promise.all([
+    page(`/reviews/${reviewId}`, { "Accept-Language": "en-US,en;q=0.9,ru;q=0.5" }),
+    page(`/reviews/${reviewId}`, { "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.5" }),
+    page(`/reviews/${reviewId}`),
+  ]);
+  assert.equal(en.response.status, 200);
+  assert.match(en.html, /<html lang="en">/);
+  assert.match(en.html, /aria-label="Main navigation"/);
+  assert.match(
+    en.html,
+    /class="review-page__vote"[^>]*>\s*<a[^>]*href="\/profile"[^>]*>Sign in<\/a>/,
+  );
+  assert.match(en.html, /property="og:locale" content="en_US"/);
+  assert.ok(en.html.includes("Getting your Review Hub ready"));
+  assert.ok(
+    en.html.includes("Текст рецензии доступен без JavaScript"),
+    "user content stays as is",
+  );
+  assert.equal(en.response.headers.get("vary"), "Accept-Language");
+  for (const { html } of [ru, none]) {
+    assert.match(html, /<html lang="ru">/);
+    assert.match(html, /aria-label="Основная навигация"/);
+    assert.doesNotMatch(html, /Main navigation/);
+    assert.ok(html.includes("Готовим ваш Review Hub"));
+  }
+  const notFound = await page("/definitely/unknown", { "Accept-Language": "en" });
+  assert.equal(notFound.response.status, 404);
+  assert.ok(notFound.html.includes("This page is unavailable or does not exist"));
+});
+
 test("media object pages are rendered for guests but excluded from indexing", async () => {
   const { response, html } = await page(`/media-objects/${mediaId}`);
   assert.equal(response.status, 200);
@@ -270,7 +301,10 @@ test("guest can read a review and sees login instead of voting controls", async 
 test("review body renders from the review-api format without a DOM: spoilers hidden, entities as text", async () => {
   const html = await (await fetch(`${base}/reviews/${spoilerReviewId}`)).text();
   const root = html.split('<div id="root">')[1].split('<script id="__REVIEW_SSR__"')[0];
-  assert.match(root, /<p>Финал: <span role="button"[^>]*>.*?Спойлер.*?<\/span> и всё<\/p>/s);
+  assert.match(
+    root,
+    /<p>Финал: <span role="button"[^>]*>.*?Спойлер.*?<\/span> и всё<\/p>/s,
+  );
   assert.ok(!root.includes("герой выживает"), "spoiler text must not be in SSR HTML");
   assert.ok(!root.includes("||"));
   assert.ok(root.includes("&lt;b&gt;не тег&lt;/b&gt; &amp; кавычки &#x27;x&#x27;"));
@@ -278,13 +312,18 @@ test("review body renders from the review-api format without a DOM: spoilers hid
 
 test("SSR bundle does not load a DOM implementation", async () => {
   // jsdom импортировался на прод-сервере больше минуты и задерживал старт SSR.
-  const bundle = await readFile(new URL("../dist/server/entry-server.js", import.meta.url), "utf8");
+  const bundle = await readFile(
+    new URL("../dist/server/entry-server.js", import.meta.url),
+    "utf8",
+  );
   assert.doesNotMatch(bundle, /from\s*["'](?:jsdom|dompurify)["']/);
 });
 
 test("review body in a foreign format is rendered only as text", async () => {
   const html = await (await fetch(`${base}/reviews/${foreignBodyReviewId}`)).text();
-  const body = html.split('<div class="review-page__blocks">')[1].split('<div class="review-page__vote"')[0];
+  const body = html
+    .split('<div class="review-page__blocks">')[1]
+    .split('<div class="review-page__vote"')[0];
   assert.ok(!/<(?:img|script|p)\b|<[a-z][^>]*\son[a-z]+=/i.test(body), body);
   assert.ok(body.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
 });

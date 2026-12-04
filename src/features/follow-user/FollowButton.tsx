@@ -4,6 +4,7 @@ import { useAuthSession } from "@/features/auth";
 import { Button } from "@/shared/ui";
 import { useFollowToggle } from "./model/useFollowUser";
 import "./FollowButton.css";
+import { tr } from "@/shared/i18n";
 
 export function FollowButton({ userId }: { userId: string }) {
   const { profile } = useAuthSession();
@@ -28,20 +29,24 @@ export function FollowButton({ userId }: { userId: string }) {
         }
       >
         {!state
-          ? "Загрузка…"
+          ? tr("Загрузка…", "Loading…")
           : state.followStatus === "pending"
-            ? "Отменить запрос"
+            ? tr("Отменить запрос", "Cancel request")
             : state.isFollowing
-              ? "Отписаться"
-              : "Подписаться"}
+              ? tr("Отписаться", "Unfollow")
+              : tr("Подписаться", "Follow")}
       </Button>
       {state?.followStatus === "pending" ? (
-        <span role="status"> Запрос отправлен</span>
+        <span role="status"> {tr("Запрос отправлен", "Request sent")}</span>
       ) : null}
-      {mutation.isError ? <p role="alert">Не удалось изменить подписку.</p> : null}
+      {mutation.isError ? (
+        <p role="alert">
+          {tr("Не удалось изменить подписку.", "Could not update the follow.")}
+        </p>
+      ) : null}
       {stateQuery.isError ? (
         <Button variant="secondary" onClick={() => void stateQuery.refetch()}>
-          Повторить загрузку подписки
+          {tr("Повторить загрузку подписки", "Reload follow status")}
         </Button>
       ) : null}
     </div>

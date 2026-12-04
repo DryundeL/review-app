@@ -23,6 +23,7 @@ import {
 } from "../model/publishArrangement";
 import "./OwnerActions.css";
 import "./ArrangeAndPublish.css";
+import { tr } from "@/shared/i18n";
 
 const TITLE_MAX = 150;
 
@@ -79,14 +80,20 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
       {publishErrorText(error)}
       {draft ? (
         <>
-          . <Link to={`/list-results/${draft.resultId}/edit`}>Открыть черновик</Link>
+          .{" "}
+          <Link to={`/list-results/${draft.resultId}/edit`}>
+            {tr("Открыть черновик", "Open draft")}
+          </Link>
         </>
       ) : null}
     </p>
   ) : null;
 
   return (
-    <section className="arrange-publish" aria-label="Свой топ по шаблону">
+    <section
+      className="arrange-publish"
+      aria-label={tr("Свой топ по шаблону", "Your top from the template")}
+    >
       {/* Как раскладывать, LayoutEditor объясняет сам; здесь — только про приватность. */}
       {placed ? (
         <p className="arrange-publish__hint">{arrangeHint(template.format, true)}</p>
@@ -111,15 +118,19 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
             setDialogOpen(true);
           }}
         >
-          Опубликовать
+          {tr("Опубликовать", "Publish")}
         </Button>
         {!dialogOpen ? errorBlock : null}
       </div>
 
-      <Modal open={dialogOpen} onOpenChange={setDialogOpen} title="Опубликовать топ">
+      <Modal
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        title={tr("Опубликовать топ", "Publish the top")}
+      >
         <form className="arrange-publish__form" onSubmit={submit}>
           <label className="arrange-publish__field">
-            Название
+            {tr("Название", "Title")}
             <Input
               maxLength={TITLE_MAX}
               value={title}
@@ -128,7 +139,9 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
             />
           </label>
           <fieldset className="owner-actions__radios" disabled={busy}>
-            <legend className="owner-actions__legend">Кто увидит</legend>
+            <legend className="owner-actions__legend">
+              {tr("Кто увидит", "Who can see it")}
+            </legend>
             <label>
               <input
                 type="radio"
@@ -136,7 +149,7 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
                 checked={visibility === "public"}
                 onChange={() => setVisibility("public")}
               />
-              <span>Всем</span>
+              <span>{tr("Всем", "Everyone")}</span>
             </label>
             <label>
               <input
@@ -145,7 +158,7 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
                 checked={visibility === "unlisted"}
                 onChange={() => setVisibility("unlisted")}
               />
-              <span>По ссылке</span>
+              <span>{tr("По ссылке", "Link only")}</span>
             </label>
           </fieldset>
           {errorBlock}
@@ -156,10 +169,10 @@ export function ArrangeAndPublish({ template }: { template: Template }) {
               disabled={busy}
               onClick={() => setDialogOpen(false)}
             >
-              Отмена
+              {tr("Отмена", "Cancel")}
             </Button>
             <Button type="submit" disabled={busy || Boolean(draft)}>
-              {busy ? "Публикуем…" : "Опубликовать"}
+              {busy ? tr("Публикуем…", "Publishing…") : tr("Опубликовать", "Publish")}
             </Button>
           </div>
         </form>

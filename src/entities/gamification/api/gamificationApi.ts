@@ -1,17 +1,23 @@
 import { apiClient, ApiError } from "@/shared/api";
 import { parseShopCode } from "@/shared/lib/shopCode";
-import type { EquipCosmeticsInput, EquippedCosmetics, GamificationMe, ShopCatalog } from "../model/types";
+import type {
+  EquipCosmeticsInput,
+  EquippedCosmetics,
+  GamificationMe,
+  ShopCatalog,
+} from "../model/types";
 import {
   parseEquippedText,
   parseGamificationMeText,
   parseShopCatalogText,
 } from "./parseGamification";
+import { tr } from "@/shared/i18n";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function assertUuid(value: string): string {
   if (!UUID.test(value)) {
-    throw new ApiError(404, "NOT_FOUND", "Не найдено.");
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return value;
 }
@@ -27,17 +33,29 @@ function normalizeEquipBody(input: EquipCosmeticsInput): Record<string, string |
       continue;
     }
     if (typeof value !== "string") {
-      throw new ApiError(422, "VALIDATION_ERROR", "Некорректный код предмета.");
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Некорректный код предмета.", "Invalid item code."),
+      );
     }
     const code = parseShopCode(value);
     if (!code) {
-      throw new ApiError(422, "VALIDATION_ERROR", "Некорректный код предмета.");
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Некорректный код предмета.", "Invalid item code."),
+      );
     }
     body[key] = code;
   }
 
   if (Object.keys(body).length === 0) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Нечего обновлять.");
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Нечего обновлять.", "Nothing to update."),
+    );
   }
 
   return body;

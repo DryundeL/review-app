@@ -2,28 +2,37 @@ import { useNavigate } from "react-router-dom";
 import { useAuthSession } from "@/features/auth";
 import { loginPath } from "@/shared/lib/returnPath";
 import { Modal } from "@/shared/ui";
+import { tr } from "@/shared/i18n";
 
 type CreateTopModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
-const CHOICES = [
-  {
-    id: "template",
-    title: "По готовому шаблону",
-    text: "Выберите набор и расставьте по-своему",
-    to: "/lists?tab=templates",
-    needsLogin: false,
-  },
-  {
-    id: "scratch",
-    title: "Свой набор с нуля",
-    text: "Соберите элементы — и сразу расставите",
-    to: "/my-lists?create=template",
-    needsLogin: true,
-  },
-] as const;
+function choices() {
+  return [
+    {
+      id: "template",
+      title: tr("По готовому шаблону", "From a ready-made template"),
+      text: tr(
+        "Выберите набор и расставьте по-своему",
+        "Pick a set and arrange it your way",
+      ),
+      to: "/lists?tab=templates",
+      needsLogin: false,
+    },
+    {
+      id: "scratch",
+      title: tr("Свой набор с нуля", "Your own set from scratch"),
+      text: tr(
+        "Соберите элементы — и сразу расставите",
+        "Collect items and arrange them right away",
+      ),
+      to: "/my-lists?create=template",
+      needsLogin: true,
+    },
+  ] as const;
+}
 
 /** Первый шаг создания топа: взять готовый набор или собрать свой. */
 export function CreateTopModal({ open, onOpenChange }: CreateTopModalProps) {
@@ -31,9 +40,13 @@ export function CreateTopModal({ open, onOpenChange }: CreateTopModalProps) {
   const navigate = useNavigate();
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Создать топ">
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title={tr("Создать топ", "Create a top")}
+    >
       <div className="lists-create">
-        {CHOICES.map((choice) => (
+        {choices().map((choice) => (
           <button
             key={choice.id}
             type="button"

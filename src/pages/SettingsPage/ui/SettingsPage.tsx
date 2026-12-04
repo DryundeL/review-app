@@ -10,6 +10,7 @@ import { EmailBind, refreshSessionProfile, useAuthSession } from "@/features/aut
 import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import "./SettingsPage.css";
+import { tr } from "@/shared/i18n";
 
 const LANGUAGE_OPTIONS = [
   { value: "ru", label: "Русский" },
@@ -53,22 +54,27 @@ export function SettingsPage() {
 
   return (
     <section className="settings-page screen" aria-busy={settingsQuery.isLoading}>
-      <h1>Настройки</h1>
+      <h1>{tr("Настройки", "Settings")}</h1>
       <ContentPreferencesSettings key={profile?.id} />
 
-      {settingsQuery.isLoading ? <p className="settings-page__muted">Загрузка…</p> : null}
+      {settingsQuery.isLoading ? (
+        <p className="settings-page__muted">{tr("Загрузка…", "Loading…")}</p>
+      ) : null}
 
       {settingsFailed ? (
         <>
           <p role="alert">
-            {messageFromError(settingsQuery.error, "Не удалось загрузить настройки.")}
+            {messageFromError(
+              settingsQuery.error,
+              tr("Не удалось загрузить настройки.", "Could not load settings."),
+            )}
           </p>
           <Button
             type="button"
             variant="secondary"
             onClick={() => void settingsQuery.refetch()}
           >
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </>
       ) : null}
@@ -78,11 +84,13 @@ export function SettingsPage() {
           <li className="settings-page__row">
             <div className="settings-page__copy">
               <span className="settings-page__label" id="settings-private-label">
-                Приватный профиль
+                {tr("Приватный профиль", "Private profile")}
               </span>
               <span className="settings-page__hint">
-                Профиль доступен только одобренным подписчикам. Опубликованные обзоры
-                остаются публичными.
+                {tr(
+                  "Профиль доступен только одобренным подписчикам. Опубликованные обзоры остаются публичными.",
+                  "Only approved followers can see your profile. Published reviews stay public.",
+                )}
               </span>
             </div>
             <button
@@ -102,14 +110,16 @@ export function SettingsPage() {
           </li>
           <li className="settings-page__row">
             <div className="settings-page__copy">
-              <span className="settings-page__label">Язык</span>
-              <span className="settings-page__hint">Локаль Mini App</span>
+              <span className="settings-page__label">{tr("Язык", "Language")}</span>
+              <span className="settings-page__hint">
+                {tr("Язык интерфейса", "Interface language")}
+              </span>
             </div>
             <label className="settings-page__select">
-              <span className="sr-only">Язык</span>
+              <span className="sr-only">{tr("Язык", "Language")}</span>
               <select
                 value={settings.language}
-                aria-label="Язык"
+                aria-label={tr("Язык", "Language")}
                 aria-busy={saveMutation.isPending}
                 disabled={saveMutation.isPending}
                 onChange={(event) => {
@@ -135,7 +145,7 @@ export function SettingsPage() {
           <li className="settings-page__row">
             <div className="settings-page__copy">
               <span className="settings-page__label" id="settings-mute-label">
-                Присылать уведомление в чат
+                {tr("Присылать уведомление в чат", "Send notifications to the chat")}
               </span>
             </div>
             <button
@@ -160,9 +170,9 @@ export function SettingsPage() {
       <p className="settings-page__save-status" role="status">
         <span key={saveMutation.status}>
           {saveMutation.isPending
-            ? "Сохранение…"
+            ? tr("Сохранение…", "Saving…")
             : saveMutation.isSuccess && !saveError
-              ? "Изменения сохранены."
+              ? tr("Изменения сохранены.", "Changes saved.")
               : ""}
         </span>
       </p>
@@ -195,7 +205,7 @@ function SelectCaret() {
 
 function messageFromError(
   error: unknown,
-  fallback = "Не удалось сохранить настройки.",
+  fallback = tr("Не удалось сохранить настройки.", "Could not save settings."),
 ): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error && error.message) return error.message;

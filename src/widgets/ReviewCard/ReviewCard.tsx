@@ -1,5 +1,5 @@
 import type { Review } from "@/entities/review";
-import { MEDIA_TYPE_LABELS } from "@/shared/types";
+import { mediaTypeLabel } from "@/shared/types";
 import { VoteCounts } from "@/shared/ui";
 import "./ReviewCard.css";
 
@@ -16,7 +16,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
       </header>
       <p className="review-card__excerpt">{review.excerpt}</p>
       <footer className="review-card__meta">
-        <span>{MEDIA_TYPE_LABELS[review.primaryType]}</span>
+        <span>{mediaTypeLabel(review.primaryType)}</span>
         <VoteCounts
           likes={review.likesCount}
           dislikes={review.dislikesCount}

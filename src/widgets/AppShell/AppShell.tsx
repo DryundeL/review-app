@@ -18,6 +18,7 @@ import { AppImage } from "@/shared/ui";
 import { BottomNavigation } from "@/widgets/BottomNavigation";
 import { RightRail } from "@/widgets/RightRail";
 import "./AppShell.css";
+import { tr } from "@/shared/i18n";
 
 /** Страница шаблона или топа (не редактор). */
 function isListViewPath(pathname: string): boolean {
@@ -188,7 +189,7 @@ export function AppShell() {
             <button
               type="button"
               className="app-shell__back"
-              aria-label="Назад"
+              aria-label={tr("Назад", "Back")}
               onClick={handleBack}
             >
               <BackArrowIcon />

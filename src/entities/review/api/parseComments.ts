@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiError, unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
+import { tr } from "../../../shared/i18n/index.ts";
 
 const commentSchema = z.object({
   id: z.string().uuid(),
@@ -45,7 +46,10 @@ export function normalizeCommentBody(body: string): string {
     throw new ApiError(
       422,
       "VALIDATION_ERROR",
-      "Комментарий должен содержать от 1 до 2000 символов.",
+      tr(
+        "Комментарий должен содержать от 1 до 2000 символов.",
+        "A comment must be 1 to 2000 characters long.",
+      ),
     );
   }
   return trimmed;

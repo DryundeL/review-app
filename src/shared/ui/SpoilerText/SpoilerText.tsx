@@ -8,6 +8,7 @@ import {
 } from "@/shared/lib/reviewHtml";
 import { cn } from "@/shared/lib/cn";
 import "./SpoilerText.css";
+import { tr } from "@/shared/i18n";
 
 type SpoilerTextProps = {
   text: string;
@@ -47,7 +48,11 @@ function renderHtmlNodes(nodes: ReviewHtmlNode[], preview: boolean): ReactNode[]
     if (node.kind === "spoiler")
       return <SpoilerPlaque key={index} text={node.text} lockedOpen={preview} />;
     if (node.tag === "br") return createElement("br", { key: index });
-    return createElement(node.tag, { key: index }, ...renderHtmlNodes(node.children, preview));
+    return createElement(
+      node.tag,
+      { key: index },
+      ...renderHtmlNodes(node.children, preview),
+    );
   });
 }
 
@@ -82,14 +87,20 @@ function SpoilerPlaque({ text, lockedOpen }: { text: ReactNode; lockedOpen: bool
     >
       <span id={labelId} className="sr-only">
         {isOpen
-          ? "Спойлер открыт. Нажмите, чтобы скрыть."
-          : "Скрытый спойлер. Нажмите, чтобы показать."}
+          ? tr(
+              "Спойлер открыт. Нажмите, чтобы скрыть.",
+              "Spoiler revealed. Click to hide.",
+            )
+          : tr(
+              "Скрытый спойлер. Нажмите, чтобы показать.",
+              "Hidden spoiler. Click to reveal.",
+            )}
       </span>
       {isOpen ? (
         <span className="spoiler-plaque__content">{text}</span>
       ) : (
         <span aria-hidden className="spoiler-plaque__label">
-          Спойлер
+          {tr("Спойлер", "Spoiler")}
         </span>
       )}
     </span>

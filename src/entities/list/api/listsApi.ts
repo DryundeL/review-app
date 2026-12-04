@@ -1,13 +1,20 @@
 import { apiClient, ApiError } from "@/shared/api";
 import type { Entry, Format, Result, Template, Visibility } from "../model/types";
 import type { ListPage, ListReport } from "../model/types";
-import { listPath, listQueryParams, type ListFilters, type ListKind, type ListScope } from "./listQuery";
+import {
+  listPath,
+  listQueryParams,
+  type ListFilters,
+  type ListKind,
+  type ListScope,
+} from "./listQuery";
 import {
   parseListPageText,
   parseListReportText,
   parseResultText,
   parseTemplateText,
 } from "./parseLists";
+import { tr } from "@/shared/i18n";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REASON_CODE = /^[a-z0-9_]{1,64}$/i;
@@ -38,7 +45,7 @@ export type ResultInput = {
 
 function assertUuid(value: string): string {
   if (!UUID.test(value)) {
-    throw new ApiError(404, "NOT_FOUND", "Не найдено.");
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return value;
 }
@@ -46,7 +53,11 @@ function assertUuid(value: string): string {
 function assertReasonCode(value: string): string {
   const code = value.trim();
   if (!REASON_CODE.test(code)) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Выберите причину жалобы.");
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      tr("Выберите причину жалобы.", "Choose a reason for the report."),
+    );
   }
   return code;
 }
@@ -176,9 +187,21 @@ export function publishList(
   });
 }
 
-export function unpublishList(kind: "templates", id: string, signal?: AbortSignal): Promise<Template>;
-export function unpublishList(kind: "results", id: string, signal?: AbortSignal): Promise<Result>;
-export function unpublishList(kind: ListKind, id: string, signal?: AbortSignal): Promise<Template | Result>;
+export function unpublishList(
+  kind: "templates",
+  id: string,
+  signal?: AbortSignal,
+): Promise<Template>;
+export function unpublishList(
+  kind: "results",
+  id: string,
+  signal?: AbortSignal,
+): Promise<Result>;
+export function unpublishList(
+  kind: ListKind,
+  id: string,
+  signal?: AbortSignal,
+): Promise<Template | Result>;
 export function unpublishList(
   kind: ListKind,
   id: string,
@@ -223,9 +246,21 @@ export function setListVisibility(
   });
 }
 
-export function copyList(kind: "templates", id: string, signal?: AbortSignal): Promise<Template>;
-export function copyList(kind: "results", id: string, signal?: AbortSignal): Promise<Result>;
-export function copyList(kind: ListKind, id: string, signal?: AbortSignal): Promise<Template | Result>;
+export function copyList(
+  kind: "templates",
+  id: string,
+  signal?: AbortSignal,
+): Promise<Template>;
+export function copyList(
+  kind: "results",
+  id: string,
+  signal?: AbortSignal,
+): Promise<Result>;
+export function copyList(
+  kind: ListKind,
+  id: string,
+  signal?: AbortSignal,
+): Promise<Template | Result>;
 export function copyList(
   kind: ListKind,
   id: string,
@@ -238,7 +273,11 @@ export function copyList(
   });
 }
 
-export function deleteList(kind: ListKind, id: string, signal?: AbortSignal): Promise<void> {
+export function deleteList(
+  kind: ListKind,
+  id: string,
+  signal?: AbortSignal,
+): Promise<void> {
   return apiClient(objectPath(kind, id), {
     method: "DELETE",
     signal,
@@ -264,7 +303,11 @@ export function refreshItemFromCatalog(
 }
 
 /** Лайк или дизлайк результата; снять голос нельзя. */
-export function voteResult(id: string, isLike: boolean, signal?: AbortSignal): Promise<void> {
+export function voteResult(
+  id: string,
+  isLike: boolean,
+  signal?: AbortSignal,
+): Promise<void> {
   return apiClient(`${objectPath("results", id)}/vote`, {
     method: "PUT",
     body: { isLike },

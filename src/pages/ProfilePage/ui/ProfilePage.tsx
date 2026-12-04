@@ -48,6 +48,7 @@ import {
 } from "../model/profileTabs";
 import { ProfileLists } from "./ProfileLists";
 import "./ProfilePage.css";
+import { tr } from "@/shared/i18n";
 
 type ReviewTab = ReviewsSub;
 type FollowListKind = "followers" | "following";
@@ -115,11 +116,11 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
           <Button asChild variant="ghost" className="profile-page__shop-btn">
             <Link to="/shop">
               <ShopBagIcon />
-              Магазин очков
+              {tr("Магазин очков", "Points shop")}
             </Link>
           </Button>
           <Button asChild variant="ghost" className="profile-page__settings-btn">
-            <Link to="/settings" aria-label="Настройки">
+            <Link to="/settings" aria-label={tr("Настройки", "Settings")}>
               <SettingsGearIcon />
             </Link>
           </Button>
@@ -203,13 +204,18 @@ function PublicProfileView({
   const pageMeta = useMemo((): PageMeta => {
     const path = `/profiles/${userId}`;
     if (!profileQuery.data) {
-      return { path, title: "Профиль", noindex: profileQuery.isError };
+      return { path, title: tr("Профиль", "Profile"), noindex: profileQuery.isError };
     }
     const name = displayName(profileQuery.data);
     return {
       path,
       title: name,
-      description: truncateMeta(`Обзоры и профиль ${name} в Review Hub.`),
+      description: truncateMeta(
+        tr(
+          `Обзоры и профиль ${name} в Review Hub.`,
+          `Reviews and profile of ${name} on Review Hub.`,
+        ),
+      ),
       image: safeHttpsUrl(profileQuery.data.photoUrl),
     };
   }, [userId, profileQuery.data, profileQuery.isError]);
@@ -241,7 +247,7 @@ function PublicProfileView({
         <div
           className="profile-page__skeleton"
           aria-busy="true"
-          aria-label="Загрузка профиля"
+          aria-label={tr("Загрузка профиля", "Loading profile")}
         >
           <div />
           <div />
@@ -255,8 +261,11 @@ function PublicProfileView({
       <section className="profile-page screen">
         <p className="profile-page__error" role="alert">
           {profileQuery.error instanceof ApiError && profileQuery.error.status === 404
-            ? "Профиль недоступен или не существует."
-            : "Не удалось загрузить профиль."}
+            ? tr(
+                "Профиль недоступен или не существует.",
+                "This profile is unavailable or does not exist.",
+              )
+            : tr("Не удалось загрузить профиль.", "Could not load the profile.")}
         </p>
         <FollowButton userId={userId} />
         <Button
@@ -264,7 +273,7 @@ function PublicProfileView({
           variant="secondary"
           onClick={() => void profileQuery.refetch()}
         >
-          Повторить
+          {tr("Повторить", "Retry")}
         </Button>
       </section>
     );
@@ -300,7 +309,7 @@ function PublicProfileView({
           <button
             type="button"
             className="profile-page__back-btn"
-            aria-label="Назад"
+            aria-label={tr("Назад", "Back")}
             onClick={handleBack}
           >
             <BackArrowIcon />
@@ -369,7 +378,8 @@ function FollowConnectionsModal({
   onClose: () => void;
 }) {
   const open = kind !== null;
-  const title = kind === "following" ? "Подписки" : "Подписчики";
+  const title =
+    kind === "following" ? tr("Подписки", "Following") : tr("Подписчики", "Followers");
 
   const listQuery = useInfiniteQuery({
     queryKey: ["profile-connections", profileId, kind],
@@ -401,7 +411,7 @@ function FollowConnectionsModal({
         <div
           className="profile-page__skeleton profile-page__follow-skeleton"
           aria-busy="true"
-          aria-label={`Загрузка: ${title.toLowerCase()}`}
+          aria-label={`${tr("Загрузка", "Loading")}: ${title.toLowerCase()}`}
         >
           <div />
           <div />
@@ -410,20 +420,22 @@ function FollowConnectionsModal({
 
       {listQuery.isError ? (
         <div className="profile-page__follow-error" role="alert">
-          <p>Не удалось загрузить список.</p>
+          <p>{tr("Не удалось загрузить список.", "Could not load the list.")}</p>
           <Button
             type="button"
             variant="secondary"
             onClick={() => void listQuery.refetch()}
           >
-            Повторить
+            {tr("Повторить", "Retry")}
           </Button>
         </div>
       ) : null}
 
       {!listQuery.isLoading && !listQuery.isError && items.length === 0 ? (
         <p className="profile-page__follow-empty" role="status">
-          {kind === "following" ? "Подписок пока нет." : "Подписчиков пока нет."}
+          {kind === "following"
+            ? tr("Подписок пока нет.", "Not following anyone yet.")
+            : tr("Подписчиков пока нет.", "No followers yet.")}
         </p>
       ) : null}
 
@@ -449,7 +461,7 @@ function FollowConnectionsModal({
           disabled={listQuery.isFetchingNextPage}
           onClick={() => void listQuery.fetchNextPage()}
         >
-          {listQuery.isFetchingNextPage ? "Загрузка…" : "Ещё"}
+          {listQuery.isFetchingNextPage ? tr("Загрузка…", "Loading…") : tr("Ещё", "More")}
         </Button>
       ) : null}
     </Modal>
@@ -466,7 +478,7 @@ function FollowConnectionRow({
   onOpenProfile: () => void;
 }) {
   const isMe = viewerId !== null && viewerId === item.userId;
-  const label = item.username ? `@${item.username}` : "Пользователь";
+  const label = item.username ? `@${item.username}` : tr("Пользователь", "User");
 
   return (
     <div className="profile-page__follow-row">
@@ -519,68 +531,72 @@ function ProfileTabs({
 }) {
   return (
     <>
-      <div className="profile-page__tabs" role="tablist" aria-label="Разделы профиля">
+      <div
+        className="profile-page__tabs"
+        role="tablist"
+        aria-label={tr("Разделы профиля", "Profile sections")}
+      >
         <TabButton
           active={tab.section === "reviews"}
           onClick={() => onChange(REVIEWS_DEFAULT)}
         >
-          Обзоры
+          {tr("Обзоры", "Reviews")}
         </TabButton>
         <TabButton
           active={tab.section === "lists"}
           onClick={() => onChange(LISTS_DEFAULT)}
         >
-          Топы
+          {tr("Топы", "Tops")}
         </TabButton>
         {showRequests ? (
           <TabButton
             active={tab.section === "requests"}
             onClick={() => onChange({ section: "requests" })}
           >
-            Запросы
+            {tr("Запросы", "Requests")}
           </TabButton>
         ) : null}
       </div>
 
       {tab.section === "reviews" && own ? (
-        <SubTabs label="Обзоры">
+        <SubTabs label={tr("Обзоры", "Reviews")}>
           <SubTabButton
             active={tab.sub === "published"}
             onClick={() => onChange(REVIEWS_DEFAULT)}
           >
-            Опубликовано
+            {tr("Опубликовано", "Published")}
             <span className="profile-page__tab-count">{publishedCount}</span>
           </SubTabButton>
           <SubTabButton
             active={tab.sub === "drafts"}
             onClick={() => onChange({ section: "reviews", sub: "drafts" })}
           >
-            Черновики
+            {tr("Черновики", "Drafts")}
             <span className="profile-page__tab-count">{draftsCount}</span>
           </SubTabButton>
         </SubTabs>
       ) : null}
 
       {tab.section === "lists" ? (
-        <SubTabs label="Топы">
+        <SubTabs label={tr("Топы", "Tops")}>
           <SubTabButton
             active={tab.sub === "results"}
             onClick={() => onChange(LISTS_DEFAULT)}
           >
-            Топы
+            {tr("Топы", "Tops")}
           </SubTabButton>
           <SubTabButton
             active={tab.sub === "templates"}
             onClick={() => onChange({ section: "lists", sub: "templates" })}
           >
-            Шаблоны
+            {tr("Шаблоны", "Templates")}
           </SubTabButton>
           {own ? (
             <SubTabButton
               active={tab.sub === "drafts"}
               onClick={() => onChange({ section: "lists", sub: "drafts" })}
             >
-              Черновики
+              {tr("Черновики", "Drafts")}
             </SubTabButton>
           ) : null}
         </SubTabs>
@@ -680,7 +696,7 @@ function ReviewsBlock({
         <div
           className="profile-page__skeleton"
           aria-busy="true"
-          aria-label="Загрузка обзоров"
+          aria-label={tr("Загрузка обзоров", "Loading reviews")}
         >
           <div />
           <div />
@@ -689,7 +705,10 @@ function ReviewsBlock({
 
       {reviewsQuery.isError ? (
         <p className="profile-page__error" role="alert">
-          Не удалось загрузить обзоры. Обновите страницу.
+          {tr(
+            "Не удалось загрузить обзоры. Обновите страницу.",
+            "Could not load reviews. Refresh the page.",
+          )}
         </p>
       ) : null}
 
@@ -703,15 +722,22 @@ function ReviewsBlock({
         <div className="profile-page__empty" role="status">
           {emptyOwn ? (
             emptyTab === "drafts" ? (
-              <p>Черновиков пока нет.</p>
+              <p>{tr("Черновиков пока нет.", "No drafts yet.")}</p>
             ) : (
               <>
-                <p>Пока нет опубликованных обзоров.</p>
-                <Link to="/create">Создать первый</Link>
+                <p>
+                  {tr("Пока нет опубликованных обзоров.", "No published reviews yet.")}
+                </p>
+                <Link to="/create">{tr("Создать первый", "Write the first one")}</Link>
               </>
             )
           ) : (
-            <p>У пользователя пока нет опубликованных обзоров.</p>
+            <p>
+              {tr(
+                "У пользователя пока нет опубликованных обзоров.",
+                "This user has no published reviews yet.",
+              )}
+            </p>
           )}
         </div>
       ) : null}
@@ -812,12 +838,12 @@ function displayName(
   if (fullName) return fullName;
   const username = profile.username.trim();
   if (username) return username;
-  return "Пользователь";
+  return tr("Пользователь", "User");
 }
 
 function messageFromError(
   error: unknown,
-  fallback = "Не удалось удалить обзор.",
+  fallback = tr("Не удалось удалить обзор.", "Could not delete the review."),
 ): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error && error.message) return error.message;
