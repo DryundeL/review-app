@@ -8,7 +8,7 @@ import {
   createTemplate,
   type Format,
 } from "@/entities/list";
-import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
+import { fetchReviewTypes } from "@/entities/settings";
 import { ApiError } from "@/shared/api";
 import { Button, Input, Modal } from "@/shared/ui";
 import { formatLabel } from "@/widgets/ListCard";
@@ -97,7 +97,7 @@ export function CreateTemplateModal({
           >
             {types.map((item) => (
               <option key={item.code} value={item.code}>
-                {reviewTypeLabel(item)}
+                {item.label}
               </option>
             ))}
             <option value={MIXED_TYPE_CODE}>

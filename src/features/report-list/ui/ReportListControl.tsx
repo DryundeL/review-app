@@ -3,11 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { reportList, type ListKind } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
-import {
-  fallbackReportReasons,
-  listReportReasons,
-  localizeReportReasons,
-} from "@/features/report-review";
+import { fallbackReportReasons, listReportReasons } from "@/features/report-review";
 import { ApiError } from "@/shared/api";
 import { Button, Modal } from "@/shared/ui";
 import "./ReportListControl.css";
@@ -76,7 +72,7 @@ export function ReportListDialog({
   const reasons = useMemo(
     () =>
       reasonsQuery.data?.items.length
-        ? localizeReportReasons(reasonsQuery.data).items
+        ? reasonsQuery.data.items
         : fallbackReportReasons().items,
     [reasonsQuery.data],
   );

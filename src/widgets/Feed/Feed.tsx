@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { listFeed, type FeedSort } from "@/entities/review";
-import { fetchReviewTypes, reviewTypeLabel, type ReviewType } from "@/entities/settings";
+import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
 import { setFeedFilterOwner, useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
@@ -119,8 +119,9 @@ export function Feed() {
   const sortLabel =
     SORT_OPTIONS.find((option) => option.value === sort)?.label() ??
     tr("Новые", "Newest");
-  const selectedType = type ? filterTypes.find((item) => item.code === type) : undefined;
-  const typeLabel = type ? (selectedType ? reviewTypeLabel(selectedType) : type) : null;
+  const typeLabel = type
+    ? (filterTypes.find((item) => item.code === type)?.label ?? type)
+    : null;
 
   return (
     <section className="feed" ref={contentRef}>
@@ -359,7 +360,7 @@ function TypeContent({ item }: { item: ReviewType }) {
           loading="lazy"
         />
       ) : null}
-      <span>{reviewTypeLabel(item)}</span>
+      <span>{item.label}</span>
     </>
   );
 }

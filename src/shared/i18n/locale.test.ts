@@ -24,7 +24,8 @@ describe("localeFromAcceptLanguage", () => {
 describe("localeFromLanguageCode", () => {
   it("сопоставляет код Telegram", () => {
     assert.equal(localeFromLanguageCode("ru"), "ru");
-    assert.equal(localeFromLanguageCode("uk"), "ru");
+    assert.equal(localeFromLanguageCode("ru-RU"), "ru");
+    assert.equal(localeFromLanguageCode("uk"), "en");
     assert.equal(localeFromLanguageCode("en"), "en");
     assert.equal(localeFromLanguageCode("pt-br"), "en");
     assert.equal(localeFromLanguageCode(""), null);

@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { isMediaType, mediaTypeLabel } from "@/shared/types";
-import { reviewTypeLabel } from "@/entities/settings";
 import {
   fetchSearch,
   fetchSearchTrends,
@@ -435,7 +434,7 @@ function TypeTrendRow({
         {rank}
       </span>
       <span className="search-page__row-body">
-        <span className="search-page__row-title">{reviewTypeLabel(item)}</span>
+        <span className="search-page__row-title">{item.label}</span>
         <span className="search-page__row-meta">
           {item.reviewsCount} {tr("обз.", "rev.")}
         </span>

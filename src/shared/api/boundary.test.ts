@@ -12,6 +12,7 @@ import { ApiError, isSafePublicMessage } from "./errors.ts";
 import { isJwt } from "./jwt.ts";
 import { clearAccessToken, getAccessToken, setAccessToken } from "./session.ts";
 import { buildApiUrl } from "./url.ts";
+import { setLocaleProvider } from "../i18n/index.ts";
 
 const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.signaturevalue";
 const LOGIN_ID = "a".repeat(32);
@@ -169,6 +170,19 @@ describe("auth boundary", { concurrency: 1 }, () => {
     );
     assert.equal(seenAuthorization, `Bearer ${TOKEN}`);
     assert.equal(getAccessToken(), null);
+  });
+
+  test("sends the interface language as Accept-Language", async () => {
+    const seen: (string | null)[] = [];
+    globalThis.fetch = async (_input, init) => {
+      seen.push(new Headers(init?.headers).get("Accept-Language"));
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    };
+    setLocaleProvider(() => "en");
+    await apiClient("/v1/review-types", { headers: { "Accept-Language": "de" } });
+    setLocaleProvider(() => "ru");
+    await apiClient("/v1/review-types");
+    assert.deepEqual(seen, ["en", "ru"]);
   });
 
   test("retries 429 and then surfaces a safe message", async () => {

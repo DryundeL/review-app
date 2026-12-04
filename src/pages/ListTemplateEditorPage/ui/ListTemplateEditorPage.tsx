@@ -18,7 +18,7 @@ import {
   type Visibility,
 } from "@/entities/list";
 import type { SearchMediaHit } from "@/entities/search";
-import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
+import { fetchReviewTypes } from "@/entities/settings";
 import { currentAccountId, useAuthSession } from "@/features/auth";
 import { ConflictDialog, ListAutosave, useListAutosave } from "@/features/list-autosave";
 import { fieldReasonMessage, ownerActionMessage } from "@/features/manage-list";
@@ -464,7 +464,7 @@ function TemplateEditor({ template }: { template: Template }) {
             )}
             {types.map((type) => (
               <option key={type.code} value={type.code}>
-                {reviewTypeLabel(type)}
+                {type.label}
               </option>
             ))}
             <option value={MIXED_TYPE_CODE}>

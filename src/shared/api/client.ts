@@ -3,6 +3,7 @@ import { wait } from "../lib/wait.ts";
 import { errorFromPayload } from "./authPayload.ts";
 import { ApiError, isAbortError, toPublicMessage } from "./errors.ts";
 import { getForwardedFor } from "./forwardedFor.ts";
+import { getLocale } from "../i18n/index.ts";
 import { clearAccessToken, getAccessToken } from "./session.ts";
 import { buildApiUrl, type ApiQuery } from "./url.ts";
 
@@ -30,6 +31,9 @@ export async function apiClient<T>(
   const url = buildApiUrl(appConfig.apiBaseUrl, path, options.query);
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
+  // Системные тексты API (справочники, уведомления) приходят на языке интерфейса.
+  // Значение всегда из списка локалей, а не от вызывающего кода.
+  headers.set("Accept-Language", getLocale());
 
   if (options.formData === undefined && options.body !== undefined) {
     headers.set("Content-Type", "application/json");

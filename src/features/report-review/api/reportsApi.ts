@@ -1,7 +1,7 @@
 import { apiClient, ApiError } from "@/shared/api";
 import type { ReportReasonsList, ReviewReport } from "../model/types";
 import { parseReportReasonsText, parseReviewReportText } from "./parseReports";
-import { getLocale, tr } from "@/shared/i18n";
+import { tr } from "@/shared/i18n";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REASON_CODE = /^[a-z0-9_]{1,64}$/i;
@@ -20,24 +20,6 @@ export function fallbackReportReasons(): ReportReasonsList {
       { code: "illegal", label: tr("Запрещённый контент", "Illegal content") },
       { code: "other", label: tr("Другое", "Other") },
     ],
-  };
-}
-
-/**
- * Справочник причин на сервере хранится по-русски. Для английского интерфейса
- * подписи известных кодов берём локальные; неизвестные коды — как есть.
- */
-export function localizeReportReasons(list: ReportReasonsList): ReportReasonsList {
-  if (getLocale() !== "en") return list;
-  const local = new Map(
-    fallbackReportReasons().items.map((item) => [item.code, item.label]),
-  );
-  return {
-    ...list,
-    items: list.items.map((item) => ({
-      ...item,
-      label: local.get(item.code) ?? item.label,
-    })),
   };
 }
 

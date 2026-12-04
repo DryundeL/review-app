@@ -8,7 +8,7 @@ import {
   type ListFilters,
   type ListScope,
 } from "@/entities/list";
-import { fetchReviewTypes, reviewTypeLabel } from "@/entities/settings";
+import { fetchReviewTypes } from "@/entities/settings";
 import { useDebouncedValue, usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
 import { Button, Input } from "@/shared/ui";
@@ -162,7 +162,7 @@ export function ListsPage() {
           <option value="">{tr("Все типы", "All types")}</option>
           {(typesQuery.data ?? []).map((item) => (
             <option key={item.code} value={item.code}>
-              {reviewTypeLabel(item)}
+              {item.label}
             </option>
           ))}
           <option value={MIXED_TYPE_CODE}>{tr("Смешанные", "Mixed")}</option>

@@ -24,4 +24,3 @@ export {
   saveContentPreferences,
 } from "./api/contentPreferencesApi";
 export type { ContentPreferences, ReviewType } from "./api/parseContentPreferences";
-export { reviewTypeLabel } from "./api/parseContentPreferences";

@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   fetchContentPreferences,
   fetchReviewTypes,
-  reviewTypeLabel,
   saveContentPreferences,
   type ContentPreferences,
   type ReviewType,
@@ -350,7 +349,7 @@ function PreferencesDialog({
                       loading="lazy"
                     />
                   ) : null}
-                  <span>{reviewTypeLabel(item)}</span>
+                  <span>{item.label}</span>
                 </label>
               ))}
             </fieldset>

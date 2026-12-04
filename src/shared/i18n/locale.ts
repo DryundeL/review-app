@@ -2,13 +2,6 @@ export type Locale = "ru" | "en";
 
 export const DEFAULT_LOCALE: Locale = "ru";
 
-/**
- * Языки, носители которых чаще читают русский интерфейс, чем английский.
- * Используется только для одиночного кода языка (Telegram language_code), где
- * нет списка запасных языков, как в Accept-Language.
- */
-const RUSSIAN_READING_LANGUAGES = new Set(["ru", "be", "uk", "kk", "ky", "uz", "tg"]);
-
 function primarySubtag(tag: string): string {
   return tag.trim().toLowerCase().split(/[-_]/)[0] ?? "";
 }
@@ -17,12 +10,16 @@ export function isLocale(value: unknown): value is Locale {
   return value === "ru" || value === "en";
 }
 
-/** Telegram language_code (IETF-тег) → локаль интерфейса. */
+/**
+ * Язык настроек аккаунта / Telegram language_code → локаль интерфейса.
+ * Правило совпадает с review-api: префикс ru — русский, иначе английский,
+ * иначе интерфейс и системные тексты API разошлись бы по языку.
+ */
 export function localeFromLanguageCode(code: unknown): Locale | null {
   if (typeof code !== "string" || code.length === 0 || code.length > 35) return null;
   const language = primarySubtag(code);
   if (!/^[a-z]{2,3}$/.test(language)) return null;
-  return RUSSIAN_READING_LANGUAGES.has(language) ? "ru" : "en";
+  return language === "ru" ? "ru" : "en";
 }
 
 /**

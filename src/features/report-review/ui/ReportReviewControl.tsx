@@ -5,7 +5,6 @@ import { Button, Modal } from "@/shared/ui";
 import {
   createReviewReport,
   fallbackReportReasons,
-  localizeReportReasons,
   listReportReasons,
 } from "../api/reportsApi";
 import "./ReportReviewControl.css";
@@ -33,7 +32,7 @@ export function ReportReviewControl({ reviewId }: ReportReviewControlProps) {
   const reasons = useMemo(
     () =>
       reasonsQuery.data?.items.length
-        ? localizeReportReasons(reasonsQuery.data).items
+        ? reasonsQuery.data.items
         : fallbackReportReasons().items,
     [reasonsQuery.data],
   );
