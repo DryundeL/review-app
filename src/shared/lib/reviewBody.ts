@@ -31,7 +31,7 @@ export function reviewBodyText(value: string): string {
     ALLOWED_ATTR: [],
     RETURN_DOM_FRAGMENT: true,
   });
-  return (fragment.textContent ?? "").replace(/[\r\n]/g, "");
+  return (fragment?.textContent ?? "").replace(/[\r\n]/g, "");
 }
 
 export function bodyHasText(value: string): boolean {
