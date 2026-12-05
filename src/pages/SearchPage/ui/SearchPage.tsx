@@ -21,6 +21,11 @@ import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, UserAvatar } from "@/shared/ui";
 import "./SearchPage.css";
 import { plural, tr } from "@/shared/i18n";
+import {
+  mediaObjectKey,
+  mediaObjectPath,
+  type MediaObjectRef,
+} from "@/shared/lib/mediaObject";
 
 const TABS: { id: SearchTrendsTab; label: () => string }[] = [
   { id: "media", label: () => tr("Тайтлы", "Titles") },
@@ -155,7 +160,7 @@ export function SearchPage() {
             <TrendsList
               data={trendsQuery.data}
               viewerId={profile?.id ?? null}
-              onPickMedia={(id) => navigate(`/media-objects/${id}`)}
+              onPickMedia={(media) => navigate(mediaObjectPath(media))}
               onPickType={openTypeInFeed}
             />
           ) : null}
@@ -195,7 +200,7 @@ export function SearchPage() {
               reviews={searchQuery.data.reviews}
               mediaObjects={searchQuery.data.mediaObjects}
               viewerId={profile?.id ?? null}
-              onPickMedia={(id) => navigate(`/media-objects/${id}`)}
+              onPickMedia={(media) => navigate(mediaObjectPath(media))}
             />
           ) : null}
         </>
@@ -212,7 +217,7 @@ function TrendsList({
 }: {
   data: Awaited<ReturnType<typeof fetchSearchTrends>>;
   viewerId: string | null;
-  onPickMedia: (id: string) => void;
+  onPickMedia: (media: MediaObjectRef) => void;
   onPickType: (code: string) => void;
 }) {
   if (data.items.length === 0) {
@@ -227,11 +232,11 @@ function TrendsList({
     return (
       <ul className="search-page__list">
         {data.items.map((item, index) => (
-          <li key={item.id} data-reveal-id={`media:${item.id}`}>
+          <li key={mediaObjectKey(item)} data-reveal-id={`media:${mediaObjectKey(item)}`}>
             <MediaTrendRow
               item={item}
               rank={index + 1}
-              onPick={() => onPickMedia(item.id)}
+              onPick={() => onPickMedia(item)}
             />
           </li>
         ))}
@@ -277,7 +282,7 @@ function SearchResults({
   reviews: SearchReviewHit[];
   mediaObjects: SearchMediaHit[];
   viewerId: string | null;
-  onPickMedia: (id: string) => void;
+  onPickMedia: (media: MediaObjectRef) => void;
 }) {
   const empty = users.length === 0 && reviews.length === 0 && mediaObjects.length === 0;
   if (empty) {
@@ -324,8 +329,11 @@ function SearchResults({
           <h2 className="search-page__section-title">{tr("Тайтлы", "Titles")}</h2>
           <ul className="search-page__list">
             {mediaObjects.map((item) => (
-              <li key={item.id} data-reveal-id={`media:${item.id}`}>
-                <MediaHitRow item={item} onPick={() => onPickMedia(item.id)} />
+              <li
+                key={mediaObjectKey(item)}
+                data-reveal-id={`media:${mediaObjectKey(item)}`}
+              >
+                <MediaHitRow item={item} onPick={() => onPickMedia(item)} />
               </li>
             ))}
           </ul>

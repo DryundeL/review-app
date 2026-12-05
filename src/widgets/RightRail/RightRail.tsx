@@ -6,6 +6,7 @@ import { mediaTypeLabel } from "@/shared/types";
 import { MediaPoster, UserAvatar } from "@/shared/ui";
 import "./RightRail.css";
 import { plural, tr } from "@/shared/i18n";
+import { mediaObjectKey, mediaObjectPath } from "@/shared/lib/mediaObject";
 
 const VISIBLE = 5;
 
@@ -47,8 +48,8 @@ function PopularMedia() {
       {query.isLoading ? <RailSkeleton /> : null}
       <ol className="right-rail__list">
         {items.map((item, index) => (
-          <li key={item.id}>
-            <Link className="right-rail__row" to={`/media-objects/${item.id}`}>
+          <li key={mediaObjectKey(item)}>
+            <Link className="right-rail__row" to={mediaObjectPath(item)}>
               <span className="right-rail__rank" aria-hidden>
                 {index + 1}
               </span>

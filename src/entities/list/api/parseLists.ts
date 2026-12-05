@@ -43,6 +43,7 @@ const tierSchema = z.object({
 const itemSchema = z.object({
   id: idSchema,
   title: z.string(),
+  mediaObjectType: z.string().min(1).optional(),
   mediaObjectId: idSchema.optional(),
   mediaType: z.string().min(1).optional(),
   imageUrl: imageUrlSchema,

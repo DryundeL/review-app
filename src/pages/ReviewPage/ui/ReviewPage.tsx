@@ -22,6 +22,7 @@ import {
 import { ReviewComments } from "@/widgets/ReviewComments/ReviewComments";
 import "./ReviewPage.css";
 import { tr } from "@/shared/i18n";
+import { editReviewPath, mediaObjectPath } from "@/shared/lib/mediaObject";
 
 export function ReviewPage() {
   const { reviewId } = useParams();
@@ -180,7 +181,7 @@ export function ReviewPage() {
           <p className="review-page__media">
             <span className="review-page__type">{typeLabel}</span>
             <span aria-hidden>·</span>
-            <Link to={`/media-objects/${media.id}`}>{mediaTitle}</Link>
+            <Link to={mediaObjectPath(media)}>{mediaTitle}</Link>
           </p>
           <h1>{review.title || mediaTitle}</h1>
           <p className="review-page__stats">
@@ -201,15 +202,12 @@ export function ReviewPage() {
             </span>
           </p>
           <Button asChild variant="secondary" className="review-page__media-button">
-            <Link to={`/media-objects/${media.id}`}>
+            <Link to={mediaObjectPath(media)}>
               {tr("О произведении →", "About the title →")}
             </Link>
           </Button>
           {isOwn ? (
-            <Link
-              className="review-page__edit"
-              to={`/reviews/${review.id}/edit?mediaObjectId=${media.id}`}
-            >
+            <Link className="review-page__edit" to={editReviewPath(review.id, media)}>
               {tr("Изменить", "Edit")}
             </Link>
           ) : null}

@@ -18,7 +18,8 @@ export interface Tier {
 export interface Item {
   id: string;
   title: string;
-  /** Элемент из каталога. */
+  /** Элемент из каталога: тип и id приходят парой. */
+  mediaObjectType?: string;
   mediaObjectId?: string;
   /** Тип произведения каталога; нет у своих и удалённых из каталога. */
   mediaType?: string;

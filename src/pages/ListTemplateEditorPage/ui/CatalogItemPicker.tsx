@@ -7,6 +7,7 @@ import { ApiError } from "@/shared/api";
 import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, Modal } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
+import { mediaObjectKey } from "@/shared/lib/mediaObject";
 
 const QUERY_MAX = 100;
 const SEARCH_LIMIT = 20;
@@ -15,7 +16,8 @@ type CatalogItemPickerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   typeCode: string;
-  addedIds: ReadonlySet<string>;
+  /** Ключи `mediaObjectKey` уже добавленных произведений. */
+  addedKeys: ReadonlySet<string>;
   full: boolean;
   onAdd: (hit: SearchMediaHit) => void;
 };
@@ -24,7 +26,7 @@ export function CatalogItemPicker({
   open,
   onOpenChange,
   typeCode,
-  addedIds,
+  addedKeys,
   full,
   onAdd,
 }: CatalogItemPickerProps) {
@@ -81,9 +83,9 @@ export function CatalogItemPicker({
         ) : (
           <ul className="template-editor__hits">
             {hits.map((hit) => {
-              const added = addedIds.has(hit.id);
+              const added = addedKeys.has(mediaObjectKey(hit));
               return (
-                <li key={hit.id} className="template-editor__hit">
+                <li key={mediaObjectKey(hit)} className="template-editor__hit">
                   <MediaPoster
                     className="template-editor__thumb"
                     title={hit.title}

@@ -24,6 +24,7 @@ const template = (patch: Partial<Template> = {}): Template => ({
     {
       id: "item-1",
       title: "Берсерк",
+      mediaObjectType: "manga",
       mediaObjectId: "m1",
       imageUrl: "/storage/a.webp",
       imageId: "img-old",
@@ -47,6 +48,7 @@ test("draftFromTemplate: ключи — id сервера, imageId не копи
       {
         key: "item-1",
         id: "item-1",
+        mediaObjectType: "manga",
         mediaObjectId: "m1",
         title: "Берсерк",
         imageUrl: "/storage/a.webp",
@@ -76,28 +78,32 @@ test("toTemplateInput: заменённая картинка уходит как
   ]);
 });
 
-test("toTemplateInput: новый элемент из каталога — только mediaObjectId", () => {
+test("toTemplateInput: новый элемент из каталога — только пара тип + id", () => {
   const draft = draftFromTemplate(template({ items: [] }));
   draft.items.push({
     key: "k1",
+    mediaObjectType: "manga",
     mediaObjectId: "m2",
     title: "Монстр",
     catalogTitle: "Монстр",
   });
-  assert.deepEqual(toTemplateInput(draft, 3).items, [{ mediaObjectId: "m2" }]);
+  assert.deepEqual(toTemplateInput(draft, 3).items, [
+    { mediaObjectType: "manga", mediaObjectId: "m2" },
+  ]);
 });
 
 test("toTemplateInput: новый из каталога с изменённым названием и своей картинкой", () => {
   const draft = draftFromTemplate(template({ items: [] }));
   draft.items.push({
     key: "k1",
+    mediaObjectType: "manga",
     mediaObjectId: "m2",
     title: "Свой",
     catalogTitle: "Монстр",
     imageId: "img",
   });
   assert.deepEqual(toTemplateInput(draft, 3).items, [
-    { mediaObjectId: "m2", title: "Свой", imageId: "img" },
+    { mediaObjectType: "manga", mediaObjectId: "m2", title: "Свой", imageId: "img" },
   ]);
 });
 
@@ -128,7 +134,13 @@ test("rebaseDraft: новый элемент получает id сервера 
     ...base,
     items: [
       ...base.items,
-      { key: "k-new", mediaObjectId: "m2", title: "Монстр", catalogTitle: "Монстр" },
+      {
+        key: "k-new",
+        mediaObjectType: "manga",
+        mediaObjectId: "m2",
+        title: "Монстр",
+        catalogTitle: "Монстр",
+      },
     ],
     tiers: [...base.tiers, { key: "k-tier", name: "Новый тир", color: "#7fbfff" }],
   };
@@ -146,7 +158,13 @@ test("rebaseDraft: новый элемент получает id сервера 
     tiers: [...template().tiers, { id: "tier-new", name: "Новый тир", color: "#7fbfff" }],
     items: [
       ...template().items,
-      { id: "item-2", title: "Монстр", mediaObjectId: "m2", imageUrl: "/storage/m.webp" },
+      {
+        id: "item-2",
+        title: "Монстр",
+        mediaObjectType: "manga",
+        mediaObjectId: "m2",
+        imageUrl: "/storage/m.webp",
+      },
     ],
   });
 
@@ -294,7 +312,13 @@ test("rebaseDraft после тихого сохранения: ключи и т
     title: "Лучший ",
     tiers: [...base.tiers, { key: "k-tier", name: "A ", color: "#7fbfff" }],
     items: [
-      { key: "k-new", mediaObjectId: "m2", title: "Монстр", catalogTitle: "Монстр" },
+      {
+        key: "k-new",
+        mediaObjectType: "manga",
+        mediaObjectId: "m2",
+        title: "Монстр",
+        catalogTitle: "Монстр",
+      },
     ],
   };
   const saved = template({

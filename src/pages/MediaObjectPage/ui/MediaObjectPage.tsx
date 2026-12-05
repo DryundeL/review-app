@@ -9,6 +9,7 @@ import { Button, MediaPoster } from "@/shared/ui";
 import { FeedReviewItem } from "@/widgets/Feed";
 import "./MediaObjectPage.css";
 import { tr } from "@/shared/i18n";
+import { createReviewPath } from "@/shared/lib/mediaObject";
 
 function releaseStatusLabel(
   status: "announced" | "ongoing" | "completed" | "hiatus",
@@ -26,23 +27,26 @@ function releaseStatusLabel(
 }
 
 export function MediaObjectPage() {
-  const { mediaId = "" } = useParams<{ mediaId: string }>();
+  const { mediaType = "", mediaId = "" } = useParams<{
+    mediaType: string;
+    mediaId: string;
+  }>();
   const { profile } = useAuthSession();
   const mediaQuery = useQuery({
-    queryKey: ["media-object", mediaId],
-    queryFn: ({ signal }) => getMediaObject(mediaId, signal),
+    queryKey: ["media-object", mediaType, mediaId],
+    queryFn: ({ signal }) => getMediaObject(mediaType, mediaId, signal),
     retry: (count, error) =>
       !(error instanceof ApiError && error.status === 404) && count < 2,
   });
   const topQuery = useQuery({
-    queryKey: ["media-top-reviews", mediaId, profile?.id ?? null],
-    queryFn: ({ signal }) => getMediaTopReviews(mediaId, signal),
+    queryKey: ["media-top-reviews", mediaType, mediaId, profile?.id ?? null],
+    queryFn: ({ signal }) => getMediaTopReviews(mediaType, mediaId, signal),
     retry: (count, error) =>
       !(error instanceof ApiError && error.status === 404) && count < 2,
   });
   const media = mediaQuery.data;
   usePageMeta({
-    path: `/media-objects/${mediaId}`,
+    path: `/media-objects/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`,
     title: media?.title ?? tr("Произведение", "Title"),
     description: media
       ? `${tr("Информация и популярные обзоры", "Details and popular reviews")}: ${media.title}`
@@ -96,7 +100,7 @@ export function MediaObjectPage() {
             </Link>
           </Button>
           <Button asChild>
-            <Link to={`/create?mediaObjectId=${media.id}`}>
+            <Link to={createReviewPath(media)}>
               {tr("Написать обзор", "Write a review")}
             </Link>
           </Button>

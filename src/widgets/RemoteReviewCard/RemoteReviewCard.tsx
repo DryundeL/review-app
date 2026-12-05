@@ -7,6 +7,7 @@ import { mediaTypeLabel } from "@/shared/types";
 import { Button, MediaPoster, Modal, VoteCounts } from "@/shared/ui";
 import "./RemoteReviewCard.css";
 import { tr } from "@/shared/i18n";
+import { editReviewPath } from "@/shared/lib/mediaObject";
 
 type RemoteReviewCardProps = {
   review: RemoteReviewSummary;
@@ -32,7 +33,7 @@ export function RemoteReviewCard({
   const media = review.mediaObject;
   const mediaTitle = media.title.trim() || tr("Произведение", "Title");
   const typeLabel = media.type ? mediaTypeLabel(media.type) : null;
-  const editHref = `/reviews/${review.id}/edit?mediaObjectId=${media.id}`;
+  const editHref = editReviewPath(review.id, media);
   const reviewHref =
     review.status === "draft" && canEdit ? editHref : `/reviews/${review.id}`;
   const authorId = review.author?.id ?? review.authorId;

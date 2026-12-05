@@ -20,11 +20,19 @@ import {
   parseRemoteReviewText,
 } from "./parseRemote";
 import { tr } from "@/shared/i18n";
+import { isMediaType, type MediaType } from "@/shared/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function assertUuid(value: string): string {
   if (!UUID.test(value)) {
+    throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
+  }
+  return value;
+}
+
+function assertMediaType(value: string): MediaType {
+  if (!isMediaType(value)) {
     throw new ApiError(404, "NOT_FOUND", tr("Не найдено.", "Not found."));
   }
   return value;
@@ -38,11 +46,15 @@ function clampLimit(limit?: number): number {
 }
 
 export function getReviewDraft(
+  mediaObjectType: string,
   mediaObjectId: string,
   signal?: AbortSignal,
 ): Promise<ReviewEditorData> {
   return apiClient("/v1/reviews/draft", {
-    query: { mediaObjectId: assertUuid(mediaObjectId) },
+    query: {
+      mediaObjectType: assertMediaType(mediaObjectType),
+      mediaObjectId: assertUuid(mediaObjectId),
+    },
     signal,
     parse: parseReviewEditorText,
   });
@@ -191,11 +203,11 @@ export function listMediaObjects(
 }
 
 export function getMediaObject(
+  type: string,
   id: string,
   signal?: AbortSignal,
 ): Promise<CatalogMediaObject> {
-  const mediaId = assertUuid(id);
-  return apiClient(`/v1/media-objects/${mediaId}`, {
+  return apiClient(`/v1/media-objects/${assertMediaType(type)}/${assertUuid(id)}`, {
     method: "GET",
     auth: false,
     signal,
@@ -205,10 +217,12 @@ export function getMediaObject(
 
 /** Размер и порядок топа определяет сервер; пагинация не применяется. */
 export function getMediaTopReviews(
+  type: string,
   id: string,
   signal?: AbortSignal,
 ): Promise<RemoteReviewList> {
-  return apiClient(`/v1/media-objects/${assertUuid(id)}/top-reviews`, {
+  const path = `/v1/media-objects/${assertMediaType(type)}/${assertUuid(id)}/top-reviews`;
+  return apiClient(path, {
     signal,
     parse: parseTopReviewsText,
   });

@@ -134,5 +134,6 @@ export type UpdateReviewInput = {
 };
 
 export type CreateReviewInput = Omit<UpdateReviewInput, "revision"> & {
+  mediaObjectType: MediaType;
   mediaObjectId: string;
 };

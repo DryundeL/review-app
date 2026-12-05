@@ -46,6 +46,7 @@ import { ItemsEditor } from "./ItemsEditor";
 import { TiersEditor } from "./TiersEditor";
 import "./ListTemplateEditorPage.css";
 import { tr } from "@/shared/i18n";
+import { mediaObjectKey } from "@/shared/lib/mediaObject";
 
 const FORMATS: Format[] = ["tiers", "ranked", "collection"];
 
@@ -213,10 +214,14 @@ function TemplateEditor({ template }: { template: Template }) {
   }, [issues, error, actionError]);
   const errorFor = useCallback((key: string) => fieldErrors.get(key), [fieldErrors]);
 
-  const addedIds = useMemo(
+  const addedKeys = useMemo(
     () =>
       new Set(
-        draft.items.flatMap((item) => (item.mediaObjectId ? [item.mediaObjectId] : [])),
+        draft.items.flatMap((item) =>
+          item.mediaObjectType && item.mediaObjectId
+            ? [mediaObjectKey({ type: item.mediaObjectType, id: item.mediaObjectId })]
+            : [],
+        ),
       ),
     [draft.items],
   );
@@ -225,7 +230,14 @@ function TemplateEditor({ template }: { template: Template }) {
 
   function addFromCatalog(hit: SearchMediaHit) {
     updateItems((items) => {
-      if (items.length >= LIMITS.items || items.some((i) => i.mediaObjectId === hit.id)) {
+      const hitKey = mediaObjectKey(hit);
+      const added = items.some(
+        (i) =>
+          i.mediaObjectType &&
+          i.mediaObjectId &&
+          mediaObjectKey({ type: i.mediaObjectType, id: i.mediaObjectId }) === hitKey,
+      );
+      if (items.length >= LIMITS.items || added) {
         return items;
       }
       const imageUrl = displayImageUrl(hit.posterUrl);
@@ -233,6 +245,7 @@ function TemplateEditor({ template }: { template: Template }) {
         ...items,
         {
           key: crypto.randomUUID(),
+          mediaObjectType: hit.type,
           mediaObjectId: hit.id,
           mediaType: hit.type,
           title: hit.title,
@@ -576,7 +589,7 @@ function TemplateEditor({ template }: { template: Template }) {
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         typeCode={draft.typeCode}
-        addedIds={addedIds}
+        addedKeys={addedKeys}
         full={itemsFull}
         onAdd={addFromCatalog}
       />

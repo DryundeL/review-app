@@ -139,14 +139,16 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
         if (review.status !== "published")
           throw new ApiError(404, "NOT_FOUND", "Не найдено.");
       } else if (pathname.startsWith("/media-objects/")) {
+        // Без декодирования: допустимые тип и UUID его не требуют, остальное API-слой отсечёт 404.
+        const [, , type = "", mediaId = ""] = pathname.split("/");
         await queryClient.fetchQuery({
-          queryKey: ["media-object", id],
-          queryFn: () => getMediaObject(id, signal),
+          queryKey: ["media-object", type, mediaId],
+          queryFn: () => getMediaObject(type, mediaId, signal),
           retry: false,
         });
         await queryClient.prefetchQuery({
-          queryKey: ["media-top-reviews", id, null],
-          queryFn: () => getMediaTopReviews(id, signal),
+          queryKey: ["media-top-reviews", type, mediaId, null],
+          queryFn: () => getMediaTopReviews(type, mediaId, signal),
           retry: false,
         });
       } else {

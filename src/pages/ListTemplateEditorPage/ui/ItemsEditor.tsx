@@ -143,6 +143,7 @@ export function ItemsEditor({
             errorFor(`items.image:${index}`) ??
             errorFor(`items.imageId:${index}`) ??
             errorFor(`items.mediaObjectId:${index}`) ??
+            errorFor(`items.mediaObjectType:${index}`) ??
             errorFor(`items.id:${index}`) ??
             errorFor(`items:${index}`);
           const uploading = pending.has(item.key);

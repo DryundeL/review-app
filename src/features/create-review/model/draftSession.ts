@@ -4,6 +4,7 @@ import type {
   UpdateReviewInput,
 } from "../../../entities/review/model/remote.ts";
 import { tr } from "../../../shared/i18n/index.ts";
+import type { MediaType } from "../../../shared/types/media.ts";
 
 type Fields = Pick<CreateReviewInput, "title" | "rating" | "body">;
 type Transport = {
@@ -28,14 +29,14 @@ export class DraftSession {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
   private listeners = new Set<() => void>();
-  private mediaObjectId: string;
+  private media: Pick<CreateReviewInput, "mediaObjectType" | "mediaObjectId">;
   private transport: Transport;
   constructor(
-    mediaObjectId: string,
+    media: { type: MediaType; id: string },
     initial: ReviewEditorData | null,
     transport: Transport,
   ) {
-    this.mediaObjectId = mediaObjectId;
+    this.media = { mediaObjectType: media.type, mediaObjectId: media.id };
     this.transport = transport;
     this.state = {
       fields: initial
@@ -95,7 +96,7 @@ export class DraftSession {
       if (!this.state.saved) {
         this.lastRequest = Date.now();
         const created = await this.transport.create({
-          mediaObjectId: this.mediaObjectId,
+          ...this.media,
           ...fields,
         });
         this.set({ saved: created });

@@ -21,7 +21,12 @@ const REASON_CODE = /^[a-z0-9_]{1,64}$/i;
 
 export type TemplateItemInput =
   | { id: string; title: string; imageId?: string }
-  | { mediaObjectId: string; title?: string; imageId?: string }
+  | {
+      mediaObjectType: string;
+      mediaObjectId: string;
+      title?: string;
+      imageId?: string;
+    }
   | { title: string; imageId: string };
 
 /** Тело PUT /list-templates/:id (полная замена содержимого). */

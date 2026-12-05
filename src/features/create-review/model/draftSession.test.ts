@@ -28,13 +28,16 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+const media = { type: "movie" as const, id: "media" };
 test("opening does not create a review; POST existing result is followed by PUT of local text", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
   const writes: UpdateReviewInput[] = [];
   let creates = 0;
-  const session = new DraftSession("media", null, {
-    create: async () => {
+  const session = new DraftSession(media, null, {
+    create: async (input) => {
       creates++;
+      assert.equal(input.mediaObjectType, "movie");
+      assert.equal(input.mediaObjectId, "media");
       return { ...initial, body: "other tab", revision: 7 };
     },
     save: async (_, input) => {
@@ -58,7 +61,7 @@ test("edits during a request preserve newer text and use only confirmed revision
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
   const first = deferred<ReviewEditorData>();
   const writes: UpdateReviewInput[] = [];
-  const session = new DraftSession("media", initial, {
+  const session = new DraftSession(media, initial, {
     create: async () => initial,
     save: async (_, input) => {
       writes.push(input);
@@ -86,7 +89,7 @@ test("edits during a request preserve newer text and use only confirmed revision
 test("409 stops autosaving and keeps local text", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
   let writes = 0;
-  const session = new DraftSession("media", initial, {
+  const session = new DraftSession(media, initial, {
     create: async () => initial,
     save: async () => {
       writes++;
@@ -107,7 +110,7 @@ test("publishing waits for saving and passes the acknowledged revision", async (
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
   const saved = deferred<ReviewEditorData>();
   let published: number | undefined;
-  const session = new DraftSession("media", initial, {
+  const session = new DraftSession(media, initial, {
     create: async () => initial,
     save: async () => saved.promise,
     publish: async (_, revision) => {
@@ -128,7 +131,7 @@ for (const status of [0, 401, 413, 422, 429])
   test(`error ${status} preserves fields and permits retry`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
     let fail = true;
-    const session = new DraftSession("media", initial, {
+    const session = new DraftSession(media, initial, {
       create: async () => initial,
       save: async (_, input) => {
         if (fail) throw { status };

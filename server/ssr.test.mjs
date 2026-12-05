@@ -85,9 +85,9 @@ before(async () => {
       if (entity === "authors")
         return json({ items: [{ id: authorId }], nextCursor: "" });
     }
-    if (path === "/v1/media-objects/99999999-9999-4999-8999-999999999999") return;
-    if (path === `/v1/media-objects/${mediaId}`) return json(media);
-    if (path === `/v1/media-objects/${xssId}`)
+    if (path === "/v1/media-objects/movie/99999999-9999-4999-8999-999999999999") return;
+    if (path === `/v1/media-objects/movie/${mediaId}`) return json(media);
+    if (path === `/v1/media-objects/movie/${xssId}`)
       return json({
         ...media,
         id: xssId,
@@ -193,7 +193,7 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
     ["/", review.title],
     ["/search", media.title],
     ["/search?q=Матрица", media.title],
-    [`/media-objects/${mediaId}`, media.title],
+    [`/media-objects/movie/${mediaId}`, media.title],
     [`/reviews/${reviewId}`, "Текст рецензии доступен без JavaScript"],
     [`/profiles/${authorId}`, "Автор SSR"],
   ]) {
@@ -220,9 +220,9 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
   );
   assert.match(home.html, /aria-pressed="true">Все типы<\/button>/);
   assert.ok(home.html.includes('name="description" content="Review Hub (Ревью Хаб)'));
-  const { html } = await page(`/media-objects/${mediaId}`);
+  const { html } = await page(`/media-objects/movie/${mediaId}`);
   assert.ok(html.includes(`<title>${media.title} · Review Hub</title>`));
-  assert.ok(html.includes(`href="https://review-hub.ru/media-objects/${mediaId}"`));
+  assert.ok(html.includes(`href="https://review-hub.ru/media-objects/movie/${mediaId}"`));
   assert.ok(html.includes('property="og:title" content="Матрица SSR · Review Hub"'));
 });
 
@@ -258,7 +258,7 @@ test("SSR picks the interface language from Accept-Language without leaking it a
 });
 
 test("media object pages are rendered for guests but excluded from indexing", async () => {
-  const { response, html } = await page(`/media-objects/${mediaId}`);
+  const { response, html } = await page(`/media-objects/movie/${mediaId}`);
   assert.equal(response.status, 200);
   assert.ok(html.includes(media.title));
   assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
@@ -383,7 +383,7 @@ test("SSR ignores incoming credentials and never serializes PII or private page 
 
 test("request caches and metadata are isolated under parallel SSR", async () => {
   const [work, author] = await Promise.all([
-    page(`/media-objects/${mediaId}`),
+    page(`/media-objects/movie/${mediaId}`),
     page(`/profiles/${authorId}`),
   ]);
   assert.ok(!work.html.includes('"queryKey":["profile"'));
@@ -393,7 +393,7 @@ test("request caches and metadata are isolated under parallel SSR", async () => 
 });
 
 test("API text and serialized hydration state cannot inject script or meta tags", async () => {
-  const { response, html } = await page(`/media-objects/${xssId}`);
+  const { response, html } = await page(`/media-objects/movie/${xssId}`);
   assert.equal(response.status, 200);
   assert.ok(!html.includes('<script>alert("xss")</script>'));
   assert.ok(html.includes("&lt;/script&gt;"));
@@ -435,7 +435,7 @@ test("missing assets/API paths, traversal, HEAD and method handling", async () =
     });
     assert.equal(status, 400, path);
   }
-  const document = await page(`/media-objects/${mediaId}`);
+  const document = await page(`/media-objects/movie/${mediaId}`);
   const script = document.html.match(/src="(\/assets\/[^"]+\.js)"/)[1];
   const asset = await fetch(base + script);
   assert.equal(asset.status, 200);
@@ -444,7 +444,7 @@ test("missing assets/API paths, traversal, HEAD and method handling", async () =
   await asset.text();
   assert.equal((await fetch(base + "/healthz", { method: "HEAD" })).status, 200);
   assert.equal((await fetch(base + "/settings", { method: "POST" })).status, 405);
-  const head = await fetch(base + `/media-objects/${mediaId}`, { method: "HEAD" });
+  const head = await fetch(base + `/media-objects/movie/${mediaId}`, { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
 });
@@ -480,7 +480,9 @@ test("API rate limit fails fast to a client-rendered shell without retry pauses"
 });
 
 test("stalled API is bounded by the SSR data deadline", { timeout: 10_000 }, async () => {
-  const { response } = await page("/media-objects/99999999-9999-4999-8999-999999999999");
+  const { response } = await page(
+    "/media-objects/movie/99999999-9999-4999-8999-999999999999",
+  );
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("retry-after"), "30");
 });
@@ -494,7 +496,7 @@ test(
       development.listen(0, "127.0.0.1");
       await once(development, "listening");
       const response = await fetch(
-        `http://127.0.0.1:${development.address().port}/media-objects/${mediaId}`,
+        `http://127.0.0.1:${development.address().port}/media-objects/movie/${mediaId}`,
       );
       assert.equal(response.status, 200);
       const html = await response.text();

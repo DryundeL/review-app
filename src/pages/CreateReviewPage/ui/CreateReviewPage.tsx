@@ -21,21 +21,33 @@ import { Button, Input, MediaPoster } from "@/shared/ui";
 import { ReviewEditor } from "@/widgets/ReviewEditor";
 import "./CreateReviewPage.css";
 import { tr } from "@/shared/i18n";
+import { mediaObjectKey, type MediaObjectRef } from "@/shared/lib/mediaObject";
+import { isMediaType } from "@/shared/types";
 
 export function CreateReviewPage() {
   const { reviewId } = useParams();
   const [params] = useSearchParams();
+  const mediaType = params.get("mediaObjectType") ?? "";
   const mediaId = params.get("mediaObjectId") ?? "";
+  // Неполная или чужая пара в URL — как будто произведение не передано: id без типа не адресует.
+  const mediaRef =
+    isMediaType(mediaType) && mediaId ? { type: mediaType, id: mediaId } : null;
   return (
     <ReviewSelection
-      key={`${reviewId ?? ""}:${mediaId}`}
+      key={`${reviewId ?? ""}:${mediaRef ? mediaObjectKey(mediaRef) : ""}`}
       reviewId={reviewId}
-      mediaId={mediaId}
+      mediaRef={mediaRef}
     />
   );
 }
 
-function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: string }) {
+function ReviewSelection({
+  reviewId,
+  mediaRef,
+}: {
+  reviewId?: string;
+  mediaRef: MediaObjectRef | null;
+}) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<MediaObjectSummary | null>(null);
   const [loaded, setLoaded] = useState<{
@@ -45,14 +57,16 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const debounced = useDebouncedValue(query.trim(), 300);
+  const refType = mediaRef?.type;
+  const refId = mediaRef?.id;
   const catalog = useQuery({
     queryKey: ["media-objects", debounced],
     queryFn: ({ signal }) => listMediaObjects({ q: debounced, limit: 20 }, signal),
-    enabled: !selected && !mediaId && !reviewId,
+    enabled: !selected && !mediaRef && !reviewId,
     retry: false,
   });
   useEffect(() => {
-    if (!selected && !mediaId && !reviewId) return;
+    if (!selected && !refId && !reviewId) return;
     const controller = new AbortController();
     const signal = controller.signal;
     setLoaded(null);
@@ -60,23 +74,23 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
     void (async () => {
       let media = selected;
       if (!media) {
-        let id = mediaId;
-        if (!id && reviewId) {
+        let ref = refType && refId ? { type: refType, id: refId } : null;
+        if (!ref && reviewId) {
           const mine = await listMyReviews(50, signal);
-          id = mine.items.find((item) => item.id === reviewId)?.mediaObject.id ?? "";
-          if (!id)
-            throw new Error(
-              tr(
-                "Откройте редактор из списка «Мои обзоры».",
-                "Open the editor from the “My reviews” list.",
-              ),
-            );
+          ref = mine.items.find((item) => item.id === reviewId)?.mediaObject ?? null;
         }
-        media = await getMediaObject(id, signal);
+        if (!ref)
+          throw new Error(
+            tr(
+              "Откройте редактор из списка «Мои обзоры».",
+              "Open the editor from the “My reviews” list.",
+            ),
+          );
+        media = await getMediaObject(ref.type, ref.id, signal);
       }
       let draft: ReviewEditorData | null = null;
       try {
-        draft = await getReviewDraft(media.id, signal);
+        draft = await getReviewDraft(media.type, media.id, signal);
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
@@ -87,12 +101,12 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
       if (!signal.aborted) setError(error);
     });
     return () => controller.abort();
-  }, [selected, mediaId, reviewId, attempt]);
+  }, [selected, refType, refId, reviewId, attempt]);
 
   if (loaded)
     return (
       <ReviewForm
-        key={`${loaded.media.id}:${attempt}`}
+        key={`${mediaObjectKey(loaded.media)}:${attempt}`}
         media={loaded.media}
         initial={loaded.draft}
         reload={() => setAttempt((value) => value + 1)}
@@ -112,7 +126,7 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
             {tr("Повторить", "Retry")}
           </Button>
         </div>
-      ) : selected || mediaId || reviewId ? (
+      ) : selected || mediaRef || reviewId ? (
         <p role="status">{tr("Загрузка рабочей версии…", "Loading the working copy…")}</p>
       ) : (
         <>
@@ -141,7 +155,7 @@ function ReviewSelection({ reviewId, mediaId }: { reviewId?: string; mediaId: st
           ) : null}
           <ul className="create-review__media">
             {catalog.data?.map((media) => (
-              <li key={media.id}>
+              <li key={mediaObjectKey(media)}>
                 <button
                   type="button"
                   className="create-review__media-item"
@@ -172,7 +186,7 @@ function ReviewForm({
 }) {
   const [session] = useState(
     () =>
-      new DraftSession(media.id, initial, {
+      new DraftSession(media, initial, {
         create: async (input) => {
           const result = toCreatePayload(input, "draft");
           if (!result.ok)
@@ -182,7 +196,10 @@ function ReviewForm({
           return createReview(result.payload);
         },
         save: async (id, input) => {
-          const result = toCreatePayload({ mediaObjectId: media.id, ...input }, "draft");
+          const result = toCreatePayload(
+            { mediaObjectType: media.type, mediaObjectId: media.id, ...input },
+            "draft",
+          );
           if (!result.ok)
             throw new ApiError(422, "VALIDATION_ERROR", result.message, {
               field: result.field,
@@ -292,7 +309,7 @@ function ReviewForm({
   };
   async function publish() {
     const result = toCreatePayload(
-      { mediaObjectId: media.id, ...state.fields },
+      { mediaObjectType: media.type, mediaObjectId: media.id, ...state.fields },
       "published",
     );
     if (!result.ok) {
@@ -429,7 +446,7 @@ function ReviewForm({
         disabled={publishing || state.conflict}
       />
       {fieldError("body")}
-      {error && !field && !state.conflict ? (
+      {error && !(field && FORM_FIELDS.has(field)) && !state.conflict ? (
         <p role="alert" className="create-review__error">
           {message(error)}
         </p>
@@ -478,6 +495,10 @@ function ReviewForm({
     </section>
   );
 }
+/** Поля с подсказкой под собой; ошибки остальных (mediaObjectType/Id) — общим блоком. */
+const FORM_FIELDS = new Set(["title", "rating", "body"]);
+const MEDIA_FIELDS = new Set(["mediaObjectType", "mediaObjectId"]);
+
 function message(error: unknown): string {
   if (error instanceof ApiError && error.status === 413)
     return tr(
@@ -488,6 +509,11 @@ function message(error: unknown): string {
     return tr(
       "Сессия истекла. Войдите повторно и повторите сохранение.",
       "Your session has expired. Sign in again and retry saving.",
+    );
+  if (error instanceof ApiError && MEDIA_FIELDS.has(error.details?.field ?? ""))
+    return tr(
+      "Произведение не найдено в каталоге. Выберите его заново.",
+      "The title was not found in the catalog. Choose it again.",
     );
   if (error instanceof ApiError && error.details?.field) {
     const reasons: Record<string, string> = {

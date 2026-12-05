@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 Object.assign(globalThis, { window: new JSDOM("").window });
 const { toCreatePayload } = await import("./validate.ts");
 const draft = (body: string, rating: number | null = null) => ({
+  mediaObjectType: "movie" as const,
   mediaObjectId: "33333333-3333-4333-8333-333333333333",
   title: "",
   rating,
@@ -44,4 +45,13 @@ test("JSON size is constrained separately from visible text", () => {
     toCreatePayload(draft("<strong>я</strong>".repeat(20_000)), "draft").ok,
     false,
   );
+});
+
+test("media object type is checked before its id", () => {
+  const result = toCreatePayload(
+    { ...draft(""), mediaObjectType: "unknown" as never, mediaObjectId: "x" },
+    "draft",
+  );
+  assert.equal(result.ok, false);
+  assert.equal(!result.ok && result.field, "mediaObjectType");
 });

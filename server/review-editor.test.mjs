@@ -71,7 +71,11 @@ async function render(Component, props = {}) {
         { client },
         React.createElement(
           MemoryRouter,
-          { initialEntries: [`/create?mediaObjectId=${media.id}`] },
+          {
+            initialEntries: [
+              `/create?mediaObjectType=${media.type}&mediaObjectId=${media.id}`,
+            ],
+          },
           React.createElement(Component, props),
         ),
       ),
@@ -88,7 +92,7 @@ try {
   await test("opening a new editor only reads draft; publication validates fields without creating", async () => {
     const calls = [];
     globalThis.fetch = async (url, options) => {
-      calls.push([new URL(url).pathname, options.method]);
+      calls.push([new URL(url).pathname + new URL(url).search, options.method]);
       if (String(url).includes("/media-objects/")) return Response.json(media);
       return Response.json(
         { error: { code: "NOT_FOUND", message: "Не найдено" } },
@@ -100,6 +104,13 @@ try {
       assert.deepEqual(
         calls.map((call) => call[1]),
         ["GET", "GET"],
+      );
+      assert.deepEqual(
+        calls.map((call) => call[0]),
+        [
+          `/v1/media-objects/movie/${media.id}`,
+          `/v1/reviews/draft?mediaObjectType=movie&mediaObjectId=${media.id}`,
+        ],
       );
       assert.equal(document.querySelector("input").value, "");
       assert.equal(document.querySelectorAll('[aria-pressed="true"]').length, 0);
@@ -138,6 +149,8 @@ try {
       );
       await pause(1100);
       assert.equal(writes.length, 1);
+      assert.equal(writes[0].body.mediaObjectType, "movie");
+      assert.equal(writes[0].body.mediaObjectId, media.id);
       assert.match(document.querySelector(".ProseMirror").textContent, /Мой/);
       await pause(2600);
       assert.equal(writes.length, 2);

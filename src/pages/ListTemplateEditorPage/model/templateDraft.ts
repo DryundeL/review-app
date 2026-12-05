@@ -13,6 +13,8 @@ export type DraftTier = { key: string; id?: string; name: string; color: string 
 export type DraftItem = {
   key: string;
   id?: string;
+  /** Привязка к каталогу: тип и id только вместе. */
+  mediaObjectType?: string;
   mediaObjectId?: string;
   /** Тип произведения каталога — только для подписи, на сервер не уходит. */
   mediaType?: string;
@@ -48,7 +50,9 @@ export function draftFromTemplate(t: Template): TemplateDraft {
     items: t.items.map((item) => ({
       key: item.id,
       id: item.id,
-      ...(item.mediaObjectId ? { mediaObjectId: item.mediaObjectId } : {}),
+      ...(item.mediaObjectType && item.mediaObjectId
+        ? { mediaObjectType: item.mediaObjectType, mediaObjectId: item.mediaObjectId }
+        : {}),
       ...(item.mediaType ? { mediaType: item.mediaType } : {}),
       title: item.title,
       ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
@@ -61,9 +65,10 @@ const usesTiers = (draft: TemplateDraft) => draft.format === "tiers";
 function itemInput(item: DraftItem): TemplateItemInput {
   const image = item.imageId ? { imageId: item.imageId } : {};
   if (item.id) return { id: item.id, title: item.title, ...image };
-  if (item.mediaObjectId) {
+  if (item.mediaObjectType && item.mediaObjectId) {
     const ownTitle = item.title.trim() !== "" && item.title !== item.catalogTitle;
     return {
+      mediaObjectType: item.mediaObjectType,
       mediaObjectId: item.mediaObjectId,
       ...(ownTitle ? { title: item.title } : {}),
       ...image,

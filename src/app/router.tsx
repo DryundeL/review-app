@@ -64,7 +64,7 @@ export function AppRoutes() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<FeedPage />} />
-          <Route path="media-objects/:mediaId" element={<MediaObjectPage />} />
+          <Route path="media-objects/:mediaType/:mediaId" element={<MediaObjectPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="lists" element={<ListsPage />} />
           <Route path="list-templates/:templateId" element={<ListTemplatePage />} />

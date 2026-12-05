@@ -5,6 +5,7 @@ import {
 } from "../../../shared/lib/reviewBody.ts";
 import type { CreateReviewInput, ReviewStatus } from "@/entities/review";
 import { tr } from "../../../shared/i18n/index.ts";
+import { isMediaType } from "../../../shared/types/media.ts";
 
 export type ReviewDraft = CreateReviewInput;
 export function toCreatePayload(
@@ -18,6 +19,12 @@ export function toCreatePayload(
     field,
     message,
   });
+  // Сервер проверяет сначала тип, затем id — тот же порядок.
+  if (!isMediaType(draft.mediaObjectType))
+    return invalid(
+      "mediaObjectType",
+      tr("Выберите произведение из каталога.", "Choose a title from the catalog."),
+    );
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
       draft.mediaObjectId,
