@@ -2,19 +2,71 @@ import { z } from "zod";
 import { setTimeout as delay } from "node:timers/promises";
 import { escapeHtml } from "./html.mjs";
 
-const ROUTES = {
-  reviews: "reviews",
-  authors: "profiles",
-};
+// Копия MediaType из src/shared/types/media.ts: сервер — чистый Node без сборки TS.
+const MEDIA_TYPES = [
+  "manga",
+  "manhwa",
+  "manhua",
+  "light_novel",
+  "comic",
+  "book",
+  "series",
+  "movie",
+  "dorama",
+  "anime_series",
+  "anime_movie",
+  "cartoon_series",
+  "cartoon_movie",
+  "game",
+];
 const UUID = z
   .string()
   .uuid()
   .refine((id) => id !== "00000000-0000-0000-0000-000000000000")
   .transform((id) => id.toLowerCase());
-const PAGE = z.object({
-  items: z.array(z.object({ id: UUID })).max(1000),
-  nextCursor: z.union([z.literal(""), UUID]),
-});
+const UPDATED_AT = z.string().datetime({ offset: true }).optional();
+const MEDIA_TYPE = z.enum(MEDIA_TYPES);
+
+/**
+ * Сущности sitemap. key задаёт порядок обхода и формат курсора:
+ * API отдаёт элементы по возрастанию key, nextCursor — key последнего элемента.
+ * optional: 404/422 на первой странице значит «эндпоинт ещё не развёрнут»
+ * (review-api отвечает VALIDATION_ERROR на неизвестную сущность) — группа пропускается.
+ */
+const ENTITIES = {
+  reviews: {
+    item: z.object({ id: UUID, updatedAt: UPDATED_AT }),
+    cursor: UUID,
+    key: ({ id }) => id,
+    path: ({ id }) => `/reviews/${id}`,
+  },
+  authors: {
+    item: z.object({ id: UUID, updatedAt: UPDATED_AT }),
+    cursor: UUID,
+    key: ({ id }) => id,
+    path: ({ id }) => `/profiles/${id}`,
+  },
+  // Только произведения с опубликованными обзорами; id уникален лишь внутри type.
+  media: {
+    item: z.object({ type: MEDIA_TYPE, id: UUID, updatedAt: UPDATED_AT }),
+    cursor: z
+      .string()
+      .regex(/^[a-z_]+:[0-9a-fA-F-]{36}$/)
+      .transform((value) => {
+        const [type, id] = value.split(":");
+        return `${MEDIA_TYPE.parse(type)}:${UUID.parse(id)}`;
+      }),
+    key: ({ type, id }) => `${type}:${id}`,
+    path: ({ type, id }) => `/media-objects/${type}/${id}`,
+    optional: true,
+  },
+};
+const pageSchema = (entity) =>
+  z.object({
+    items: z.array(entity.item).max(1000),
+    nextCursor: z.union([z.literal(""), entity.cursor]),
+  });
+class EndpointMissing extends Error {}
 const XML_LIMIT = 50 * 1024 * 1024;
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
 
@@ -22,7 +74,7 @@ export function isSitemapPath(path) {
   return (
     path === "/sitemap.xml" ||
     path === "/sitemap-pages.xml" ||
-    /^\/sitemap-(reviews|authors)-[1-9][0-9]*\.xml$/.test(path)
+    /^\/sitemap-(reviews|authors|media)-[1-9][0-9]*\.xml$/.test(path)
   );
 }
 
@@ -51,8 +103,10 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
   let snapshot = null;
   let pending = null;
   let retryAt = 0;
+  const reportedMissing = new Set();
 
   async function loadPage(entity, cursor, generationSignal) {
+    const { optional } = ENTITIES[entity];
     const url = new URL(`${base}/v1/sitemap/${entity}`);
     url.searchParams.set("limit", "1000");
     if (cursor) url.searchParams.set("cursor", cursor);
@@ -84,11 +138,13 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
       }
       if (!response.ok) {
         await response.body?.cancel();
+        if (optional && (response.status === 404 || response.status === 422) && !cursor)
+          throw new EndpointMissing("Sitemap API endpoint is not deployed");
         throw new Error("Sitemap API request failed");
       }
       const text = await response.text();
       if (text.length > 256_000) throw new Error("Sitemap API page exceeds size limit");
-      return PAGE.parse(JSON.parse(text));
+      return pageSchema(ENTITIES[entity]).parse(JSON.parse(text));
     }
   }
 
@@ -102,7 +158,7 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
     ]);
     try {
       const groups = await Promise.all(
-        Object.entries(ROUTES).map(async ([entity, route]) => {
+        Object.entries(ENTITIES).map(async ([entity, config]) => {
           const names = [];
           let entries = [];
           let cursor = "";
@@ -117,14 +173,30 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
               throw new Error("Sitemap index exceeds protocol count limit");
           }
           do {
-            const page = await loadPage(entity, cursor, generation.signal);
-            for (const { id } of page.items) {
-              if (id <= previous || id <= cursor)
-                throw new Error("Sitemap IDs must advance in UUID order");
-              previous = id;
-              entries.push(
-                `<url><loc>${escapeHtml(new URL(`/${route}/${id}`, origin).href)}</loc></url>`,
-              );
+            let page;
+            try {
+              page = await loadPage(entity, cursor, generation.signal);
+            } catch (error) {
+              if (error instanceof EndpointMissing) {
+                // Один раз на процесс: сборка повторяется каждые 5 минут.
+                if (!reportedMissing.has(entity))
+                  console.warn(`Sitemap: /v1/sitemap/${entity} is unavailable, skipping`);
+                reportedMissing.add(entity);
+                return [];
+              }
+              throw error;
+            }
+            for (const item of page.items) {
+              const key = config.key(item);
+              if (key <= previous || key <= cursor)
+                throw new Error("Sitemap keys must advance in API order");
+              previous = key;
+              const loc = escapeHtml(new URL(config.path(item), origin).href);
+              // lastmod — только из API: выдуманная дата хуже отсутствующей.
+              const lastmod = item.updatedAt
+                ? `<lastmod>${escapeHtml(new Date(item.updatedAt).toISOString())}</lastmod>`
+                : "";
+              entries.push(`<url><loc>${loc}</loc>${lastmod}</url>`);
               if (entries.length === 50_000) flush();
             }
             if (

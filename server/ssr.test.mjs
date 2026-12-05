@@ -95,6 +95,8 @@ before(async () => {
         );
       if (entity === "authors")
         return json({ items: [{ id: authorId }], nextCursor: "" });
+      if (entity === "media")
+        return json({ items: [{ type: "movie", id: mediaId }], nextCursor: "" });
     }
     if (path === "/v1/media-objects/movie/99999999-9999-4999-8999-999999999999") return;
     if (path === `/v1/media-objects/movie/${mediaId}`) return json(media);
@@ -575,6 +577,7 @@ test("dynamic sitemap index and chunks are served ahead of static files with gue
     "/sitemap-pages.xml",
     "/sitemap-reviews-1.xml",
     "/sitemap-authors-1.xml",
+    "/sitemap-media-1.xml",
   ]) {
     const chunk = await page(path);
     assert.equal(chunk.response.status, 200);
@@ -583,15 +586,21 @@ test("dynamic sitemap index and chunks are served ahead of static files with gue
     assert.ok(!chunk.html.includes(`/profiles/${privateId}`));
     assert.ok(!chunk.html.includes("/search"));
   }
-  assert.ok(!index.includes("media-objects"));
+  assert.ok(index.includes("https://review-hub.ru/sitemap-media-1.xml"));
   const reviews = await page("/sitemap-reviews-1.xml");
   assert.ok(reviews.html.includes(`/reviews/${reviewId}`));
   assert.ok(!reviews.html.includes("/media-objects/"));
-  assert.equal((await page("/sitemap-media-objects-1.xml")).response.status, 404);
+  const titles = await page("/sitemap-media-1.xml");
+  assert.ok(
+    titles.html.includes(
+      `<loc>https://review-hub.ru/media-objects/movie/${mediaId}</loc>`,
+    ),
+  );
+  assert.equal((await page("/sitemap-media-2.xml")).response.status, 404);
   const sitemapCalls = calls
     .slice(start)
     .filter((call) => call.url.startsWith("/v1/sitemap/"));
-  assert.equal(sitemapCalls.length, 3);
+  assert.equal(sitemapCalls.length, 4);
   assert.ok(sitemapCalls.every((call) => !call.authorization && !call.cookie));
   assert.equal((await page("/sitemap-authors-2.xml")).response.status, 404);
   assert.equal((await page("/sitemap-unknown-1.xml")).response.status, 404);
