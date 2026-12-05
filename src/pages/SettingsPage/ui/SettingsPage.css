@@ -1,3 +1,9 @@
+.settings-page {
+  /* Промежуток между блоками; от него же считается место строки статуса. */
+  --settings-gap: var(--space-4);
+  gap: var(--settings-gap);
+}
+
 .settings-page__muted {
   margin: 0;
   color: var(--color-muted);
@@ -94,7 +100,7 @@
     max-width: 720px;
     margin-inline: 0;
     padding: 16px 0 40px;
-    gap: 24px;
+    --settings-gap: 24px;
   }
 
   .settings-page > h1 {
@@ -144,13 +150,25 @@
   }
 }
 
+/*
+ * Live-регион обязан быть в DOM до появления текста, но место в потоке ему
+ * не нужно: без высоты и с отрицательным отступом он не удваивает промежуток
+ * между блоками, а короткая строка статуса показывается внутри этого промежутка.
+ */
 .settings-page__save-status {
-  min-height: 1.45em;
+  position: relative;
+  height: 0;
+  margin-top: calc(-1 * var(--settings-gap));
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
 }
 
 .settings-page__save-status > span {
+  position: absolute;
+  top: calc(var(--settings-gap) / 2);
+  left: var(--space-4);
   display: inline-block;
+  translate: 0 -50%;
   animation: content-state-in var(--motion-duration-fast) var(--motion-ease);
 }
