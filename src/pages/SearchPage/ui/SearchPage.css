@@ -125,8 +125,8 @@
   background-image:
     linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--color-bg) min(calc(var(--backdrop-veil-top) + 10%), 100%), transparent),
-      color-mix(in srgb, var(--color-bg) min(calc(var(--backdrop-veil-bottom) + 5%), 100%), transparent)
+      color-mix(in srgb, var(--color-bg) 35%, transparent),
+      color-mix(in srgb, var(--color-bg) 60%, transparent)
     ),
     var(--search-row-backdrop);
   background-size: cover;

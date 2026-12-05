@@ -748,6 +748,8 @@ function ReviewsBlock({
             <li key={review.id} data-reveal-id={`review:${review.id}`}>
               <div
                 className={backdrop ? "shop-list-backdrop" : undefined}
+                // Подложки — тёмные картинки: поверх них всегда тёмная палитра.
+                data-theme={backdrop ? "dark" : undefined}
                 style={backdropStyle}
               >
                 <RemoteReviewCard

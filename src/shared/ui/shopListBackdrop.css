@@ -7,11 +7,10 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background-color: var(--color-bg);
-  background-image:
-    linear-gradient(
+  background-image: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--color-bg) var(--backdrop-veil-top), transparent),
-      color-mix(in srgb, var(--color-bg) var(--backdrop-veil-bottom), transparent)
+      color-mix(in srgb, var(--color-bg) 25%, transparent),
+      color-mix(in srgb, var(--color-bg) 55%, transparent)
     ),
     var(--shop-list-backdrop);
   background-size: cover;

@@ -461,6 +461,8 @@ function ReviewRow({ item }: { item: SearchReviewHit }) {
         backdrop ? "search-page__row search-page__row--backdrop" : "search-page__row"
       }
       to={`/reviews/${item.id}`}
+      // Подложки — тёмные картинки: поверх них всегда тёмная палитра.
+      data-theme={backdrop ? "dark" : undefined}
       style={
         backdrop
           ? { ["--search-row-backdrop" as string]: `url("${backdrop}")` }

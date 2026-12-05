@@ -21,6 +21,8 @@ export function FeedReviewItem({ review, viewerId }: FeedReviewItemProps) {
       />
       <div
         className={backdrop ? "shop-list-backdrop" : undefined}
+        // Подложки — тёмные картинки: поверх них всегда тёмная палитра.
+        data-theme={backdrop ? "dark" : undefined}
         style={backdropStyle(backdrop)}
       >
         <RemoteReviewCard

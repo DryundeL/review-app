@@ -159,6 +159,8 @@ export function ReviewPage() {
       className={
         backdrop ? "review-page screen review-page--backdrop" : "review-page screen"
       }
+      // Подложка автора — тёмная картинка на всю страницу: палитра всегда тёмная.
+      data-theme={backdrop ? "dark" : undefined}
       style={pageStyle}
     >
       <div className="review-page__author">

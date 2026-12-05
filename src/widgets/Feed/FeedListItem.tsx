@@ -27,6 +27,8 @@ export function FeedListItem({ list, viewerId }: FeedListItemProps) {
       <FeedAuthor authorId={list.authorId} author={list.author} viewerId={viewerId} />
       <div
         className={backdrop ? "shop-list-backdrop" : undefined}
+        // Подложки — тёмные картинки: поверх них всегда тёмная палитра.
+        data-theme={backdrop ? "dark" : undefined}
         style={backdropStyle(backdrop)}
       >
         <article className="feed-list">

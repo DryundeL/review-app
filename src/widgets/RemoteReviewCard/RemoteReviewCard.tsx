@@ -47,6 +47,8 @@ export function RemoteReviewCard({
   return (
     <article
       className={backdrop ? "remote-review remote-review--backdrop" : "remote-review"}
+      // Подложки — тёмные картинки: поверх них всегда тёмная палитра.
+      data-theme={backdrop ? "dark" : undefined}
       style={cardStyle}
     >
       <div className="remote-review__row">
