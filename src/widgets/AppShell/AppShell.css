@@ -171,5 +171,25 @@
     max-height: calc(100dvh - 2 * var(--desktop-gutter) - var(--safe-top));
     overflow-y: auto;
     scrollbar-width: none;
+    /*
+     * Скролл-контейнер обрезает тени карточек по своим краям, а нижний край
+     * рвёт карточку по живому. Поля, компенсированные отрицательными
+     * отступами, дают место теням; маска гасит низ, пока колонка прокручивается
+     * (если всё помещается, затухание приходится на пустое нижнее поле).
+     */
+    --rail-shadow-room: 16px;
+    --rail-fade: 32px;
+    margin: 0 calc(-1 * var(--rail-shadow-room));
+    padding: 0 var(--rail-shadow-room) var(--rail-fade);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--rail-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--rail-fade)),
+      transparent
+    );
   }
 }
