@@ -11,8 +11,8 @@
   background-image:
     linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--color-bg) 25%, transparent),
-      color-mix(in srgb, var(--color-bg) 55%, transparent)
+      color-mix(in srgb, var(--color-bg) var(--backdrop-veil-top), transparent),
+      color-mix(in srgb, var(--color-bg) var(--backdrop-veil-bottom), transparent)
     ),
     var(--review-page-backdrop);
   background-size: cover;
