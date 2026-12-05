@@ -1,0 +1,121 @@
+// Относительные импорты с `.ts`: файл тестируется `node --test` без алиасов.
+import type { MediaType } from "../../../shared/types/media.ts";
+import { reviewVisibleText } from "../../../shared/lib/reviewHtml.ts";
+import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
+import type {
+  CatalogMediaObject,
+  MediaObjectSummary,
+  RemoteReview,
+  RemoteReviewSummary,
+} from "./remote.ts";
+
+/**
+ * Типы schema.org, для которых Google поддерживает сниппеты отзывов:
+ * Movie, Book, VideoGame и подтипы CreativeWorkSeries.
+ */
+const SCHEMA_TYPE: Record<MediaType, string> = {
+  movie: "Movie",
+  anime_movie: "Movie",
+  cartoon_movie: "Movie",
+  series: "TVSeries",
+  dorama: "TVSeries",
+  anime_series: "TVSeries",
+  cartoon_series: "TVSeries",
+  book: "Book",
+  light_novel: "Book",
+  manga: "ComicSeries",
+  manhwa: "ComicSeries",
+  manhua: "ComicSeries",
+  comic: "ComicSeries",
+  game: "VideoGame",
+};
+
+const MAX_REVIEW_BODY = 5_000;
+
+function absolute(path: string, siteUrl: string): string {
+  return new URL(path, siteUrl).toString();
+}
+
+function mediaPath(media: { type: string; id: string }): string {
+  return `/media-objects/${encodeURIComponent(media.type)}/${encodeURIComponent(media.id)}`;
+}
+
+function rating(value: number) {
+  return { "@type": "Rating", ratingValue: value, bestRating: 10, worstRating: 1 };
+}
+
+function creativeWork(
+  media: MediaObjectSummary & { info?: CatalogMediaObject["info"] },
+  siteUrl: string,
+): Record<string, unknown> {
+  const year = media.info?.releaseYear ?? media.releaseYear;
+  const image = safeHttpsUrl(media.posterUrl);
+  return {
+    "@type": SCHEMA_TYPE[media.type] ?? "CreativeWork",
+    name: media.title,
+    url: absolute(mediaPath(media), siteUrl),
+    ...(media.originalTitle && media.originalTitle !== media.title
+      ? { alternateName: media.originalTitle }
+      : {}),
+    ...(year ? { dateCreated: String(year) } : {}),
+    ...(media.info?.genre ? { genre: media.info.genre } : {}),
+    ...(image ? { image } : {}),
+  };
+}
+
+function author(
+  review: { authorId: string; author?: { username: string } },
+  siteUrl: string,
+) {
+  return {
+    "@type": "Person",
+    name: review.author?.username ?? "",
+    url: absolute(`/profiles/${encodeURIComponent(review.authorId)}`, siteUrl),
+  };
+}
+
+/** Review для страницы обзора. Текст — только видимый без клика, без спойлеров. */
+export function reviewJsonLd(
+  review: RemoteReview,
+  siteUrl: string,
+): Record<string, unknown> {
+  const body = reviewVisibleText(review.body).slice(0, MAX_REVIEW_BODY);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Review",
+    url: absolute(`/reviews/${encodeURIComponent(review.id)}`, siteUrl),
+    ...(review.title.trim() ? { name: review.title.trim() } : {}),
+    ...(body ? { reviewBody: body } : {}),
+    itemReviewed: creativeWork(review.mediaObject, siteUrl),
+    ...(review.rating !== null ? { reviewRating: rating(review.rating) } : {}),
+    author: author(review, siteUrl),
+    publisher: { "@type": "Organization", name: "Review Hub", url: siteUrl },
+  };
+}
+
+/**
+ * Произведение со списком показанных на странице обзоров.
+ * AggregateRating не ставим: API отдаёт только топ, а не оценку по всем обзорам.
+ */
+export function mediaObjectJsonLd(
+  media: CatalogMediaObject,
+  reviews: RemoteReviewSummary[],
+  siteUrl: string,
+): Record<string, unknown> {
+  const items = reviews.filter((review) => review.author?.username);
+  return {
+    "@context": "https://schema.org",
+    ...creativeWork(media, siteUrl),
+    ...(items.length
+      ? {
+          review: items.map((review) => ({
+            "@type": "Review",
+            url: absolute(`/reviews/${encodeURIComponent(review.id)}`, siteUrl),
+            ...(review.title.trim() ? { name: review.title.trim() } : {}),
+            ...(review.rating !== null ? { reviewRating: rating(review.rating) } : {}),
+            author: author(review, siteUrl),
+          })),
+        }
+      : {}),
+  };
+}

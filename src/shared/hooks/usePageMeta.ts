@@ -12,9 +12,20 @@ export function usePageMeta(meta: PageMeta | null): void {
   const path = meta?.path;
   const image = meta?.image;
   const noindex = meta?.noindex;
+  const type = meta?.type;
+  // Строка вместо объекта: эффект не перезапускается от новой ссылки с тем же содержимым.
+  const jsonLd = meta?.jsonLd ? JSON.stringify(meta.jsonLd) : undefined;
 
   useEffect(() => {
     if (inactive) return;
-    applyPageMeta({ title, description, path, image, noindex });
-  }, [inactive, title, description, path, image, noindex]);
+    applyPageMeta({
+      title,
+      description,
+      path,
+      image,
+      noindex,
+      type,
+      jsonLd: jsonLd ? (JSON.parse(jsonLd) as Record<string, unknown>) : undefined,
+    });
+  }, [inactive, title, description, path, image, noindex, type, jsonLd]);
 }

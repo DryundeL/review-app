@@ -58,8 +58,7 @@ function decodeEntities(value: string): string {
   return value.replace(ENTITY_RE, (match, dec?: string, hex?: string, name?: string) => {
     if (name !== undefined) return NAMED[name.toLowerCase()] ?? match;
     const code = dec !== undefined ? Number(dec) : parseInt(hex ?? "", 16);
-    const valid =
-      code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+    const valid = code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
     return valid ? String.fromCodePoint(code) : match;
   });
 }
@@ -163,4 +162,38 @@ export function withSpoilers(nodes: ReviewHtmlNode[]): ReviewHtmlNode[] {
     });
   }
   return walk(nodes);
+}
+
+const BLOCK_TAGS = new Set<string>([
+  "p",
+  "br",
+  "blockquote",
+  "pre",
+  "h3",
+  "ul",
+  "ol",
+  "li",
+]);
+
+/**
+ * Видимый без клика текст отзыва для мета-описаний и разметки поисковиков:
+ * без тегов и без спойлеров ||…||, пробелы схлопнуты. Работает без DOM.
+ */
+export function reviewVisibleText(body: string): string {
+  const tree = isHtmlBody(body) ? parseReviewBodyHtml(body) : null;
+  const nodes = tree ? withSpoilers(tree) : withSpoilers([{ kind: "text", text: body }]);
+  const parts: string[] = [];
+  (function collect(list: ReviewHtmlNode[]) {
+    for (const node of list) {
+      if (node.kind === "text") parts.push(node.text);
+      else if (node.kind === "element") {
+        const block = BLOCK_TAGS.has(node.tag);
+        // Текст может стоять вне блоков: <h3>Плюсы</h3>Текст — без пробела слова склеятся.
+        if (block) parts.push(" ");
+        collect(node.children);
+        if (block) parts.push(" ");
+      }
+    }
+  })(nodes);
+  return parts.join("").replace(/\s+/g, " ").trim();
 }

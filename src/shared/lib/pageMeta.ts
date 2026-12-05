@@ -7,7 +7,13 @@ export type PageMeta = {
   path?: string;
   image?: string;
   noindex?: boolean;
+  /** og:type; обзоры — article, остальное — website. */
+  type?: "website" | "article";
+  /** Разметка schema.org для поисковиков; уходит в head как JSON-LD. */
+  jsonLd?: Record<string, unknown>;
 };
+
+const JSON_LD_ID = "page-jsonld";
 
 const SITE_NAME = "Review Hub";
 
@@ -52,16 +58,20 @@ export function resolvePageMeta(meta: PageMeta) {
   const image =
     meta.image?.trim() || new URL("/favicon.png", appConfig.siteUrl).toString();
   const robots = meta.noindex ? "noindex, nofollow" : "index, follow";
+  const type = meta.type ?? "website";
+  // Закрытой странице разметка не нужна: не даём поисковику данные, которые он не покажет.
+  const jsonLd = meta.noindex ? undefined : meta.jsonLd;
 
-  return { title, description, canonical, image, robots };
+  return { title, description, canonical, image, robots, type, jsonLd };
 }
 
 export function applyPageMeta(meta: PageMeta): void {
-  const { title, description, canonical, image, robots } = resolvePageMeta(meta);
+  const { title, description, canonical, image, robots, type, jsonLd } =
+    resolvePageMeta(meta);
   document.title = title;
   upsertMeta("name", "description", description);
   upsertMeta("name", "robots", robots);
-  upsertMeta("property", "og:type", "website");
+  upsertMeta("property", "og:type", type);
   upsertMeta("property", "og:site_name", SITE_NAME);
   upsertMeta("property", "og:title", title);
   upsertMeta("property", "og:description", description);
@@ -72,6 +82,23 @@ export function applyPageMeta(meta: PageMeta): void {
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:image", image);
   upsertLink("canonical", canonical);
+  syncJsonLd(jsonLd);
+}
+
+/** textContent не разбирается как HTML, поэтому строки API не могут закрыть тег. */
+function syncJsonLd(jsonLd: Record<string, unknown> | undefined): void {
+  let el = document.getElementById(JSON_LD_ID);
+  if (!jsonLd) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("script");
+    el.id = JSON_LD_ID;
+    el.setAttribute("type", "application/ld+json");
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(jsonLd);
 }
 
 /** Мета по pathname для публичных и служебных экранов. */

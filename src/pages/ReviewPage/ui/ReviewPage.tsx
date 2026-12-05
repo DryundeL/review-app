@@ -2,12 +2,14 @@ import { FollowButton } from "@/features/follow-user";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getReview, viewReview, voteReview } from "@/entities/review";
+import { getReview, reviewJsonLd, viewReview, voteReview } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { ReportReviewControl } from "@/features/report-review";
 import { ApiError } from "@/shared/api";
+import { appConfig } from "@/shared/config";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
+import { reviewVisibleText } from "@/shared/lib/reviewHtml";
 import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
 import { mediaTypeLabel } from "@/shared/types";
 import {
@@ -49,14 +51,24 @@ export function ReviewPage() {
     }
     const review = reviewQuery.data;
     const mediaTitle = review.mediaObject.title.trim() || tr("Произведение", "Title");
+    const reviewTitle = review.title.trim();
+    // В выдаче ищут по названию произведения, поэтому оно идёт первым.
+    const heading = `«${mediaTitle}» — ${tr("обзор", "review")}`;
+    const ratingText =
+      review.rating !== null ? `${tr("Оценка", "Rating")} ${review.rating}/10.` : "";
     return {
       path,
-      title: review.title.trim() || mediaTitle,
+      title:
+        reviewTitle && reviewTitle !== mediaTitle
+          ? `${heading}: ${reviewTitle}`
+          : heading,
       description: truncateMeta(
-        `${mediaTitle} · ${tr("оценка", "rating")} ${review.rating}/10. ${review.title}`.trim(),
+        `${ratingText} ${reviewVisibleText(review.body) || reviewTitle}`.trim(),
       ),
       image: safeHttpsUrl(review.mediaObject.posterUrl),
       noindex: review.status !== "published",
+      type: "article",
+      jsonLd: reviewJsonLd(review, appConfig.siteUrl),
     };
   }, [reviewId, reviewQuery.data, reviewQuery.isError]);
 

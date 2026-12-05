@@ -30,7 +30,10 @@ function documentLocale(locale) {
   return locale === "en" ? "en" : "ru";
 }
 
-export function renderHead({ title, description, canonical, image, robots }, locale) {
+export function renderHead(
+  { title, description, canonical, image, robots, type = "website", jsonLd },
+  locale,
+) {
   const meta = (attribute, name, content) =>
     `<meta ${attribute}="${name}" content="${escapeHtml(content)}">`;
   return [
@@ -38,7 +41,7 @@ export function renderHead({ title, description, canonical, image, robots }, loc
     `<link rel="canonical" href="${escapeHtml(canonical)}">`,
     meta("name", "description", description),
     meta("name", "robots", robots),
-    meta("property", "og:type", "website"),
+    meta("property", "og:type", type === "article" ? "article" : "website"),
     meta("property", "og:site_name", "Review Hub"),
     meta("property", "og:locale", documentLocale(locale) === "en" ? "en_US" : "ru_RU"),
     meta("property", "og:title", title),
@@ -49,6 +52,12 @@ export function renderHead({ title, description, canonical, image, robots }, loc
     meta("name", "twitter:title", title),
     meta("name", "twitter:description", description),
     meta("name", "twitter:image", image),
+    // serializeState экранирует < > &: строки API не закроют script.
+    ...(jsonLd
+      ? [
+          `<script id="page-jsonld" type="application/ld+json">${serializeState(jsonLd)}</script>`,
+        ]
+      : []),
   ].join("\n");
 }
 

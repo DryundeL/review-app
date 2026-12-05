@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseReviewBodyHtml, withSpoilers, type ReviewHtmlNode } from "./reviewHtml.ts";
+import {
+  parseReviewBodyHtml,
+  reviewVisibleText,
+  withSpoilers,
+  type ReviewHtmlNode,
+} from "./reviewHtml.ts";
 
 const text = (value: string): ReviewHtmlNode => ({ kind: "text", text: value });
 const el = (tag: string, ...children: ReviewHtmlNode[]): ReviewHtmlNode =>
@@ -21,8 +26,10 @@ test("разбирает формат review-api: разрешённые тег�
 
 test("декодирует сущности, которые экранирует review-api", () => {
   assert.deepEqual(
-    parseReviewBodyHtml("<p>&lt;script&gt; &amp; &#39;a&#39; &#34;b&#34; &quot;c&quot; &#x41;&nbsp;</p>"),
-    [el("p", text("<script> & 'a' \"b\" \"c\" A "))],
+    parseReviewBodyHtml(
+      "<p>&lt;script&gt; &amp; &#39;a&#39; &#34;b&#34; &quot;c&quot; &#x41;&nbsp;</p>",
+    ),
+    [el("p", text('<script> & \'a\' "b" "c" A '))],
   );
   // Неизвестная именованная сущность остаётся как есть — это просто текст.
   assert.deepEqual(parseReviewBodyHtml("<p>&copy;</p>"), [el("p", text("&copy;"))]);
@@ -51,7 +58,9 @@ test("незакрытые теги закрываются в конце, лиш
   assert.deepEqual(parseReviewBodyHtml("<p>a<strong>b"), [
     el("p", text("a"), el("strong", text("b"))),
   ]);
-  assert.deepEqual(parseReviewBodyHtml("<p>a</em>b</p>"), [el("p", text("a"), text("b"))]);
+  assert.deepEqual(parseReviewBodyHtml("<p>a</em>b</p>"), [
+    el("p", text("a"), text("b")),
+  ]);
   assert.deepEqual(parseReviewBodyHtml("<p><em>a</p>b"), [
     el("p", el("em", text("a"))),
     text("b"),
@@ -79,4 +88,27 @@ test("незакрытый спойлер остаётся текстом", () =
   const tree = parseReviewBodyHtml("<p>a || b</p>");
   assert.ok(tree);
   assert.deepEqual(withSpoilers(tree), [el("p", text("a || b"))]);
+});
+
+test("reviewVisibleText: текст без тегов и спойлеров, блоки разделены пробелом", () => {
+  assert.equal(
+    reviewVisibleText(
+      "<h3>Итог</h3><p>Финал: ||герой выживает|| и&nbsp;всё</p><p>&lt;b&gt;</p>",
+    ),
+    "Итог Финал: и всё <b>",
+  );
+  assert.equal(
+    reviewVisibleText("Старый   текст ||секрет|| конец"),
+    "Старый текст конец",
+  );
+  // Не формат review-api — тело остаётся текстом, теги не исполняются.
+  assert.equal(
+    reviewVisibleText('<img src=x onerror="a()">x'),
+    '<img src=x onerror="a()">x',
+  );
+  assert.equal(
+    reviewVisibleText("<h3>Плюсы</h3>Сюжет<h3>Минусы</h3>Нет"),
+    "Плюсы Сюжет Минусы Нет",
+  );
+  assert.equal(reviewVisibleText(""), "");
 });

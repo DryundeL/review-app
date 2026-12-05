@@ -16,6 +16,7 @@ export { addPublication, publishLocal, readLibrary, useLibrary } from "./model/l
 export type { Library } from "./model/library";
 export { mediaMetaLine } from "./model/mediaLabel";
 export { matchesQuery } from "./model/search";
+export { mediaObjectJsonLd, reviewJsonLd } from "./model/structuredData";
 export type { Review, ReviewBlock, ReviewComment } from "./model/types";
 export type {
   CatalogMediaObject,

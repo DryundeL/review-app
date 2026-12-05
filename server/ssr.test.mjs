@@ -55,6 +55,17 @@ const review = {
   viewsCount: 10,
   body: "<h3>Содержание</h3><p>Текст рецензии доступен без JavaScript</p>",
 };
+const emptyMediaId = "11111111-1111-4111-8111-000000000001";
+const mediaTitle = "Матрица SSR (1999) — отзывы и оценки · Review Hub";
+
+function jsonLd(html) {
+  const match = html.match(
+    /<script id="page-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/,
+  );
+  assert.ok(match, "page JSON-LD is present");
+  assert.ok(!match[1].includes("<"));
+  return JSON.parse(match[1]);
+}
 let api;
 let app;
 let base;
@@ -93,6 +104,10 @@ before(async () => {
         id: xssId,
         title: '</script><script>alert("xss")</script>',
       });
+    if (path === `/v1/media-objects/movie/${emptyMediaId}`)
+      return json({ ...media, id: emptyMediaId });
+    if (path === `/v1/media-objects/movie/${emptyMediaId}/top-reviews`)
+      return json({ items: [] });
     if (path.endsWith("/top-reviews")) return json({ items: [review] });
     if (path === `/v1/reviews/${reviewId}`) return json(review);
     if (path === `/v1/reviews/${spoilerReviewId}`)
@@ -221,9 +236,32 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
   assert.match(home.html, /aria-pressed="true">Все типы<\/button>/);
   assert.ok(home.html.includes('name="description" content="Review Hub (Ревью Хаб)'));
   const { html } = await page(`/media-objects/movie/${mediaId}`);
-  assert.ok(html.includes(`<title>${media.title} · Review Hub</title>`));
+  assert.ok(html.includes(`<title>${mediaTitle}</title>`));
   assert.ok(html.includes(`href="https://review-hub.ru/media-objects/movie/${mediaId}"`));
-  assert.ok(html.includes('property="og:title" content="Матрица SSR · Review Hub"'));
+  assert.ok(html.includes(`property="og:title" content="${mediaTitle}"`));
+  const reviewPage = await page(`/reviews/${reviewId}`);
+  assert.ok(
+    reviewPage.html.includes(
+      "<title>«Матрица SSR» — обзор: Опубликованный обзор SSR · Review Hub</title>",
+    ),
+  );
+  assert.ok(
+    reviewPage.html.includes(
+      'name="description" content="Оценка 9/10. Содержание Текст рецензии доступен без JavaScript"',
+    ),
+  );
+  assert.ok(reviewPage.html.includes('property="og:type" content="article"'));
+  const reviewLd = jsonLd(reviewPage.html);
+  assert.equal(reviewLd["@type"], "Review");
+  assert.equal(reviewLd.reviewRating.ratingValue, 9);
+  assert.equal(reviewLd.itemReviewed["@type"], "Movie");
+  assert.equal(reviewLd.author.url, `https://review-hub.ru/profiles/${authorId}`);
+});
+
+test("review JSON-LD and description never reveal spoilers", async () => {
+  const { html } = await page(`/reviews/${spoilerReviewId}`);
+  assert.ok(!jsonLd(html).reviewBody.includes("герой выживает"));
+  assert.ok(!html.match(/name="description" content="[^"]*герой выживает/));
 });
 
 test("SSR picks the interface language from Accept-Language without leaking it across requests", async () => {
@@ -257,12 +295,21 @@ test("SSR picks the interface language from Accept-Language without leaking it a
   assert.ok(notFound.html.includes("This page is unavailable or does not exist"));
 });
 
-test("media object pages are rendered for guests but excluded from indexing", async () => {
+test("media object pages are indexed only when they show published reviews", async () => {
   const { response, html } = await page(`/media-objects/movie/${mediaId}`);
   assert.equal(response.status, 200);
   assert.ok(html.includes(media.title));
-  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
-  assert.ok(html.includes('name="robots" content="noindex, nofollow"'));
+  assert.equal(response.headers.get("x-robots-tag"), null);
+  assert.ok(html.includes('name="robots" content="index, follow"'));
+  const ld = jsonLd(html);
+  assert.equal(ld["@type"], "Movie");
+  assert.equal(ld.dateCreated, "1999");
+  assert.equal(ld.review.length, 1);
+
+  const empty = await page(`/media-objects/movie/${emptyMediaId}`);
+  assert.equal(empty.response.status, 200);
+  assert.equal(empty.response.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.doesNotMatch(empty.html, /id="page-jsonld"/);
 });
 
 test("SSR renders public list template and result pages for guests", async () => {
@@ -388,7 +435,7 @@ test("request caches and metadata are isolated under parallel SSR", async () => 
   ]);
   assert.ok(!work.html.includes('"queryKey":["profile"'));
   assert.ok(!author.html.includes('"queryKey":["media-object"'));
-  assert.ok(work.html.includes(`<title>${media.title} · Review Hub</title>`));
+  assert.ok(work.html.includes(`<title>${mediaTitle}</title>`));
   assert.ok(author.html.includes("<title>Автор SSR · Review Hub</title>"));
 });
 
@@ -397,6 +444,7 @@ test("API text and serialized hydration state cannot inject script or meta tags"
   assert.equal(response.status, 200);
   assert.ok(!html.includes('<script>alert("xss")</script>'));
   assert.ok(html.includes("&lt;/script&gt;"));
+  assert.equal(jsonLd(html).name, '</script><script>alert("xss")</script>');
   const state = html.match(
     /<script id="__REVIEW_SSR__" type="application\/json">([\s\S]*?)<\/script>/,
   )[1];

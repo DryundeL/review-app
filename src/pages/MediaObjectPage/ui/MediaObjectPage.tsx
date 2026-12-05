@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { getMediaObject, getMediaTopReviews } from "@/entities/review";
+import { getMediaObject, getMediaTopReviews, mediaObjectJsonLd } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
+import { appConfig } from "@/shared/config";
+import { truncateMeta } from "@/shared/lib/pageMeta";
+import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
 import { mediaTypeLabel } from "@/shared/types";
 import { Button, MediaPoster } from "@/shared/ui";
 import { FeedReviewItem } from "@/widgets/Feed";
@@ -45,15 +48,26 @@ export function MediaObjectPage() {
       !(error instanceof ApiError && error.status === 404) && count < 2,
   });
   const media = mediaQuery.data;
+  const shownReviews = topQuery.data?.items.slice(0, 5) ?? [];
+  const year = media?.info.releaseYear;
+  const heading = media ? `${media.title}${year ? ` (${year})` : ""}` : "";
   usePageMeta({
     path: `/media-objects/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`,
-    title: media?.title ?? tr("Произведение", "Title"),
+    title: media
+      ? `${heading} — ${tr("отзывы и оценки", "reviews and ratings")}`
+      : tr("Произведение", "Title"),
     description: media
-      ? `${tr("Информация и популярные обзоры", "Details and popular reviews")}: ${media.title}`
+      ? truncateMeta(
+          `${mediaTypeLabel(media.type)} «${media.title}»${media.originalTitle && media.originalTitle !== media.title ? ` (${media.originalTitle})` : ""}${year ? `, ${year}` : ""}. ${tr(
+            "Обзоры и оценки читателей Review Hub",
+            "Reader reviews and ratings on Review Hub",
+          )}${media.info.genre ? `. ${tr("Жанр", "Genre")}: ${media.info.genre}` : ""}.`,
+        )
       : undefined,
-    image: media?.posterUrl,
-    // Страницы произведений — каталог без авторского контента, в индекс не идут.
-    noindex: true,
+    image: safeHttpsUrl(media?.posterUrl),
+    // Без опубликованных обзоров страница — только карточка каталога: в индекс не идёт.
+    noindex: !media || shownReviews.length === 0,
+    jsonLd: media ? mediaObjectJsonLd(media, shownReviews, appConfig.siteUrl) : undefined,
   });
   return (
     <section className="media-page screen" aria-busy={mediaQuery.isLoading}>
@@ -119,7 +133,7 @@ export function MediaObjectPage() {
           {topQuery.data && !topQuery.isError ? (
             topQuery.data.items.length ? (
               <ul className="media-page__reviews">
-                {topQuery.data.items.slice(0, 5).map((review) => (
+                {shownReviews.map((review) => (
                   <li key={review.id}>
                     <FeedReviewItem review={review} viewerId={profile?.id ?? null} />
                   </li>
