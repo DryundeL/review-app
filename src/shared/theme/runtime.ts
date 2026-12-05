@@ -11,7 +11,7 @@ import {
 /** Фон под системными панелями; совпадает с --color-bg и public/theme-bootstrap.js. */
 const CHROME_COLOR: Record<ResolvedTheme, `#${string}`> = {
   dark: "#0a0c0b",
-  light: "#f4f6f4",
+  light: "#e9edea",
 };
 
 const listeners = new Set<() => void>();

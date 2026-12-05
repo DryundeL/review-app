@@ -87,7 +87,7 @@
   background: var(--glass-bg);
   box-shadow:
     var(--glass-shadow),
-    0 12px 24px rgb(0 0 0 / 24%);
+    var(--glass-float-shadow);
   -webkit-backdrop-filter: blur(8px) saturate(180%);
   backdrop-filter: blur(8px) saturate(180%);
 }
@@ -219,17 +219,23 @@
     align-self: start;
     display: flex;
     flex-direction: column;
-    width: 100%;
     height: auto;
     max-height: calc(
       100dvh - 2 * var(--desktop-gutter) - var(--safe-top) - var(--safe-bottom)
     );
-    padding: 0;
     gap: 16px;
     transform: none;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
+    /*
+     * Скролл-контейнер обрезает тени по своим краям. Поля внутри колонки,
+     * компенсированные отрицательными отступами, дают теням место.
+     */
+    width: calc(100% + 2 * var(--nav-shadow-room));
+    margin: 0 calc(-1 * var(--nav-shadow-room));
+    padding: 0 var(--nav-shadow-room) var(--nav-shadow-room);
+    --nav-shadow-room: 16px;
   }
 
   .bottom-nav__panel {
