@@ -9,6 +9,7 @@ import {
 } from "@/shared/i18n";
 import { readStoredLocale } from "@/shared/i18n/LocaleProvider";
 import { getAccessToken } from "@/shared/api/session";
+import { applyThemePreference, readThemePreference } from "@/shared/theme";
 import "@/app/styles/index.css";
 
 const rootElement = document.getElementById("root");
@@ -42,6 +43,9 @@ function start(root: HTMLElement) {
   );
   setLocaleProvider(() => locale);
   document.documentElement.lang = locale;
+  // public/theme-bootstrap.js уже выставил тему; здесь — слушатели системной
+  // темы и цвета Telegram, которые доступны только после загрузки SDK.
+  applyThemePreference(readThemePreference());
   if (authenticatedStart) {
     // Авторизация начинается с прелоудера, без гидратации гостевого интерфейса.
     root.replaceChildren();

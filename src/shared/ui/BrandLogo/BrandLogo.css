@@ -1,0 +1,13 @@
+.brand-logo {
+  object-fit: contain;
+}
+
+/* Двойной класс: перебивает display из классов места использования. */
+.brand-logo.brand-logo--light,
+[data-theme="light"] .brand-logo.brand-logo--dark {
+  display: none;
+}
+
+[data-theme="light"] .brand-logo.brand-logo--light {
+  display: block;
+}

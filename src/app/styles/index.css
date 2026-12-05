@@ -10,17 +10,6 @@
   controls min-height 44px; FAB 56px + ring color-bg
 */
 :root {
-  color-scheme: dark;
-  --color-bg: #0a0c0b;
-  --color-surface: #161a18;
-  --color-surface-2: #1e2421;
-  --color-border: #2a322e;
-  --color-text: #f4f6f4;
-  --color-muted: #8b968f;
-  --color-accent: #b7e4c7;
-  --color-on-accent: #0a0c0b;
-  --color-gold: #d3ac76;
-  --color-danger: #e35d6a;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -35,12 +24,6 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --shell: 480px;
-  --glass-bg: linear-gradient(135deg, rgb(255 255 255 / 7%),
-    rgb(255 255 255 / 1%) 42%, rgb(255 255 255 / 3%));
-  --glass-border: rgb(255 255 255 / 22%);
-  --glass-shadow: inset 0 1px 1px rgb(255 255 255 / 28%),
-    inset 1px 0 1px rgb(255 255 255 / 10%),
-    inset 0 -1px 1px rgb(255 255 255 / 12%), 0 4px 16px rgb(0 0 0 / 12%);
   /* Motion: press feedback, state changes, and larger transitions. */
   --motion-duration-fast: 160ms;
   --motion-duration-normal: 240ms;
@@ -50,6 +33,78 @@
   --glass-ease: var(--motion-ease);
   --nav-height: 64px;
   --fab-size: 56px;
+}
+
+/* Цвета: :root — тёмная тема по умолчанию; data-theme на элементе переключает поддерево. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0a0c0b;
+  --color-surface: #161a18;
+  --color-surface-2: #1e2421;
+  --color-border: #2a322e;
+  --color-text: #f4f6f4;
+  --color-muted: #8b968f;
+  --color-accent: #b7e4c7;
+  --color-on-accent: #0a0c0b;
+  --color-gold: #d3ac76;
+  --color-danger: #e35d6a;
+  --glass-bg: linear-gradient(135deg, rgb(255 255 255 / 7%),
+    rgb(255 255 255 / 1%) 42%, rgb(255 255 255 / 3%));
+  --glass-border: rgb(255 255 255 / 22%);
+  --glass-shadow: inset 0 1px 1px rgb(255 255 255 / 28%),
+    inset 1px 0 1px rgb(255 255 255 / 10%),
+    inset 0 -1px 1px rgb(255 255 255 / 12%), 0 4px 16px rgb(0 0 0 / 12%);
+  --glass-hover-glow: inset 0 1px 8px rgb(255 255 255 / 8%);
+  /* Текст и иконки на стекле, которое лежит поверх произвольного контента. */
+  --glass-fg: #fff;
+  --glass-fg-muted: rgb(255 255 255 / 72%);
+  --glass-fg-shadow: 0 1px 4px rgb(0 0 0 / 80%);
+  --glass-icon-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
+  --glass-border-strong: rgb(255 255 255 / 40%);
+  --glass-tint: rgb(255 255 255 / 14%);
+  /* Затемнение под модалками и меню поверх контента. */
+  --color-scrim: rgb(0 0 0 / 55%);
+  --shadow-elevated: 0 24px 80px rgb(0 0 0 / 45%);
+  /* Непрозрачная подложка стекла, когда blur выключен. */
+  --glass-solid: rgb(22 22 28 / 94%);
+  /* Лёгкая подсветка строки при наведении. */
+  --color-hover: rgb(255 255 255 / 5%);
+}
+
+/*
+  Светлая тема: data-theme ставит public/theme-bootstrap.js до первой отрисовки.
+  accent/gold/danger темнее, чем в тёмной: они используются как цвет текста,
+  и на светлом фоне им нужен контраст не ниже 4.5:1.
+*/
+[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f4f6f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #e9eeea;
+  --color-border: #d5ddd8;
+  --color-text: #121614;
+  --color-muted: #5b6760;
+  --color-accent: #2f7a53;
+  --color-on-accent: #ffffff;
+  --color-gold: #94641f;
+  --color-danger: #c42f3e;
+  --glass-bg: linear-gradient(135deg, rgb(255 255 255 / 92%),
+    rgb(255 255 255 / 70%) 42%, rgb(255 255 255 / 82%));
+  --glass-border: rgb(18 22 20 / 12%);
+  --glass-shadow: inset 0 1px 1px rgb(255 255 255 / 90%),
+    0 1px 2px rgb(18 22 20 / 6%), 0 4px 16px rgb(18 22 20 / 6%);
+  --glass-hover-glow: 0 6px 18px rgb(18 22 20 / 8%);
+  --glass-fg: var(--color-text);
+  --glass-fg-muted: var(--color-muted);
+  --glass-fg-shadow: none;
+  --glass-icon-shadow: none;
+  --glass-border-strong: rgb(18 22 20 / 28%);
+  --glass-tint: rgb(18 22 20 / 6%);
+  --color-scrim: rgb(18 22 20 / 35%);
+  --shadow-elevated: 0 24px 80px rgb(18 22 20 / 18%);
+  --glass-solid: rgb(255 255 255 / 94%);
+  --color-hover: rgb(18 22 20 / 4%);
 }
 
 *,
@@ -344,7 +399,7 @@ p {
   :is(.ui-button, .chip, .feed__filter-btn, .feed__chip, .search-page__tab):hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
     transform: translateY(-1px);
     background-position: 0 0;
-    box-shadow: var(--glass-shadow), inset 0 1px 8px rgb(255 255 255 / 8%);
+    box-shadow: var(--glass-shadow), var(--glass-hover-glow);
   }
 }
 

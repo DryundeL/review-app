@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import authBgUrl from "@/assets/auth-background.webp";
-import logoUrl from "@/assets/review-hub-logo.png";
+import logoUrl from "@/assets/review-hub-logo.webp";
 import { AppImage, Button, useImagePhase } from "@/shared/ui";
 import { usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
@@ -42,8 +42,9 @@ export function LoginScreen() {
     document.getElementById("login-action")?.focus();
   }, [emailLogin, showBrowserLogin, showRetry, session.phase]);
 
+  // Экран лежит на тёмной фотографии: палитра всегда тёмная.
   return (
-    <main className="login-screen">
+    <main className="login-screen" data-theme="dark">
       <div className="login-screen__bg" aria-hidden>
         <span
           className={
@@ -68,8 +69,8 @@ export function LoginScreen() {
               className="login-screen__logo"
               src={logoUrl}
               alt="Review Hub"
-              width={2172}
-              height={724}
+              width={768}
+              height={256}
               objectFit="contain"
             />
           </h1>

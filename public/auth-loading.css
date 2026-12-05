@@ -46,6 +46,19 @@
   animation: auth-loading-slide 1.4s ease-in-out infinite;
 }
 
+/* Светлая тема (public/theme-bootstrap.js): экран загрузки не мигает тёмным. */
+html[data-theme="light"] .auth-loading {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(47 122 83 / 8%), transparent 60%), #f4f6f4;
+  color: #121614;
+}
+html[data-theme="light"] .auth-loading__track {
+  background: rgb(47 122 83 / 14%);
+}
+html[data-theme="light"] .auth-loading__track::after {
+  background: #2f7a53;
+}
+
 #telegram-startup {
   display: none;
 }

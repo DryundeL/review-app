@@ -44,7 +44,7 @@
 }
 
 .right-rail__row:hover {
-  background: rgb(255 255 255 / 5%);
+  background: var(--color-hover);
 }
 
 .right-rail__row:focus-visible,

@@ -234,6 +234,11 @@
     background-color: rgb(255 255 255 / 3%);
   }
 
+  [data-theme="light"] .notes__link:hover,
+  [data-theme="light"] .notes__link:focus-visible {
+    background-color: var(--color-hover);
+  }
+
   .notes__link--unread {
     border-left: 3px solid var(--color-accent);
     background: var(--glass-bg);

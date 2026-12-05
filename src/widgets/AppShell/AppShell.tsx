@@ -8,13 +8,12 @@ import {
   useNavigationType,
 } from "react-router-dom";
 import { ContentPreferencesOnboarding } from "@/features/content-preferences/ContentPreferences";
-import logoUrl from "@/assets/review-hub-logo.png";
 import { refreshSessionProfile } from "@/features/auth";
 import { useMediaQuery, usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
 import { refreshHomeFeed } from "@/shared/lib/refreshHome";
 import { createRouteScrollRestoration } from "@/shared/lib/routeScroll";
-import { AppImage } from "@/shared/ui";
+import { BrandLogo } from "@/shared/ui";
 import { BottomNavigation } from "@/widgets/BottomNavigation";
 import { RightRail } from "@/widgets/RightRail";
 import "./AppShell.css";
@@ -169,14 +168,7 @@ export function AppShell() {
               refreshHomeFeed(queryClient);
             }}
           >
-            <AppImage
-              className="app-shell__logo"
-              src={logoUrl}
-              alt="Review Hub"
-              width={2172}
-              height={724}
-              objectFit="contain"
-            />
+            <BrandLogo className="app-shell__logo" />
           </NavLink>
         </div>
       </header>

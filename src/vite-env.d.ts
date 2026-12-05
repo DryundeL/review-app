@@ -37,12 +37,17 @@ type TelegramSafeAreaInset = {
 };
 
 type TelegramWebAppEvent =
-  "viewportChanged" | "safeAreaChanged" | "contentSafeAreaChanged" | "fullscreenChanged";
+  | "viewportChanged"
+  | "safeAreaChanged"
+  | "contentSafeAreaChanged"
+  | "fullscreenChanged"
+  | "themeChanged";
 
 type TelegramWebApp = {
   initData: string;
   initDataUnsafe?: { user?: TelegramWebAppUser };
   themeParams?: TelegramThemeParams;
+  colorScheme?: "light" | "dark";
   /** ios | android | android_x | macos | tdesktop | weba | webk | … */
   platform?: string;
   isFullscreen?: boolean;

@@ -11,16 +11,31 @@ import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import "./SettingsPage.css";
 import { tr } from "@/shared/i18n";
+import {
+  applyThemePreference,
+  isThemePreference,
+  useThemePreference,
+  type ThemePreference,
+} from "@/shared/theme";
 
 const LANGUAGE_OPTIONS = [
   { value: "ru", label: "Русский" },
   { value: "en", label: "English" },
 ] as const;
 
+function themeOptions(): ReadonlyArray<{ value: ThemePreference; label: string }> {
+  return [
+    { value: "system", label: tr("Как в системе", "System") },
+    { value: "dark", label: tr("Тёмная", "Dark") },
+    { value: "light", label: tr("Светлая", "Light") },
+  ];
+}
+
 export function SettingsPage() {
   const { profile } = useAuthSession();
   const queryClient = useQueryClient();
   const [saveError, setSaveError] = useState<string | null>(null);
+  const theme = useThemePreference();
 
   const settingsQuery = useQuery({
     queryKey: ["settings"],
@@ -29,6 +44,13 @@ export function SettingsPage() {
 
   const saveMutation = useMutation({
     mutationFn: (input: PatchSettingsInput) => patchSettings(input),
+    // Тема меняется сразу, до ответа сервера; при ошибке — возврат к прежней.
+    onMutate: (input) => {
+      if (!input.theme) return { previousTheme: null };
+      const previousTheme = theme;
+      applyThemePreference(input.theme);
+      return { previousTheme };
+    },
     onSuccess: (data, input) => {
       setSaveError(null);
       queryClient.setQueryData(["settings"], data);
@@ -37,7 +59,8 @@ export function SettingsPage() {
         void queryClient.invalidateQueries({ queryKey: ["profile"] });
       }
     },
-    onError: (error) => {
+    onError: (error, _input, context) => {
+      if (context?.previousTheme) applyThemePreference(context.previousTheme);
       setSaveError(messageFromError(error));
     },
   });
@@ -50,6 +73,7 @@ export function SettingsPage() {
   const knownLanguage = settings
     ? LANGUAGE_OPTIONS.some((option) => option.value === settings.language)
     : false;
+  const themeLabel = themeOptions().find((option) => option.value === theme)?.label;
   const settingsFailed = settingsQuery.isError || (!settingsQuery.isLoading && !settings);
 
   return (
@@ -137,6 +161,40 @@ export function SettingsPage() {
               </select>
               <span className="settings-page__select-face" aria-hidden>
                 {languageLabel}
+                <SelectCaret />
+              </span>
+            </label>
+          </li>
+
+          <li className="settings-page__row">
+            <div className="settings-page__copy">
+              <span className="settings-page__label">{tr("Тема", "Theme")}</span>
+              <span className="settings-page__hint">
+                {tr("Оформление интерфейса", "Interface appearance")}
+              </span>
+            </div>
+            <label className="settings-page__select">
+              <span className="sr-only">{tr("Тема", "Theme")}</span>
+              <select
+                value={theme}
+                aria-label={tr("Тема", "Theme")}
+                aria-busy={saveMutation.isPending}
+                disabled={saveMutation.isPending}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (isThemePreference(next) && next !== theme) {
+                    saveMutation.mutate({ theme: next });
+                  }
+                }}
+              >
+                {themeOptions().map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className="settings-page__select-face" aria-hidden>
+                {themeLabel}
                 <SelectCaret />
               </span>
             </label>

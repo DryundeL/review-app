@@ -1,11 +1,10 @@
 import { useRef, useState, type CSSProperties } from "react";
-import logoUrl from "@/assets/review-hub-logo.png";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NavLink, useLocation } from "react-router-dom";
 import { fetchUnreadNotificationsCount } from "@/entities/settings";
 import { useAuthSession, refreshSessionProfile } from "@/features/auth";
 import { refreshQueriesForPath } from "@/shared/lib/refreshHome";
-import { AppImage } from "@/shared/ui";
+import { BrandLogo } from "@/shared/ui";
 import { AccountMenu } from "./AccountMenu";
 import { CreateMenu } from "./CreateMenu";
 import "./BottomNavigation.css";
@@ -72,14 +71,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
           className="bottom-nav__brand"
           aria-label={tr("Review Hub — главная", "Review Hub — home")}
         >
-          <AppImage
-            className="bottom-nav__logo"
-            src={logoUrl}
-            alt="Review Hub"
-            width={2172}
-            height={724}
-            objectFit="contain"
-          />
+          <BrandLogo className="bottom-nav__logo" />
         </NavLink>
         <div
           className="bottom-nav__items"

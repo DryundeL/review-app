@@ -14,6 +14,7 @@ import {
   parseUnreadCountText,
 } from "./parseSettings";
 import { tr } from "@/shared/i18n";
+import { isThemePreference } from "@/shared/theme";
 
 const LANGUAGE = /^[A-Za-z0-9-]{2,16}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -67,6 +68,16 @@ function normalizePatchSettings(input: PatchSettingsInput): PatchSettingsInput {
   }
   if (input.allowNotifications !== undefined) {
     body.allowNotifications = input.allowNotifications;
+  }
+  if (input.theme !== undefined) {
+    if (!isThemePreference(input.theme)) {
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        tr("Некорректная тема.", "Invalid theme."),
+      );
+    }
+    body.theme = input.theme;
   }
   return body;
 }

@@ -1,13 +1,18 @@
+import type { ThemePreference } from "../../../shared/theme/theme.ts";
+
 export type AppSettings = {
   isProfilePrivate: boolean;
   language: string;
   allowNotifications: boolean;
+  /** Нет, пока бэкенд не отдаёт поле или прислал незнакомое значение. */
+  theme?: ThemePreference;
 };
 
 export type PatchSettingsInput = {
   isProfilePrivate?: boolean;
   language?: string;
   allowNotifications?: boolean;
+  theme?: ThemePreference;
 };
 
 export type NotificationSettingItem = {

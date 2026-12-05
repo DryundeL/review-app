@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
+import { THEME_PREFERENCES } from "../../../shared/theme/theme.ts";
 import type {
   AppSettings,
   InboxNotificationList,
@@ -11,6 +12,8 @@ const settingsSchema = z.object({
   isProfilePrivate: z.boolean(),
   language: z.string().min(2).max(16),
   allowNotifications: z.boolean(),
+  // Незнакомая тема с бэкенда не ломает экран настроек: остаётся локальная.
+  theme: z.enum(THEME_PREFERENCES).optional().catch(undefined),
 });
 
 const notificationItemSchema = z.object({
@@ -58,7 +61,8 @@ function parseJson(text: string): unknown {
 export function parseSettingsText(text: string): AppSettings {
   const parsed = settingsSchema.safeParse(parseJson(text));
   if (!parsed.success) throw unexpectedResponseError();
-  return parsed.data;
+  const { theme, ...settings } = parsed.data;
+  return theme === undefined ? settings : { ...settings, theme };
 }
 
 export function parseNotificationSettingsText(text: string): NotificationSettings {

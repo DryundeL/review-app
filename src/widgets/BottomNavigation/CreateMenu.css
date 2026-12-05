@@ -15,6 +15,10 @@
   will-change: opacity;
 }
 
+[data-theme="light"] .create-menu__scrim {
+  background: var(--color-scrim);
+}
+
 .create-menu[data-state="closing"] .create-menu__scrim {
   pointer-events: none;
 }
@@ -50,7 +54,7 @@
     0 14px 32px rgb(0 0 0 / 32%);
   -webkit-backdrop-filter: blur(8px) saturate(180%);
   backdrop-filter: blur(8px) saturate(180%);
-  color: #fff;
+  color: var(--glass-fg);
   text-decoration: none;
   text-shadow: 0 1px 4px rgb(0 0 0 / 55%);
   transform-origin: 50% 50%;
@@ -66,6 +70,15 @@
 .create-menu__drop:hover,
 .create-menu__drop:focus-visible {
   border-color: rgb(255 255 255 / 45%);
+}
+
+[data-theme="light"] .create-menu__drop {
+  text-shadow: none;
+}
+
+[data-theme="light"] .create-menu__drop:hover,
+[data-theme="light"] .create-menu__drop:focus-visible {
+  border-color: var(--glass-border-strong);
 }
 
 .create-menu__drop:focus-visible {
@@ -102,8 +115,8 @@
 }
 
 .create-menu__drop--plain .create-menu__icon {
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
+  background: var(--glass-tint);
+  color: var(--glass-fg);
 }
 
 .create-menu__text {
@@ -121,7 +134,7 @@
 
 .create-menu__hint {
   overflow: hidden;
-  color: rgb(255 255 255 / 72%);
+  color: var(--glass-fg-muted);
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -130,6 +143,10 @@
 @media (min-width: 768px) {
   .create-menu__scrim {
     background: rgb(0 0 0 / 40%);
+  }
+
+  [data-theme="light"] .create-menu__scrim {
+    background: var(--color-scrim);
   }
 }
 

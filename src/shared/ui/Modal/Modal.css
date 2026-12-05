@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgb(0 0 0 / 55%);
+  background: var(--color-scrim);
 }
 
 /* Vaul owns drawer transforms and overlay opacity, including drag gestures. */
@@ -38,7 +38,7 @@
 
 /* Под затемнением навигация без размытия: иначе появление оверлея пересчитывает его каждый кадр. */
 body:has(.ui-modal__overlay) :is(.bottom-nav__bar, .bottom-nav__create, .bottom-nav__panel) {
-  background: var(--glass-bg), rgb(22 22 28 / 94%);
+  background: var(--glass-bg), var(--glass-solid);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -76,6 +76,16 @@ body:has(.ui-modal__overlay) :is(.bottom-nav__bar, .bottom-nav__create, .bottom-
   border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 28%);
   flex-shrink: 0;
+}
+
+[data-theme="light"] .ui-modal__handle {
+  background: rgb(18 22 20 / 20%);
+}
+
+[data-theme="light"] .ui-modal__content--drawer {
+  box-shadow:
+    var(--glass-shadow),
+    0 -12px 40px rgb(18 22 20 / 12%);
 }
 
 .ui-modal__head {
@@ -138,7 +148,7 @@ body:has(.ui-modal__overlay) :is(.bottom-nav__bar, .bottom-nav__create, .bottom-
   border-radius: 28px;
   box-shadow:
     var(--glass-shadow),
-    0 24px 80px rgb(0 0 0 / 45%);
+    var(--shadow-elevated);
 }
 
 .ui-modal__content--dialog[data-state="open"] {

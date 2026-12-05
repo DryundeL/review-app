@@ -135,3 +135,29 @@ test("comment notifications preserve navigation identifiers", () => {
   assert.equal(legacy.commentId, null);
   assert.equal(legacy.parentCommentId, null);
 });
+
+test("parseSettingsText keeps a known theme", () => {
+  const settings = parseSettingsText(
+    JSON.stringify({
+      language: "ru",
+      allowNotifications: true,
+      isProfilePrivate: false,
+      theme: "light",
+    }),
+  );
+  assert.equal(settings.theme, "light");
+});
+
+test("parseSettingsText tolerates a missing or unknown theme", () => {
+  for (const theme of [undefined, "sepia", 1, null]) {
+    const settings = parseSettingsText(
+      JSON.stringify({
+        language: "ru",
+        allowNotifications: true,
+        isProfilePrivate: false,
+        theme,
+      }),
+    );
+    assert.equal("theme" in settings, false);
+  }
+});

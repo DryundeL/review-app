@@ -12,6 +12,7 @@ import { SearchPage } from "@/pages/SearchPage";
 import { tr } from "@/shared/i18n";
 import { AppShell } from "@/widgets/AppShell";
 import { AccountLocaleSync } from "./AccountLocaleSync";
+import { AccountThemeSync } from "./AccountThemeSync";
 
 // Страницы из isClientOnlyPath: SSR их не рендерит, поэтому они грузятся
 // отдельными чанками и не попадают в стартовый бандл публичных страниц.
@@ -61,6 +62,7 @@ export function AppRoutes() {
   return (
     <AuthGate>
       <AccountLocaleSync />
+      <AccountThemeSync />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<FeedPage />} />

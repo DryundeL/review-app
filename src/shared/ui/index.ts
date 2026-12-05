@@ -1,5 +1,6 @@
 export { ActionSheet, type SheetAction } from "./ActionSheet";
 export { AppImage, useImagePhase } from "./AppImage";
+export { BrandLogo } from "./BrandLogo";
 export { Button } from "./Button";
 export { Input } from "./Input";
 export { MediaPoster } from "./MediaPoster";

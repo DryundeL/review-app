@@ -33,6 +33,10 @@
     border-color: rgb(255 255 255 / 35%);
   }
 
+  [data-theme="light"] .account-menu__trigger:hover {
+    border-color: var(--glass-border-strong);
+  }
+
   .account-menu__trigger--active,
   .account-menu__trigger[aria-expanded="true"] {
     border-color: var(--color-accent);

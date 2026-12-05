@@ -97,8 +97,7 @@ function bootstrapTelegramWebApp(webApp: TelegramWebApp): void {
     }
   }
 
-  webApp.setHeaderColor?.("secondary_bg_color");
-  webApp.setBackgroundColor?.("bg_color");
+  // Цвета шапки и фона Telegram задаёт тема приложения (shared/theme).
   bindTelegramSafeAreaSync(webApp);
 
   // insets после requestFullscreen часто обновляются не сразу
