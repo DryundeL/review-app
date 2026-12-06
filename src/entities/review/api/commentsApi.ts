@@ -55,3 +55,20 @@ export function createComment(
     parse: parseCommentText,
   });
 }
+
+/** Правит текст своего комментария. Меняется только body. */
+export function updateComment(
+  reviewId: string,
+  commentId: string,
+  body: string,
+  target: CommentTarget = "reviews",
+) {
+  return apiClient(
+    `/v1/${target}/${assertId(reviewId)}/comments/${assertId(commentId)}`,
+    {
+      method: "PATCH",
+      body: { body: normalizeCommentBody(body) },
+      parse: parseCommentText,
+    },
+  );
+}

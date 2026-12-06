@@ -240,7 +240,10 @@ try {
   await test("keyboard resize reveals the whole focused composer", async () => {
     const viewport = new dom.window.EventTarget();
     Object.assign(viewport, { height: 400, offsetTop: 0 });
-    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
     const scrolls = [];
     const originalScroll = window.scrollBy;
     window.scrollBy = (options) => scrolls.push(options);
@@ -248,7 +251,10 @@ try {
       await render(CommentComposer, { reviewId, parentId: null, onCreated() {} });
       await settle();
       const canvas = document.querySelector('[role="textbox"]');
-      document.querySelector("form").getBoundingClientRect = () => ({ top: 350, bottom: 550 });
+      document.querySelector("form").getBoundingClientRect = () => ({
+        top: 350,
+        bottom: 550,
+      });
       viewport.dispatchEvent(new dom.window.Event("resize"));
       assert.equal(scrolls.length, 0);
       await act(async () => canvas.focus());
@@ -296,6 +302,113 @@ try {
       assert.equal(handlers.size, 0);
       window.scrollBy = originalScroll;
       delete window.Telegram;
+    }
+  });
+  await test("edited comments show a marker and guests get no edit button", async () => {
+    globalThis.fetch = async () =>
+      Response.json({
+        items: [
+          { ...makeComment(firstId), editedAt: "2026-12-06T10:15:00.654321Z" },
+          makeComment(targetId),
+        ],
+        nextCursor: null,
+      });
+    try {
+      await render(ReviewComments, { reviewId });
+      await settle();
+      const markers = document.querySelectorAll(".review-comment__edited");
+      assert.equal(markers.length, 1);
+      assert.equal(markers[0].textContent, "изменено");
+      assert.equal(markers[0].getAttribute("datetime"), "2026-12-06T10:15:00.654321Z");
+      assert.match(markers[0].title, /^Изменено /);
+      assert.equal(button("Редактировать"), undefined);
+    } finally {
+      await cleanup();
+    }
+  });
+  await test("edit mode PATCHes the trimmed body and skips unchanged text", async () => {
+    const calls = [];
+    const original = makeComment(firstId);
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), method: init.method, body: JSON.parse(init.body) });
+      return Response.json({
+        ...original,
+        body: "Исправлено",
+        editedAt: "2026-12-06T10:15:00Z",
+      });
+    };
+    let edited;
+    try {
+      await render(CommentComposer, {
+        reviewId,
+        parentId: null,
+        editing: original,
+        onEdited: (value) => {
+          edited = value;
+        },
+      });
+      await settle();
+      const canvas = document.querySelector('[role="textbox"]');
+      // Тело попадает в редактор текстом: разметка не интерпретируется.
+      assert.equal(canvas.querySelector("b"), null);
+      assert.match(canvas.textContent, /<b>Это текст<\/b>/);
+      assert.equal(button("Сохранить").disabled, true);
+      await act(async () => canvas.editor.commands.setContent("  Исправлено  ", true));
+      assert.equal(button("Сохранить").disabled, false);
+      await act(async () => button("Сохранить").click());
+      await settle();
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].method, "PATCH");
+      assert.match(
+        calls[0].url,
+        new RegExp(`/v1/reviews/${reviewId}/comments/${firstId}$`),
+      );
+      assert.deepEqual(calls[0].body, { body: "Исправлено" });
+      assert.equal(edited.editedAt, "2026-12-06T10:15:00Z");
+    } finally {
+      await cleanup();
+    }
+  });
+  await test("edit 422 keeps the form open; 403 and 404 reject the edit", async () => {
+    let status = 422;
+    globalThis.fetch = async () =>
+      Response.json(
+        {
+          error: {
+            code: status === 422 ? "VALIDATION_ERROR" : "FORBIDDEN",
+            message: "x",
+            details: status === 422 ? { field: "body" } : undefined,
+          },
+        },
+        { status },
+      );
+    const rejected = [];
+    try {
+      await render(CommentComposer, {
+        reviewId,
+        target: "list-results",
+        parentId: null,
+        editing: makeComment(firstId),
+        onEdited() {
+          assert.fail("must not succeed");
+        },
+        onEditRejected: (error) => rejected.push(error.status),
+      });
+      await settle();
+      const canvas = document.querySelector('[role="textbox"]');
+      await act(async () => canvas.editor.commands.setContent("Новый текст", true));
+      await act(async () => button("Сохранить").click());
+      await settle();
+      assert.deepEqual(rejected, []);
+      assert.match(document.body.textContent, /от 1 до 2000 символов/);
+      assert.match(canvas.textContent, /Новый текст/);
+      for (status of [403, 404]) {
+        await act(async () => button("Сохранить").click());
+        await settle();
+      }
+      assert.deepEqual(rejected, [403, 404]);
+    } finally {
+      await cleanup();
     }
   });
 } finally {

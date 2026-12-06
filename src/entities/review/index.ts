@@ -54,7 +54,7 @@ export {
   viewReview,
   voteReview,
 } from "./api/reviewsApi";
-export { listComments, createComment } from "./api/commentsApi";
+export { listComments, createComment, updateComment } from "./api/commentsApi";
 export type { CommentTarget } from "./api/commentsApi";
-export { mergeComments } from "./api/parseComments";
+export { mergeComments, replaceComment } from "./api/parseComments";
 export type { RemoteComment, CommentPage } from "./api/parseComments";

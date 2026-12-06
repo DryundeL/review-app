@@ -16,6 +16,12 @@ const commentSchema = z.object({
   }),
   body: z.string(),
   createdAt: z.string().datetime({ offset: true }),
+  // null — комментарий не редактировали. Старые ответы API поле не присылают.
+  editedAt: z
+    .string()
+    .datetime({ offset: true })
+    .nullish()
+    .transform((value) => value ?? null),
   hasReplies: z.boolean(),
 });
 const pageSchema = z.object({
@@ -53,6 +59,14 @@ export function normalizeCommentBody(body: string): string {
     );
   }
   return trimmed;
+}
+
+/** Заменяет комментарий по id; порядок и остальные элементы не меняются. */
+export function replaceComment(
+  items: RemoteComment[],
+  comment: RemoteComment,
+): RemoteComment[] {
+  return items.map((item) => (item.id === comment.id ? comment : item));
 }
 
 export function mergeComments(pages: RemoteComment[][]): RemoteComment[] {

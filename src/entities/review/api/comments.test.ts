@@ -5,6 +5,7 @@ import {
   parseCommentsText,
   normalizeCommentBody,
   mergeComments,
+  replaceComment,
 } from "./parseComments.ts";
 const id = "11111111-1111-4111-8111-111111111111";
 const comment = {
@@ -51,4 +52,22 @@ test("list result comments: resultId and omitted nextCursor on the last page", (
   );
   assert.equal(page.nextCursor, null);
   assert.equal(page.items[0].resultId, id);
+});
+
+test("editedAt is null when absent and parsed when present", () => {
+  assert.equal(parseCommentText(JSON.stringify(comment)).editedAt, null);
+  const edited = parseCommentText(
+    JSON.stringify({ ...comment, editedAt: "2026-12-06T10:15:00.654321Z" }),
+  );
+  assert.equal(edited.editedAt, "2026-12-06T10:15:00.654321Z");
+  assert.throws(() =>
+    parseCommentText(JSON.stringify({ ...comment, editedAt: "вчера" })),
+  );
+});
+
+test("replaceComment swaps an item by id and keeps order", () => {
+  const first = parseCommentText(JSON.stringify(comment));
+  const next = { ...first, id: "22222222-2222-4222-8222-222222222222" };
+  const edited = { ...first, body: "Новый текст", editedAt: "2026-12-06T10:15:00Z" };
+  assert.deepEqual(replaceComment([first, next], edited), [edited, next]);
 });

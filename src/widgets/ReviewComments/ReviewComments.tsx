@@ -1,10 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import {
   listComments,
   mergeComments,
+  replaceComment,
+  type CommentPage,
   type CommentTarget,
   type RemoteComment,
 } from "@/entities/review";
@@ -63,6 +69,8 @@ export function ReviewComments({
     setCreated((previous) => [...previous, comment]);
     setReply(null);
   };
+  const onEdited = (comment: RemoteComment) =>
+    setCreated((previous) => replaceComment(previous, comment));
   const branchProps = {
     reviewId,
     target,
@@ -72,6 +80,7 @@ export function ReviewComments({
     setReply,
     created,
     onCreated,
+    onEdited,
     onUnavailable: () => setUnavailable(true),
   };
 
@@ -143,14 +152,33 @@ type BranchProps = {
   setReply: (value: ReplyTarget | null) => void;
   created: RemoteComment[];
   onCreated: (comment: RemoteComment) => void;
+  /** Обновляет локально созданные комментарии после правки. */
+  onEdited: (comment: RemoteComment) => void;
   onUnavailable: () => void;
   depth: number;
 };
 
+type ItemProps = BranchProps & {
+  comment: RemoteComment;
+  /** Заменяет комментарий в загруженных страницах своей ветки. */
+  onSaved: (comment: RemoteComment) => void;
+  /** Перезагружает ветку, когда правка отклонена (403/404). */
+  onStale: () => void;
+};
+
+const dateFormat: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+};
+
 function CommentBranch(props: BranchProps) {
   const { reviewId, target, parentId, targetId, profileId, created, depth } = props;
+  const queryClient = useQueryClient();
+  const queryKey = ["review-comments", target, reviewId, parentId, profileId];
   const query = useInfiniteQuery({
-    queryKey: ["review-comments", target, reviewId, parentId, profileId],
+    queryKey,
     queryFn: ({ pageParam, signal }) =>
       listComments(reviewId, parentId, pageParam, signal, target),
     initialPageParam: undefined as string | undefined,
@@ -168,7 +196,24 @@ function CommentBranch(props: BranchProps) {
     if (searching && hasNextPage && !isFetching && !isError) void fetchNextPage();
   }, [searching, hasNextPage, isFetching, isError, fetchNextPage]);
   const notFound = query.error instanceof ApiError && query.error.status === 404;
-  const { onUnavailable } = props;
+  const { onUnavailable, onEdited } = props;
+  // Порядок и hasReplies от правки не меняются: достаточно заменить элемент
+  // по id, не сбрасывая курсоры и не перезагружая ветку.
+  const onSaved = (comment: RemoteComment) => {
+    queryClient.setQueryData<InfiniteData<CommentPage, string | undefined>>(
+      queryKey,
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: replaceComment(page.items, comment),
+          })),
+        },
+    );
+    onEdited(comment);
+  };
+  const onStale = () => void query.refetch();
   useEffect(() => {
     if (notFound) onUnavailable();
   }, [notFound, onUnavailable]);
@@ -204,7 +249,13 @@ function CommentBranch(props: BranchProps) {
         </p>
       ) : null}
       {items.map((comment) => (
-        <CommentItem key={comment.id} {...props} comment={comment} />
+        <CommentItem
+          key={comment.id}
+          {...props}
+          comment={comment}
+          onSaved={onSaved}
+          onStale={onStale}
+        />
       ))}
       {hasNextPage ? (
         <Button
@@ -231,9 +282,13 @@ function CommentBranch(props: BranchProps) {
   );
 }
 
-function CommentItem(props: BranchProps & { comment: RemoteComment }) {
+function CommentItem(props: ItemProps) {
   const { comment, profileId, reply, setReply, targetId, created, depth } = props;
+  const { onSaved, onStale, ...branchProps } = props;
   const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const isAuthor = profileId !== null && comment.author.id === profileId;
   const ref = useRef<HTMLElement>(null);
   const highlighted = comment.id === targetId;
   useEffect(() => {
@@ -265,17 +320,60 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
               : tr("Автор", "Author")}
           </span>
         </Link>
-        <time dateTime={comment.createdAt}>
-          {new Date(comment.createdAt).toLocaleString(intlLocale(), {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-        </time>
+        <span className="review-comment__meta">
+          <time dateTime={comment.createdAt}>
+            {new Date(comment.createdAt).toLocaleString(intlLocale(), dateFormat)}
+          </time>
+          {comment.editedAt ? (
+            <time
+              className="review-comment__edited"
+              dateTime={comment.editedAt}
+              title={`${tr("Изменено", "Edited")} ${new Date(
+                comment.editedAt,
+              ).toLocaleString(intlLocale(), dateFormat)}`}
+            >
+              {tr("изменено", "edited")}
+            </time>
+          ) : null}
+        </span>
       </header>
-      <p className="review-comment__body">{comment.body}</p>
-      <div className="review-comment__actions">
+      {editing ? (
+        <CommentComposer
+          reviewId={props.reviewId}
+          target={props.target}
+          parentId={comment.parentId}
+          canSubmit={isAuthor}
+          editing={comment}
+          onCancel={() => setEditing(false)}
+          onEdited={(edited) => {
+            setEditing(false);
+            onSaved(edited);
+          }}
+          onEditRejected={(error) => {
+            setEditing(false);
+            setNotice(
+              error.status === 403
+                ? tr(
+                    "Изменять можно только свои комментарии.",
+                    "You can only edit your own comments.",
+                  )
+                : tr(
+                    "Комментарий больше недоступен для правки.",
+                    "The comment is no longer available for editing.",
+                  ),
+            );
+            onStale();
+          }}
+        />
+      ) : (
+        <p className="review-comment__body">{comment.body}</p>
+      )}
+      {notice ? (
+        <p className="review-comment__notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <div className="review-comment__actions" hidden={editing}>
         {profileId ? (
           <button
             type="button"
@@ -286,6 +384,17 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
             }
           >
             {tr("Ответить", "Reply")}
+          </button>
+        ) : null}
+        {isAuthor ? (
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              setEditing(true);
+            }}
+          >
+            {tr("Редактировать", "Edit")}
           </button>
         ) : null}
         {hasReplies ? (
@@ -323,7 +432,7 @@ function CommentItem(props: BranchProps & { comment: RemoteComment }) {
           }
         >
           <CommentBranch
-            {...props}
+            {...branchProps}
             parentId={comment.id}
             targetId={null}
             depth={depth + 1}

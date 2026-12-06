@@ -3,7 +3,12 @@ import { useMutation } from "@tanstack/react-query";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import { createComment, type CommentTarget, type RemoteComment } from "@/entities/review";
+import {
+  createComment,
+  updateComment,
+  type CommentTarget,
+  type RemoteComment,
+} from "@/entities/review";
 import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
@@ -14,9 +19,29 @@ type Props = {
   parentId: string | null;
   replyTo?: string;
   canSubmit?: boolean;
-  onCreated: (comment: RemoteComment) => void;
+  onCreated?: (comment: RemoteComment) => void;
   onCancel?: () => void;
+  /** Режим правки: редактируется текст этого комментария. */
+  editing?: RemoteComment;
+  onEdited?: (comment: RemoteComment) => void;
+  /** 403/404 при правке: редактор нужно закрыть, а ветку перезагрузить. */
+  onEditRejected?: (error: ApiError) => void;
 };
+
+// Текст комментария попадает в редактор как JSON-документ из текстовых узлов,
+// а не как HTML: так разметка в теле комментария остаётся обычным текстом.
+function plainTextDoc(text: string) {
+  return {
+    type: "doc",
+    content: text
+      .split("\n")
+      .map((line) =>
+        line
+          ? { type: "paragraph", content: [{ type: "text", text: line }] }
+          : { type: "paragraph" },
+      ),
+  };
+}
 
 export function CommentComposer({
   reviewId,
@@ -26,8 +51,11 @@ export function CommentComposer({
   canSubmit = true,
   onCreated,
   onCancel,
+  editing,
+  onEdited,
+  onEditRejected,
 }: Props) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(editing?.body ?? "");
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -103,6 +131,8 @@ export function CommentComposer({
   const errorId = useId();
   const editor = useEditor({
     immediatelyRender: false,
+    content: editing ? plainTextDoc(editing.body) : undefined,
+    autofocus: editing ? "end" : false,
     extensions: [
       StarterKit.configure({
         bold: false,
@@ -139,19 +169,37 @@ export function CommentComposer({
     onUpdate: ({ editor: current }) => setText(current.getText({ blockSeparator: "\n" })),
   });
   const mutation = useMutation({
-    mutationFn: () => createComment(reviewId, text, parentId, target),
+    mutationFn: () =>
+      editing
+        ? updateComment(reviewId, editing.id, text, target)
+        : createComment(reviewId, text, parentId, target),
     onSuccess: (comment) => {
+      if (editing) {
+        onEdited?.(comment);
+        return;
+      }
       editor?.commands.clearContent();
       setText("");
-      onCreated(comment);
+      onCreated?.(comment);
+    },
+    onError: (error) => {
+      if (
+        editing &&
+        error instanceof ApiError &&
+        (error.status === 403 || error.status === 404)
+      )
+        onEditRejected?.(error);
     },
   });
   useEffect(() => {
     editor?.setEditable(!mutation.isPending);
   }, [editor, mutation.isPending]);
   const count = Array.from(text.trim()).length;
-  const error =
-    mutation.error instanceof ApiError && mutation.error.status === 404
+  // Сервер не сохраняет тот же текст, поэтому и отправлять его незачем.
+  const unchanged = editing !== undefined && text.trim() === editing.body;
+  const error = editing
+    ? editError(mutation.error)
+    : mutation.error instanceof ApiError && mutation.error.status === 404
       ? tr(
           "Обсуждение недоступно. Возможно, обзор больше не опубликован.",
           "The discussion is unavailable. The review may no longer be published.",
@@ -174,11 +222,25 @@ export function CommentComposer({
       className="comment-composer"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canSubmit && editor && count > 0 && count <= 2000 && !mutation.isPending)
+        if (
+          canSubmit &&
+          editor &&
+          count > 0 &&
+          count <= 2000 &&
+          !unchanged &&
+          !mutation.isPending
+        )
           mutation.mutate();
       }}
     >
-      {parentId ? (
+      {editing ? (
+        <div className="comment-composer__reply">
+          {tr("Редактирование комментария", "Editing the comment")}
+          <button type="button" onClick={onCancel} disabled={mutation.isPending}>
+            {tr("Отмена", "Cancel")}
+          </button>
+        </div>
+      ) : parentId ? (
         <div className="comment-composer__reply">
           {replyTo
             ? `${tr("Ответ", "Replying to")} @${replyTo}`
@@ -203,11 +265,22 @@ export function CommentComposer({
         <Button
           type="submit"
           disabled={
-            !canSubmit || !editor || count === 0 || count > 2000 || mutation.isPending
+            !canSubmit ||
+            !editor ||
+            count === 0 ||
+            count > 2000 ||
+            unchanged ||
+            mutation.isPending
           }
           aria-busy={mutation.isPending}
         >
-          {mutation.isPending ? tr("Отправка…", "Sending…") : tr("Отправить", "Send")}
+          {editing
+            ? mutation.isPending
+              ? tr("Сохранение…", "Saving…")
+              : tr("Сохранить", "Save")
+            : mutation.isPending
+              ? tr("Отправка…", "Sending…")
+              : tr("Отправить", "Send")}
         </Button>
       </div>
       <div id={errorId}>
@@ -218,5 +291,27 @@ export function CommentComposer({
         ) : null}
       </div>
     </form>
+  );
+}
+
+function editError(error: Error | null): string | null {
+  if (!error) return null;
+  if (error instanceof ApiError) {
+    // 403 и 404 закрывают редактор: сообщение показывает сам комментарий.
+    if (error.status === 403 || error.status === 404) return null;
+    if (error.status === 422 && (!error.details?.field || error.details.field === "body"))
+      return tr(
+        "Комментарий должен содержать от 1 до 2000 символов.",
+        "A comment must be 1 to 2000 characters long.",
+      );
+    if (error.status === 401)
+      return tr(
+        "Войдите в аккаунт, чтобы сохранить изменения. Текст сохранён в редакторе.",
+        "Sign in to save your changes. Your text is kept in the editor.",
+      );
+  }
+  return tr(
+    "Не удалось сохранить изменения. Текст сохранён — попробуйте ещё раз.",
+    "Could not save your changes. Your text is kept — please try again.",
   );
 }
