@@ -120,7 +120,11 @@ export function RemoteReviewCard({
                 />
               </span>
               <span
-                className="remote-review__rating"
+                className={
+                  review.rating === null
+                    ? "remote-review__rating remote-review__rating--empty"
+                    : "remote-review__rating"
+                }
                 aria-label={
                   review.rating === null
                     ? tr("Без оценки", "No rating")
@@ -130,6 +134,9 @@ export function RemoteReviewCard({
                       )
                 }
               >
+                <span className="remote-review__rating-star" aria-hidden="true">
+                  ★
+                </span>
                 {review.rating ?? "—"}
                 <small>/10</small>
               </span>
