@@ -111,7 +111,6 @@
 
 @media (min-width: 768px) {
   .result-page__vote {
-    grid-template-columns: repeat(2, minmax(120px, 160px));
     padding-top: 24px;
     border-top: 1px solid var(--color-border);
   }

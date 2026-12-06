@@ -373,42 +373,52 @@ function CommentItem(props: ItemProps) {
           {notice}
         </p>
       ) : null}
-      <div className="review-comment__actions" hidden={editing}>
-        {profileId ? (
-          <button
-            type="button"
-            onClick={() =>
-              setReply(
-                replying ? null : { id: comment.id, username: comment.author.username },
-              )
-            }
-          >
-            {tr("Ответить", "Reply")}
-          </button>
-        ) : null}
-        {isAuthor ? (
-          <button
-            type="button"
-            onClick={() => {
-              setNotice(null);
-              setEditing(true);
-            }}
-          >
-            {tr("Редактировать", "Edit")}
-          </button>
-        ) : null}
-        {hasReplies ? (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded
-              ? tr("Скрыть ответы ↑", "Hide replies ↑")
-              : tr("Показать ответы ↓", "Show replies ↓")}
-          </button>
-        ) : null}
-      </div>
+      {!editing && (hasReplies || profileId) ? (
+        <div className="review-comment__actions">
+          {hasReplies ? (
+            <button
+              type="button"
+              className="review-comment__toggle"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded
+                ? tr("Скрыть ответы ↑", "Hide replies ↑")
+                : tr("Показать ответы ↓", "Show replies ↓")}
+            </button>
+          ) : null}
+          {profileId ? (
+            <div className="review-comment__buttons">
+              <button
+                type="button"
+                className="review-comment__action"
+                aria-pressed={replying}
+                onClick={() =>
+                  setReply(
+                    replying
+                      ? null
+                      : { id: comment.id, username: comment.author.username },
+                  )
+                }
+              >
+                {tr("Ответить", "Reply")}
+              </button>
+              {isAuthor ? (
+                <button
+                  type="button"
+                  className="review-comment__action"
+                  onClick={() => {
+                    setNotice(null);
+                    setEditing(true);
+                  }}
+                >
+                  {tr("Редактировать", "Edit")}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {replying ? (
         <CommentComposer
           reviewId={props.reviewId}
