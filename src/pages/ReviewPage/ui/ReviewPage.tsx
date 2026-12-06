@@ -2,7 +2,13 @@ import { FollowButton } from "@/features/follow-user";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getReview, reviewJsonLd, viewReview, voteReview } from "@/entities/review";
+import {
+  getReview,
+  reviewJsonLd,
+  viewReview,
+  voteReview,
+  type RemoteReview,
+} from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { ReportReviewControl } from "@/features/report-review";
 import { ApiError } from "@/shared/api";
@@ -113,6 +119,16 @@ export function ReviewPage() {
     },
   });
 
+  // Счётчик растёт локально: перезапрос обзора ради +1 лишний.
+  // Если бэкенд не отдал commentsCount, кэш не трогаем — счётчик остаётся скрытым.
+  const onCommentCreated = () => {
+    queryClient.setQueryData<RemoteReview>(["review", reviewId], (previous) =>
+      previous && previous.commentsCount !== undefined
+        ? { ...previous, commentsCount: previous.commentsCount + 1 }
+        : previous,
+    );
+  };
+
   if (!reviewId) {
     return (
       <section className="review-page screen">
@@ -217,6 +233,7 @@ export function ReviewPage() {
               likes={review.likesCount}
               dislikes={review.dislikesCount}
               views={review.viewsCount}
+              comments={review.commentsCount}
             />
             <span
               className="review-page__rating"
@@ -287,7 +304,11 @@ export function ReviewPage() {
         </div>
       ) : null}
       {review.status === "published" ? (
-        <ReviewComments key={review.id} reviewId={review.id} />
+        <ReviewComments
+          key={review.id}
+          reviewId={review.id}
+          onCommentCreated={onCommentCreated}
+        />
       ) : null}
     </article>
   );

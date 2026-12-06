@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseFeedText, parseRemoteReview, parseRemoteReviewListText } from "./parseRemote.ts";
+import {
+  parseFeedText,
+  parseRemoteReview,
+  parseRemoteReviewListText,
+} from "./parseRemote.ts";
 
 const authorId = "11111111-1111-4111-8111-111111111111";
 const reviewId = "22222222-2222-4222-8222-222222222222";
@@ -330,16 +334,74 @@ test("parseFeedText skips unknown kinds", () => {
 test("parseFeedText drops unsafe cover and rejects broken list items", () => {
   const page = parseFeedText(
     JSON.stringify({
-      items: [{ ...feedList, list: { ...feedList.list, coverUrl: "javascript:alert(1)" } }],
+      items: [
+        { ...feedList, list: { ...feedList.list, coverUrl: "javascript:alert(1)" } },
+      ],
     }),
   );
   const item = page.items[0];
   assert.ok(item.kind === "list" && item.list.coverUrl === undefined);
 
   assert.throws(() =>
-    parseFeedText(JSON.stringify({ items: [{ ...feedList, list: { format: "tiers" } }] })),
+    parseFeedText(
+      JSON.stringify({ items: [{ ...feedList, list: { format: "tiers" } }] }),
+    ),
   );
   assert.throws(() =>
     parseFeedText(JSON.stringify({ items: [{ ...feedList, author: undefined }] })),
   );
+});
+
+test("commentsCount is passed through and hidden when absent or invalid", () => {
+  const author = { id: authorId, username: "ann" };
+  assert.equal(
+    parseRemoteReview({ ...detailBase, author, commentsCount: 4 }).commentsCount,
+    4,
+  );
+  assert.equal(parseRemoteReview({ ...detailBase, author }).commentsCount, undefined);
+
+  const list = parseRemoteReviewListText(
+    JSON.stringify({
+      items: [
+        { ...detailBase, commentsCount: 0 },
+        { ...detailBase, commentsCount: null },
+        { ...detailBase, commentsCount: -1 },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    list.items.map((item) => item.commentsCount),
+    [0, undefined, undefined],
+  );
+
+  const feed = parseFeedText(
+    JSON.stringify({ items: [{ ...detailBase, author, commentsCount: 2 }] }),
+  );
+  const item = feed.items[0];
+  assert.ok(item?.kind === "review" && item.review.commentsCount === 2);
+});
+
+test("media rating summary is rounded and sanitized", async () => {
+  const { parseMediaObjectText, parseMediaObjectsText } =
+    await import("./parseRemote.ts");
+  const base = { ...mediaObject, info: { releaseStatus: "completed" } };
+  const parse = (extra: object) =>
+    parseMediaObjectText(JSON.stringify({ ...base, ...extra })).rating;
+
+  assert.deepEqual(parse({ averageRating: 7.846, ratingsCount: 13 }), {
+    average: 7.8,
+    count: 13,
+  });
+  assert.deepEqual(parse({ averageRating: null, ratingsCount: 0 }), {
+    average: null,
+    count: 0,
+  });
+  assert.deepEqual(parse({ averageRating: 11, ratingsCount: 2 }), {
+    average: null,
+    count: 2,
+  });
+  assert.equal(parse({}), undefined);
+  assert.equal(parse({ averageRating: 8, ratingsCount: -1 }), undefined);
+  // Список каталога без сводки остаётся прежним.
+  assert.equal(parseMediaObjectsText(JSON.stringify([base]))[0]?.rating, undefined);
 });

@@ -30,6 +30,7 @@ export type {
   ListFeedParams,
   ListMediaObjectsParams,
   MediaObjectSummary,
+  MediaRatingSummary,
   RemoteReview,
   RemoteReviewAuthor,
   RemoteReviewList,

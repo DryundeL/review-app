@@ -13,12 +13,20 @@ export type MediaObjectSummary = {
   posterUrl?: string;
 };
 
+export type MediaRatingSummary = {
+  /** Среднее по опубликованным обзорам с оценкой, 1–10; null — оценок нет. */
+  average: number | null;
+  count: number;
+};
+
 export type CatalogMediaObject = MediaObjectSummary & {
   info: {
     genre?: string;
     releaseYear?: number;
     releaseStatus: "announced" | "ongoing" | "completed" | "hiatus";
   };
+  /** Только в GET /media-objects/:type/:id; нет поля — бэкенд ещё не отдаёт. */
+  rating?: MediaRatingSummary;
 };
 
 export type RemoteReviewAuthor = {
@@ -49,6 +57,8 @@ export type RemoteReviewSummary = {
   likesCount: number;
   dislikesCount: number;
   viewsCount: number;
+  /** Число комментариев (с ответами); нет поля — бэкенд ещё не отдаёт, счётчик скрыт. */
+  commentsCount?: number;
   /** Алиас author.isFollowing, если бэкенд кладёт флаг на item. */
   isFollowing?: boolean;
   /**

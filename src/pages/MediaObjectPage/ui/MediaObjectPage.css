@@ -24,6 +24,43 @@
 .media-page__info dd {
   margin: 0;
 }
+.media-page__rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0;
+}
+.media-page__rating-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2em;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-gold) 16%, transparent);
+  color: var(--color-gold);
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.media-page__rating-star {
+  font-size: 0.75em;
+}
+.media-page__rating-badge small {
+  color: color-mix(in srgb, var(--color-gold) 70%, var(--color-text));
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.media-page__rating-count,
+.media-page__rating--empty {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
 .media-page__reviews {
   list-style: none;
   margin: 0;

@@ -117,6 +117,7 @@ export function RemoteReviewCard({
                   likes={review.likesCount}
                   dislikes={review.dislikesCount}
                   views={review.viewsCount}
+                  comments={review.commentsCount}
                 />
               </span>
               <span

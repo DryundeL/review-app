@@ -51,9 +51,12 @@ type ReplyTarget = { id: string; username: string };
 export function ReviewComments({
   reviewId,
   target = "reviews",
+  onCommentCreated,
 }: {
   reviewId: string;
   target?: CommentTarget;
+  /** Вызывается после каждого созданного комментария или ответа. */
+  onCommentCreated?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const rawTarget = params.get("commentId");
@@ -68,6 +71,7 @@ export function ReviewComments({
   const onCreated = (comment: RemoteComment) => {
     setCreated((previous) => [...previous, comment]);
     setReply(null);
+    onCommentCreated?.();
   };
   const onEdited = (comment: RemoteComment) =>
     setCreated((previous) => replaceComment(previous, comment));

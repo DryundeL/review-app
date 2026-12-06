@@ -1,3 +1,3 @@
 import "./VoteIcons.css";
 
-export { DislikeIcon, LikeIcon, ViewsIcon, VoteCounts } from "./VoteIcons";
+export { CommentsIcon, DislikeIcon, LikeIcon, ViewsIcon, VoteCounts } from "./VoteIcons";

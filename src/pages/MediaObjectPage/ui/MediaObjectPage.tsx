@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { getMediaObject, getMediaTopReviews, mediaObjectJsonLd } from "@/entities/review";
+import {
+  getMediaObject,
+  getMediaTopReviews,
+  mediaObjectJsonLd,
+  type MediaRatingSummary,
+} from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
@@ -27,6 +32,47 @@ function releaseStatusLabel(
     case "hiatus":
       return tr("На паузе", "On hiatus");
   }
+}
+
+function ratingsCountLabel(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const ru =
+    mod10 === 1 && mod100 !== 11
+      ? "оценка"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "оценки"
+        : "оценок";
+  return tr(`${count} ${ru}`, `${count} ${count === 1 ? "rating" : "ratings"}`);
+}
+
+function MediaRating({ rating }: { rating: MediaRatingSummary }) {
+  if (rating.average === null) {
+    return (
+      <p className="media-page__rating media-page__rating--empty">
+        {tr("Оценок пока нет", "No ratings yet")}
+      </p>
+    );
+  }
+  const average = rating.average.toFixed(1);
+  return (
+    <p
+      className="media-page__rating"
+      aria-label={tr(
+        `Средняя оценка ${average} из 10, ${ratingsCountLabel(rating.count)}`,
+        `Average rating ${average} out of 10, ${ratingsCountLabel(rating.count)}`,
+      )}
+    >
+      <span className="media-page__rating-badge" aria-hidden>
+        <span className="media-page__rating-star">★</span>
+        {average}
+        <small>/10</small>
+      </span>
+      <span className="media-page__rating-count" aria-hidden>
+        {ratingsCountLabel(rating.count)}
+      </span>
+    </p>
+  );
 }
 
 export function MediaObjectPage() {
@@ -98,6 +144,7 @@ export function MediaObjectPage() {
               <p>{mediaTypeLabel(media.type)}</p>
               <h1>{media.title}</h1>
               {media.originalTitle ? <p>{media.originalTitle}</p> : null}
+              {media.rating ? <MediaRating rating={media.rating} /> : null}
               <dl className="media-page__info">
                 <dt>{tr("Жанр", "Genre")}</dt>
                 <dd>{media.info.genre || tr("Не указан", "Not specified")}</dd>

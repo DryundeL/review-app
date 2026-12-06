@@ -9,6 +9,7 @@ import type {
   CatalogMediaObject,
   FeedItem,
   FeedPage,
+  MediaRatingSummary,
   RemoteReview,
   ReviewEditorData,
   RemoteReviewAuthor,
@@ -60,6 +61,7 @@ const reviewSummarySchema = z.object({
   likesCount: z.number().int().nonnegative(),
   dislikesCount: z.number().int().nonnegative(),
   viewsCount: z.number().int().nonnegative(),
+  commentsCount: z.number().nullish(),
   isFollowing: z.boolean().nullish(),
   viewerIsLike: z.boolean().nullish(),
 });
@@ -82,6 +84,7 @@ const reviewListItemSchema = z.object({
   likesCount: z.number().nonnegative().optional().default(0),
   dislikesCount: z.number().nonnegative().optional().default(0),
   viewsCount: z.number().nonnegative().optional().default(0),
+  commentsCount: z.number().nullish(),
   isFollowing: z.boolean().nullish(),
   viewerIsLike: z.boolean().nullish(),
 });
@@ -111,6 +114,8 @@ const catalogMediaSchema = z
     originalTitle: z.string().min(1).max(256).optional().nullable(),
     releaseYear: z.number().int().min(1800).max(2200).optional().nullable(),
     posterUrl: z.string().optional().nullable(),
+    averageRating: z.number().nullish(),
+    ratingsCount: z.number().nullish(),
   })
   .passthrough();
 
@@ -143,17 +148,44 @@ function toMediaSummary(raw: z.infer<typeof mediaObjectSchema>): MediaObjectSumm
   };
 }
 
+/**
+ * Новые необязательные счётчики не должны ронять ответ целиком:
+ * некорректное значение просто скрывает счётчик.
+ */
+function isCount(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * Сводка оценок есть, только если бэкенд прислал корректный ratingsCount.
+ * Среднее вне 1–10 или без оценок не показываем — тогда null.
+ */
+function toRatingSummary(
+  raw: z.infer<typeof catalogMediaSchema>,
+): MediaRatingSummary | undefined {
+  if (!isCount(raw.ratingsCount)) return undefined;
+  const count = Math.floor(raw.ratingsCount);
+  const value = raw.averageRating;
+  const average =
+    count > 0 && typeof value === "number" && value >= 1 && value <= 10
+      ? Math.round(value * 10) / 10
+      : null;
+  return { average, count };
+}
+
 function toCatalogMediaSummary(
   raw: z.infer<typeof catalogMediaSchema>,
 ): CatalogMediaObject | null {
   const type = raw.type ?? raw.primaryType;
   if (!type) return null;
+  const rating = toRatingSummary(raw);
   return {
     id: raw.id,
     title: raw.title,
     type,
     info: raw.info,
     ...optionalCatalogFields({ ...raw, releaseYear: raw.info.releaseYear }),
+    ...(rating ? { rating } : {}),
   };
 }
 
@@ -190,6 +222,9 @@ function mapSummary(
     likesCount: item.likesCount,
     dislikesCount: item.dislikesCount,
     viewsCount: item.viewsCount,
+    ...(isCount(item.commentsCount)
+      ? { commentsCount: Math.floor(item.commentsCount) }
+      : {}),
     ...(author
       ? { isFollowing: author.isFollowing }
       : item.isFollowing != null

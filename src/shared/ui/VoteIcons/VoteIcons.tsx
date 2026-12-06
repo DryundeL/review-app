@@ -58,14 +58,40 @@ export function ViewsIcon({ size = 14, className }: IconProps) {
   );
 }
 
+export function CommentsIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden
+      focusable="false"
+    >
+      <path
+        fill="currentColor"
+        d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8.4l-4.7 3.8A1 1 0 0 1 2 21V5a2 2 0 0 1 2-2Zm3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+      />
+    </svg>
+  );
+}
+
 type VoteCountsProps = {
   likes: number;
   dislikes: number;
   views?: number;
+  /** Не передан — счётчик комментариев не рисуется (топы, старый бэкенд). */
+  comments?: number;
   className?: string;
 };
 
-export function VoteCounts({ likes, dislikes, views, className }: VoteCountsProps) {
+export function VoteCounts({
+  likes,
+  dislikes,
+  views,
+  comments,
+  className,
+}: VoteCountsProps) {
   return (
     <span className={className ? `vote-counts ${className}` : "vote-counts"}>
       <span
@@ -89,6 +115,15 @@ export function VoteCounts({ likes, dislikes, views, className }: VoteCountsProp
         >
           <ViewsIcon />
           <span>{views}</span>
+        </span>
+      ) : null}
+      {comments !== undefined ? (
+        <span
+          className="vote-counts__item"
+          aria-label={`${tr("Комментарии", "Comments")}: ${comments}`}
+        >
+          <CommentsIcon />
+          <span>{comments}</span>
         </span>
       ) : null}
     </span>
