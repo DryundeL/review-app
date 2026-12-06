@@ -18,6 +18,7 @@ import { ReportListDialog } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
 import { loginPath } from "@/shared/lib/returnPath";
+import { getVisitorId } from "@/shared/lib/visitorId";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import {
   ActionSheet,
@@ -36,7 +37,7 @@ import { tr } from "@/shared/i18n";
 
 export function ListResultPage() {
   const { resultId } = useParams();
-  const { profile } = useAuthSession();
+  const { profile, phase } = useAuthSession();
   const query = useResultQuery(resultId, profile?.id ?? null);
   const result = query.data;
   const layout = useMemo(() => (result ? layoutFromResult(result) : null), [result]);
@@ -74,12 +75,22 @@ export function ListResultPage() {
   /** Сервер ответил 403 на жалобу: пункт убираем и объясняем почему. */
   const [reportForbidden, setReportForbidden] = useState(false);
 
+  const viewerId = profile?.id ?? null;
+  const isGuest = phase === "anonymous";
+
   useEffect(() => {
-    if (!profile || !resultId || !isOpen || isOwn) return;
-    void viewResult(resultId).catch(() => {
-      // просмотр не критичен для чтения
+    if (!resultId || !isOpen || isOwn) return;
+    // Пока сессия не определилась, не шлём ничего, чтобы не засчитать гостя и пользователя.
+    let visitorId: string | undefined;
+    if (!viewerId) {
+      if (!isGuest) return;
+      visitorId = getVisitorId() ?? undefined;
+      if (!visitorId) return;
+    }
+    void viewResult(resultId, { visitorId }).catch(() => {
+      // просмотр не критичен для чтения: ошибку не показываем и не повторяем
     });
-  }, [profile, resultId, isOpen, isOwn]);
+  }, [viewerId, isGuest, resultId, isOpen, isOwn]);
 
   if (query.isLoading) {
     return (

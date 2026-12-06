@@ -11,6 +11,7 @@ import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import { reviewVisibleText } from "@/shared/lib/reviewHtml";
 import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
+import { getVisitorId } from "@/shared/lib/visitorId";
 import { mediaTypeLabel } from "@/shared/types";
 import {
   Button,
@@ -28,7 +29,7 @@ import { editReviewPath, mediaObjectPath } from "@/shared/lib/mediaObject";
 
 export function ReviewPage() {
   const { reviewId } = useParams();
-  const { profile } = useAuthSession();
+  const { profile, phase } = useAuthSession();
   const queryClient = useQueryClient();
   /** Optimistic override; источник правды — review.viewerIsLike с бэка. */
   const [myVoteOverride, setMyVoteOverride] = useState<boolean | null>(null);
@@ -75,13 +76,26 @@ export function ReviewPage() {
   usePageMeta(pageMeta);
   const backdrop = reviewQuery.data?.author.backdrop;
 
+  const viewerId = profile?.id ?? null;
+  const isGuest = phase === "anonymous";
+  const reviewAuthorId = reviewQuery.data?.authorId ?? null;
+
   useEffect(() => {
-    if (!profile || !reviewId || !reviewQuery.data) return;
-    if (profile && reviewQuery.data.authorId === profile.id) return;
-    void viewReview(reviewId).catch(() => {
-      // просмотр не критичен для чтения
+    if (!reviewId || !reviewAuthorId) return;
+    // Пока сессия не определилась, не шлём ничего, чтобы не засчитать гостя и пользователя.
+    let visitorId: string | undefined;
+    if (viewerId) {
+      if (reviewAuthorId === viewerId) return;
+    } else if (isGuest) {
+      visitorId = getVisitorId() ?? undefined;
+      if (!visitorId) return;
+    } else {
+      return;
+    }
+    void viewReview(reviewId, { visitorId }).catch(() => {
+      // просмотр не критичен для чтения: ошибку не показываем и не повторяем
     });
-  }, [profile, reviewId, reviewQuery.data]);
+  }, [viewerId, isGuest, reviewId, reviewAuthorId]);
 
   const voteMutation = useMutation({
     mutationFn: (isLike: boolean) => voteReview(reviewId!, isLike),

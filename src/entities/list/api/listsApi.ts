@@ -1,4 +1,4 @@
-import { apiClient, ApiError } from "@/shared/api";
+import { apiClient, ApiError, viewerRequestOptions } from "@/shared/api";
 import type { Entry, Format, Result, Template, Visibility } from "../model/types";
 import type { ListPage, ListReport } from "../model/types";
 import {
@@ -320,9 +320,20 @@ export function voteResult(
   });
 }
 
-/** Просмотр засчитывается сервером один раз на пользователя. */
-export function viewResult(id: string, signal?: AbortSignal): Promise<void> {
-  return apiClient(`${objectPath("results", id)}/view`, { method: "PUT", signal });
+/**
+ * Просмотр засчитывается сервером один раз на пользователя или на `X-Visitor-Id` гостя.
+ * Фоновый запрос: на 429 не повторяется.
+ */
+export function viewResult(
+  id: string,
+  options: { visitorId?: string; signal?: AbortSignal } = {},
+): Promise<void> {
+  return apiClient(`${objectPath("results", id)}/view`, {
+    method: "PUT",
+    ...viewerRequestOptions(options.visitorId),
+    retryRateLimited: false,
+    signal: options.signal,
+  });
 }
 
 export function reportList(

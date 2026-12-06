@@ -22,6 +22,8 @@ type RequestOptions<T> = {
   parse?: (text: string) => T;
   /** Неверный код почты тоже 401, но bearer при этом ещё живой. */
   keepSessionOn401?: boolean;
+  /** Фоновые запросы (просмотры) не повторяются на 429. */
+  retryRateLimited?: boolean;
 };
 
 export async function apiClient<T>(
@@ -79,7 +81,7 @@ export async function apiClient<T>(
     url,
     requestInit,
     options.signal,
-    serverRendering ? 0 : MAX_RATE_LIMIT_RETRIES,
+    serverRendering || options.retryRateLimited === false ? 0 : MAX_RATE_LIMIT_RETRIES,
   );
   return readBody(
     response,

@@ -1,4 +1,4 @@
-import { apiClient, ApiError } from "@/shared/api";
+import { apiClient, ApiError, viewerRequestOptions } from "@/shared/api";
 import type {
   CatalogMediaObject,
   CreateReviewInput,
@@ -169,11 +169,20 @@ export function voteReview(
   });
 }
 
-export function viewReview(id: string, signal?: AbortSignal): Promise<void> {
+/**
+ * Просмотр обзора. С `visitorId` — гостевой: без токена, с `X-Visitor-Id`.
+ * Фоновый запрос: на 429 не повторяется.
+ */
+export function viewReview(
+  id: string,
+  options: { visitorId?: string; signal?: AbortSignal } = {},
+): Promise<void> {
   const reviewId = assertUuid(id);
   return apiClient(`/v1/reviews/${reviewId}/view`, {
     method: "PUT",
-    signal,
+    ...viewerRequestOptions(options.visitorId),
+    retryRateLimited: false,
+    signal: options.signal,
   });
 }
 
