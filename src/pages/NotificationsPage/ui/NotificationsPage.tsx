@@ -362,12 +362,14 @@ function NotificationRow({ item }: { item: InboxNotification }) {
         {!item.isRead ? (
           <span className="sr-only">{tr("Непрочитано. ", "Unread. ")}</span>
         ) : null}
-        <span className="notes__title">{item.title}</span>
+        <span className="notes__head">
+          <span className="notes__title">{item.title}</span>
+          <time className="notes__time" dateTime={item.createdAt}>
+            {formatNotifTime(item.createdAt)}
+          </time>
+        </span>
         <span className="notes__body">{item.body}</span>
       </span>
-      <time className="notes__time" dateTime={item.createdAt}>
-        {formatNotifTime(item.createdAt)}
-      </time>
     </>
   );
 }
