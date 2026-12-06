@@ -15,7 +15,7 @@ import {
 } from "@/entities/settings";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { ApiError } from "@/shared/api";
-import { Button, Modal } from "@/shared/ui";
+import { Button, CommentsIcon, LikeIcon, Modal } from "@/shared/ui";
 import "./NotificationsPage.css";
 import { intlLocale, tr } from "@/shared/i18n";
 
@@ -355,6 +355,9 @@ export function NotificationsPage() {
 function NotificationRow({ item }: { item: InboxNotification }) {
   return (
     <>
+      <span className={`notes__icon notes__icon--${iconKind(item.type)}`} aria-hidden>
+        <NotificationTypeIcon type={item.type} />
+      </span>
       <span className="notes__main">
         {!item.isRead ? (
           <span className="sr-only">{tr("Непрочитано. ", "Unread. ")}</span>
@@ -366,6 +369,76 @@ function NotificationRow({ item }: { item: InboxNotification }) {
         {formatNotifTime(item.createdAt)}
       </time>
     </>
+  );
+}
+
+type IconKind = "like" | "comment" | "follow" | "default";
+
+function iconKind(type: string): IconKind {
+  switch (type) {
+    case "like":
+      return "like";
+    case "comment":
+    case "comment_reply":
+      return "comment";
+    case "follow":
+    case "follow_request":
+      return "follow";
+    default:
+      return "default";
+  }
+}
+
+function NotificationTypeIcon({ type }: { type: string }) {
+  if (type === "like") return <LikeIcon size={18} />;
+  if (type === "comment") return <CommentsIcon size={18} />;
+  if (type === "comment_reply") return <ReplyIcon />;
+  if (type === "follow") return <PersonIcon />;
+  if (type === "follow_request") return <PersonAddIcon />;
+  return <BellIcon />;
+}
+
+function ReplyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false">
+      <path
+        fill="currentColor"
+        d="M10 8.5V5a1 1 0 0 0-1.7-.7l-6 6a1 1 0 0 0 0 1.4l6 6A1 1 0 0 0 10 17v-3.4c4.6.2 7.7 1.6 10.2 5.1a.6.6 0 0 0 1.1-.4C20.5 12.6 16.6 9.2 10 8.5Z"
+      />
+    </svg>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false">
+      <path
+        fill="currentColor"
+        d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.5-8 5.6 0 .8.6 1.4 1.4 1.4h13.2c.8 0 1.4-.6 1.4-1.4C20 16.5 16.4 14 12 14Z"
+      />
+    </svg>
+  );
+}
+
+function PersonAddIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false">
+      <path
+        fill="currentColor"
+        d="M10 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.5-8 5.6 0 .8.6 1.4 1.4 1.4h13.2c.8 0 1.4-.6 1.4-1.4 0-3.1-3.6-5.6-8-5.6Zm9-6a1 1 0 0 0-1 1v2h-2a1 1 0 1 0 0 2h2v2a1 1 0 1 0 2 0v-2h2a1 1 0 1 0 0-2h-2V9a1 1 0 0 0-1-1Z"
+      />
+    </svg>
+  );
+}
+
+function BellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden focusable="false">
+      <path
+        fill="currentColor"
+        d="M12 2a7 7 0 0 0-7 7c0 4.4-1.2 6.1-2 6.8A1.2 1.2 0 0 0 3.8 18h16.4a1.2 1.2 0 0 0 .8-2.2c-.8-.7-2-2.4-2-6.8a7 7 0 0 0-7-7Zm-2.6 17.5a2.7 2.7 0 0 0 5.2 0H9.4Z"
+      />
+    </svg>
   );
 }
 
