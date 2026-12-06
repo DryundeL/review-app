@@ -42,23 +42,14 @@
   background: color-mix(in srgb, var(--color-surface) 70%, transparent);
 }
 
-/* Стекло — одно на весь список: единственный backdrop-filter вместо blur на
-   каждой строке, чтобы прокрутка длинной ленты не тормозила в WebView. */
 .notifications-page .notes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  /* Подложка цвета фона темы держит контраст текста на ярких фонах магазина. */
-  background: var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(8px) saturate(180%);
-  backdrop-filter: blur(8px) saturate(180%);
+  gap: var(--space-3);
 }
 
-/* Строка внутри стекла — плоская карточка без своего blur. */
+/* Каждое уведомление — своя стеклянная плашка, как нижнее меню.
+   Лента ограничена 20 элементами, поэтому blur на карточку допустим. */
 .notes__link,
 .notes__link--button {
   position: relative;
@@ -67,10 +58,14 @@
   gap: var(--space-3);
   width: 100%;
   min-height: 64px;
-  padding: var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  /* Подложка цвета фона темы держит контраст текста на ярких фонах магазина. */
+  background: var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(8px) saturate(180%);
+  backdrop-filter: blur(8px) saturate(180%);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -78,13 +73,13 @@
   cursor: pointer;
   transition:
     border-color var(--motion-duration-normal) var(--motion-ease),
-    background-color var(--motion-duration-normal) var(--motion-ease);
+    box-shadow var(--motion-duration-normal) var(--motion-ease);
 }
 
 .notes__link:hover,
 .notes__link:focus-visible {
-  border-color: color-mix(in srgb, var(--color-text) 14%, transparent);
-  background-color: color-mix(in srgb, var(--glass-tint) 60%, transparent);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow), var(--glass-hover-glow);
 }
 
 .notes__link:focus-visible {
@@ -93,14 +88,18 @@
 }
 
 .notes__link--unread {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  background-color: color-mix(in srgb, var(--color-accent) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--glass-border));
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-accent) 10%, transparent),
+      color-mix(in srgb, var(--color-accent) 10%, transparent)
+    ),
+    var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
 }
 
 .notes__link--unread:hover,
 .notes__link--unread:focus-visible {
-  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
-  background-color: color-mix(in srgb, var(--color-accent) 13%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 80%, var(--glass-border));
 }
 
 .notes__icon {
@@ -257,9 +256,9 @@
 }
 
 @media (min-width: 768px) {
+  /* Без своего ограничения: карточки занимают всю колонку контента. */
   .notifications-page {
     width: 100%;
-    max-width: 720px;
     margin-inline: 0;
     padding: 16px 0 40px;
     gap: 24px;
@@ -287,8 +286,7 @@
   }
 
   .notifications-page .notes {
-    gap: 8px;
-    padding: 12px;
+    gap: 12px;
   }
 
   .notes__link,
