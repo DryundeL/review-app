@@ -59,14 +59,13 @@ function MediaRating({ rating }: { rating: MediaRatingSummary }) {
     <p
       className="media-page__rating"
       aria-label={tr(
-        `Средняя оценка ${average} из 10, ${ratingsCountLabel(rating.count)}`,
-        `Average rating ${average} out of 10, ${ratingsCountLabel(rating.count)}`,
+        `Средняя оценка ${average}, ${ratingsCountLabel(rating.count)}`,
+        `Average rating ${average}, ${ratingsCountLabel(rating.count)}`,
       )}
     >
       <span className="media-page__rating-badge" aria-hidden>
         <span className="media-page__rating-star">★</span>
         {average}
-        <small>/10</small>
       </span>
       <span className="media-page__rating-count" aria-hidden>
         {ratingsCountLabel(rating.count)}
