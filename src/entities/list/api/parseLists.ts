@@ -2,12 +2,7 @@ import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
-import type {
-  ListPage,
-  ListReport,
-  Result,
-  Template,
-} from "../model/types.ts";
+import type { ListPage, ListReport, Result, Template } from "../model/types.ts";
 
 /**
  * Невалидный URL картинки отбрасывается (поле становится undefined), а не ломает ответ.
@@ -99,6 +94,15 @@ const resultSchema = z.object({
   likesCount: z.number().int().nonnegative().optional().default(0),
   dislikesCount: z.number().int().nonnegative().optional().default(0),
   viewsCount: z.number().int().nonnegative().optional().default(0),
+  /** Некорректное значение скрывает счётчик, а не роняет страницу. */
+  commentsCount: z
+    .number()
+    .nullish()
+    .transform((value) =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0
+        ? Math.floor(value)
+        : undefined,
+    ),
   viewerIsLike: z
     .boolean()
     .nullish()

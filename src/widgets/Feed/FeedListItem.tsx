@@ -68,6 +68,7 @@ export function FeedListItem({ list, viewerId }: FeedListItemProps) {
                   likes={list.likesCount}
                   dislikes={list.dislikesCount}
                   views={list.viewsCount}
+                  comments={list.commentsCount}
                 />
               </span>
             </span>

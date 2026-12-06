@@ -405,3 +405,15 @@ test("media rating summary is rounded and sanitized", async () => {
   // Список каталога без сводки остаётся прежним.
   assert.equal(parseMediaObjectsText(JSON.stringify([base]))[0]?.rating, undefined);
 });
+
+test("feed list card passes commentsCount through", () => {
+  const parse = (extra: object) => {
+    const item = parseFeedText(JSON.stringify({ items: [{ ...feedList, ...extra }] }))
+      .items[0];
+    assert.ok(item?.kind === "list");
+    return item.list.commentsCount;
+  };
+  assert.equal(parse({ commentsCount: 3 }), 3);
+  assert.equal(parse({}), undefined);
+  assert.equal(parse({ commentsCount: -2 }), undefined);
+});

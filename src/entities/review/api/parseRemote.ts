@@ -284,6 +284,7 @@ const feedListItemSchema = z.object({
   likesCount: z.number().int().nonnegative().optional().default(0),
   dislikesCount: z.number().int().nonnegative().optional().default(0),
   viewsCount: z.number().int().nonnegative().optional().default(0),
+  commentsCount: z.number().nullish(),
   viewerIsLike: z.boolean().nullish(),
   list: z.object({
     typeCode: z.string().min(1),
@@ -332,6 +333,9 @@ function parseFeedItem(raw: unknown): FeedItem | null {
         likesCount: item.likesCount,
         dislikesCount: item.dislikesCount,
         viewsCount: item.viewsCount,
+        ...(isCount(item.commentsCount)
+          ? { commentsCount: Math.floor(item.commentsCount) }
+          : {}),
         ...(typeof item.viewerIsLike === "boolean"
           ? { viewerIsLike: item.viewerIsLike }
           : {}),

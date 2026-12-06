@@ -67,6 +67,15 @@ export function ListResultPage() {
       (result.status === "published" && result.moderation !== "hidden")),
   );
   const isOwn = Boolean(result && profile && result.author.id === profile.id);
+  const queryClient = useQueryClient();
+  // Как на странице обзора: +1 локально; без commentsCount с бэка кэш не трогаем.
+  const onCommentCreated = () => {
+    queryClient.setQueryData<Result>(["list-result", resultId], (previous) =>
+      previous && previous.commentsCount !== undefined
+        ? { ...previous, commentsCount: previous.commentsCount + 1 }
+        : previous,
+    );
+  };
   const navigate = useNavigate();
   // Привязка к id: после публикации своего варианта страница та же, а топ уже другой.
   const [arrangingFor, setArrangingFor] = useState<string | null>(null);
@@ -185,6 +194,7 @@ export function ListResultPage() {
               likes={result.likesCount}
               dislikes={result.dislikesCount}
               views={result.viewsCount}
+              comments={result.commentsCount}
             />
           </p>
         ) : null}
@@ -232,7 +242,12 @@ export function ListResultPage() {
         />
       ) : null}
       {isOpen ? (
-        <ReviewComments key={result.id} reviewId={result.id} target="list-results" />
+        <ReviewComments
+          key={result.id}
+          reviewId={result.id}
+          target="list-results"
+          onCommentCreated={onCommentCreated}
+        />
       ) : null}
     </article>
   );

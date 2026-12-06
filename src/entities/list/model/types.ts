@@ -80,12 +80,16 @@ export interface Result extends OwnerFields {
   likesCount: number;
   dislikesCount: number;
   viewsCount: number;
+  /** Нет поля — бэкенд ещё не отдаёт, счётчик скрыт. */
+  commentsCount?: number;
   /** true — лайк, false — дизлайк; нет поля — не голосовал или гость. */
   viewerIsLike?: boolean;
 }
 
-export interface Card
-  extends Pick<OwnerFields, "status" | "visibility" | "moderation" | "updatedAt"> {
+export interface Card extends Pick<
+  OwnerFields,
+  "status" | "visibility" | "moderation" | "updatedAt"
+> {
   id: string;
   title: string;
   typeCode: string;

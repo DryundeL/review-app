@@ -47,7 +47,12 @@ test("гостевой шаблон без owner-полей парсится", (
 
 test("шаблон автора: isOwnerView true", () => {
   const t = parseTemplateText(
-    JSON.stringify({ ...baseTemplate, revision: 3, status: "draft", visibility: "public" }),
+    JSON.stringify({
+      ...baseTemplate,
+      revision: 3,
+      status: "draft",
+      visibility: "public",
+    }),
   );
   assert.equal(isOwnerView(t), true);
 });
@@ -63,7 +68,9 @@ test("color не в формате #rrggbb бросает", () => {
 });
 
 test("неизвестный format бросает", () => {
-  assert.throws(() => parseTemplateText(JSON.stringify({ ...baseTemplate, format: "grid" })));
+  assert.throws(() =>
+    parseTemplateText(JSON.stringify({ ...baseTemplate, format: "grid" })),
+  );
 });
 
 test("невалидный JSON бросает", () => {
@@ -94,21 +101,32 @@ test("imageUrl: https и storage-путь сохраняются, опасные
 
 test("author.photoUrl https сохраняется", () => {
   const t = parseTemplateText(
-    JSON.stringify({ ...baseTemplate, author: { ...author, photoUrl: "https://t.me/a.jpg" } }),
+    JSON.stringify({
+      ...baseTemplate,
+      author: { ...author, photoUrl: "https://t.me/a.jpg" },
+    }),
   );
   assert.equal(t.author.photoUrl, "https://t.me/a.jpg");
 });
 
 test("author.photoUrl: storage-путь не принимается (как фото в профиле — только https)", () => {
   const t = parseTemplateText(
-    JSON.stringify({ ...baseTemplate, author: { ...author, photoUrl: "/storage/images/a.webp" } }),
+    JSON.stringify({
+      ...baseTemplate,
+      author: { ...author, photoUrl: "/storage/images/a.webp" },
+    }),
   );
   assert.equal(t.author.photoUrl, undefined);
 });
 
 test("черновик с пустым названием тира парсится", () => {
   const t = parseTemplateText(
-    JSON.stringify({ ...baseTemplate, status: "draft", revision: 2, tiers: [{ ...tier, name: "" }] }),
+    JSON.stringify({
+      ...baseTemplate,
+      status: "draft",
+      revision: 2,
+      tiers: [{ ...tier, name: "" }],
+    }),
   );
   assert.equal(t.tiers[0]?.name, "");
 });
@@ -176,7 +194,12 @@ test("ListReport парсится, неверный target бросает", () =
 
 test("ranked-результат: tiers пуст, entry без tierId", () => {
   const r = parseResultText(
-    JSON.stringify({ ...baseResult, format: "ranked", tiers: [], entries: [{ itemId: "i1", position: 1 }] }),
+    JSON.stringify({
+      ...baseResult,
+      format: "ranked",
+      tiers: [],
+      entries: [{ itemId: "i1", position: 1 }],
+    }),
   );
   assert.equal(r.tiers.length, 0);
   assert.equal(r.entries[0]?.tierId, undefined);
@@ -210,4 +233,14 @@ test("смешанный шаблон: typeCode mixed и mediaType у произ
   assert.equal(t.items[0].mediaObjectType, "movie");
   assert.equal(t.items[1].mediaType, undefined);
   assert.equal(t.items[1].mediaObjectType, undefined);
+});
+
+test("result commentsCount is optional and sanitized", () => {
+  const parse = (commentsCount: unknown) =>
+    parseResultText(JSON.stringify({ ...baseResult, commentsCount })).commentsCount;
+  assert.equal(parse(5), 5);
+  assert.equal(parse(0), 0);
+  assert.equal(parse(null), undefined);
+  assert.equal(parse(-1), undefined);
+  assert.equal(parseResultText(JSON.stringify(baseResult)).commentsCount, undefined);
 });

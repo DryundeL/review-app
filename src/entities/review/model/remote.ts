@@ -94,6 +94,7 @@ export type FeedListSummary = {
   likesCount: number;
   dislikesCount: number;
   viewsCount: number;
+  commentsCount?: number;
   viewerIsLike?: boolean;
 };
 
