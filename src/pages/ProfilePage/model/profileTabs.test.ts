@@ -21,6 +21,18 @@ test("подвкладки топов", () => {
   assert.deepEqual(parse("tab=lists&sub=drafts"), { section: "lists", sub: "drafts" });
 });
 
+test("вкладка отметок с фильтром по типу", () => {
+  assert.deepEqual(parse("tab=completions"), { section: "completions", type: null });
+  assert.deepEqual(parse("tab=completions&sub=game", guest), {
+    section: "completions",
+    type: "game",
+  });
+  assert.deepEqual(parse("tab=completions&sub=__proto__"), {
+    section: "completions",
+    type: null,
+  });
+});
+
 test("чужой профиль не открывает черновики и запросы", () => {
   assert.deepEqual(parse("sub=drafts", guest), { section: "reviews", sub: "published" });
   assert.deepEqual(parse("tab=drafts", guest), { section: "reviews", sub: "published" });
@@ -70,6 +82,8 @@ test("запись и чтение согласованы", () => {
     { section: "lists", sub: "templates" },
     { section: "lists", sub: "drafts" },
     { section: "requests" },
+    { section: "completions", type: null },
+    { section: "completions", type: "manga" },
   ] as const) {
     assert.deepEqual(
       parseProfileTab(writeProfileTab(new URLSearchParams(), state), own),

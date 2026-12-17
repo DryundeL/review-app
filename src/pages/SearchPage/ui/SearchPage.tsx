@@ -1,6 +1,7 @@
 import { FollowButton } from "@/features/follow-user";
+import { CompletionButton } from "@/features/mark-completed";
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { isMediaType, mediaTypeLabel } from "@/shared/types";
 import {
@@ -392,7 +393,7 @@ function MediaTrendRow({
   onPick: () => void;
 }) {
   return (
-    <button type="button" className="search-page__row" onClick={onPick}>
+    <MediaRow media={item} onPick={onPick}>
       <span className="search-page__rank" aria-hidden>
         {rank}
       </span>
@@ -407,13 +408,13 @@ function MediaTrendRow({
           {mediaTypeLabel(item.type)} · {item.reviewsCount} {tr("обз.", "rev.")}
         </span>
       </span>
-    </button>
+    </MediaRow>
   );
 }
 
 function MediaHitRow({ item, onPick }: { item: SearchMediaHit; onPick: () => void }) {
   return (
-    <button type="button" className="search-page__row" onClick={onPick}>
+    <MediaRow media={item} onPick={onPick}>
       <MediaPoster
         className="search-page__poster"
         title={item.title}
@@ -423,7 +424,31 @@ function MediaHitRow({ item, onPick }: { item: SearchMediaHit; onPick: () => voi
         <span className="search-page__row-title">{item.title}</span>
         <span className="search-page__row-meta">{mediaTypeLabel(item.type)}</span>
       </span>
-    </button>
+    </MediaRow>
+  );
+}
+
+/** Строка тайтла: переход на страницу и отдельная кнопка отметки (кнопки не вкладываются). */
+function MediaRow({
+  media,
+  onPick,
+  children,
+}: {
+  media: MediaObjectRef;
+  onPick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="search-page__row search-page__row--author">
+      <button
+        type="button"
+        className="search-page__author-link search-page__media-link"
+        onClick={onPick}
+      >
+        {children}
+      </button>
+      <CompletionButton media={media} variant="compact" />
+    </div>
   );
 }
 

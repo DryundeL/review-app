@@ -23,6 +23,7 @@ import "./CreateReviewPage.css";
 import { tr } from "@/shared/i18n";
 import { mediaObjectKey, type MediaObjectRef } from "@/shared/lib/mediaObject";
 import { isMediaType } from "@/shared/types";
+import { completionQueryKey } from "@/features/mark-completed";
 
 export function CreateReviewPage() {
   const { reviewId } = useParams();
@@ -324,6 +325,9 @@ function ReviewForm({
       const published = await session.publish();
       await queryClient.invalidateQueries({ queryKey: ["review", published.id] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      // Публикация обзора отмечает произведение у автора как пройденное.
+      void queryClient.invalidateQueries({ queryKey: completionQueryKey(media) });
+      void queryClient.invalidateQueries({ queryKey: ["profile-completions"] });
       navigate(`/reviews/${published.id}`);
     } catch {
       /* The session preserves text and exposes the error. */

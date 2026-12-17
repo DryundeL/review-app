@@ -162,6 +162,15 @@ a.search-page__row {
   background: color-mix(in srgb, var(--color-surface) 55%, transparent);
 }
 
+/* Строка тайтла — кнопка-переход внутри строки, сбрасываем вид кнопки. */
+.search-page__media-link {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
 .search-page__row-body {
   display: flex;
   flex: 1;

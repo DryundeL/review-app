@@ -46,6 +46,7 @@ import {
   type ProfileTabState,
   type ReviewsSub,
 } from "../model/profileTabs";
+import { ProfileCompletions } from "./ProfileCompletions";
 import { ProfileLists } from "./ProfileLists";
 import "./ProfilePage.css";
 import { tr } from "@/shared/i18n";
@@ -150,6 +151,12 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
         <FollowRequests />
       ) : tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn sub={tab.sub} />
+      ) : tab.section === "completions" ? (
+        <ProfileCompletions
+          owner="me"
+          type={tab.type}
+          onTypeChange={(type) => setTab({ section: "completions", type })}
+        />
       ) : (
         <ReviewsBlock
           reviewsQuery={reviewsQuery}
@@ -338,6 +345,12 @@ function PublicProfileView({
 
       {tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn={isMe} sub={tab.sub} />
+      ) : tab.section === "completions" ? (
+        <ProfileCompletions
+          owner={isMe ? "me" : { userId: profile.id }}
+          type={tab.type}
+          onTypeChange={(type) => setTab({ section: "completions", type })}
+        />
       ) : (
         <ReviewsBlock
           reviewsQuery={reviewsQuery}
@@ -513,6 +526,7 @@ function useProfileTab(
 
 const REVIEWS_DEFAULT: ProfileTabState = { section: "reviews", sub: "published" };
 const LISTS_DEFAULT: ProfileTabState = { section: "lists", sub: "results" };
+const COMPLETIONS_DEFAULT: ProfileTabState = { section: "completions", type: null };
 
 function ProfileTabs({
   tab,
@@ -547,6 +561,12 @@ function ProfileTabs({
           onClick={() => onChange(LISTS_DEFAULT)}
         >
           {tr("Топы", "Tops")}
+        </TabButton>
+        <TabButton
+          active={tab.section === "completions"}
+          onClick={() => onChange(COMPLETIONS_DEFAULT)}
+        >
+          {tr("Пройдено", "Completed")}
         </TabButton>
         {showRequests ? (
           <TabButton

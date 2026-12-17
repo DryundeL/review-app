@@ -13,10 +13,19 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
     match: (p) => p === "/notifications",
     queryKeys: [["notifications"], ["notifications-unread"], ["notification-settings"]],
   },
-  { match: (p) => p === "/profile", queryKeys: [["my-reviews"]] },
+  {
+    match: (p) => p === "/profile",
+    queryKeys: [["my-reviews"], ["profile-completions"]],
+  },
   {
     match: (p) => p.startsWith("/profiles/"),
-    queryKeys: [["profile"], ["user-reviews"], ["my-reviews"], ["profile-connections"]],
+    queryKeys: [
+      ["profile"],
+      ["user-reviews"],
+      ["my-reviews"],
+      ["profile-connections"],
+      ["profile-completions"],
+    ],
   },
   { match: (p) => p.startsWith("/reviews/"), queryKeys: [["review"]] },
   { match: (p) => p === "/settings", queryKeys: [["settings"]] },

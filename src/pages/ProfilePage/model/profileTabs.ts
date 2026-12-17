@@ -1,10 +1,14 @@
-export type ProfileSection = "reviews" | "lists" | "requests";
+import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
+
+export type ProfileSection = "reviews" | "lists" | "completions" | "requests";
 export type ReviewsSub = "published" | "drafts";
 export type ListsSub = "results" | "templates" | "drafts";
 
 export type ProfileTabState =
   | { section: "reviews"; sub: ReviewsSub }
   | { section: "lists"; sub: ListsSub }
+  /** `type: null` — отметки всех типов. */
+  | { section: "completions"; type: MediaType | null }
   | { section: "requests" };
 
 export type ProfileTabAccess = {
@@ -37,6 +41,9 @@ export function parseProfileTab(
     return { section: "lists", sub: "results" };
   }
 
+  if (tab === "completions")
+    return { section: "completions", type: isMediaType(sub) ? sub : null };
+
   // Наследие: ?tab=drafts раньше было вкладкой черновиков обзоров.
   const reviewsSub = tab === "drafts" ? "drafts" : sub;
   if (reviewsSub === "drafts" && access.own) return { section: "reviews", sub: "drafts" };
@@ -53,6 +60,9 @@ export function writeProfileTab(
   params.delete("sub");
   if (state.section === "requests") {
     params.set("tab", "requests");
+  } else if (state.section === "completions") {
+    params.set("tab", "completions");
+    if (state.type) params.set("sub", state.type);
   } else if (state.section === "lists") {
     params.set("tab", "lists");
     if (state.sub !== "results") params.set("sub", state.sub);

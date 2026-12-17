@@ -7,6 +7,7 @@ import {
   type MediaRatingSummary,
 } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
+import { CompletionButton } from "@/features/mark-completed";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
 import { appConfig } from "@/shared/config";
@@ -159,11 +160,14 @@ export function MediaObjectPage() {
               <span aria-hidden>←</span> {tr("К поиску", "Back to search")}
             </Link>
           </Button>
-          <Button asChild>
-            <Link to={createReviewPath(media)}>
-              {tr("Написать обзор", "Write a review")}
-            </Link>
-          </Button>
+          <div className="media-page__actions">
+            <Button asChild>
+              <Link to={createReviewPath(media)}>
+                {tr("Написать обзор", "Write a review")}
+              </Link>
+            </Button>
+            <CompletionButton media={media} />
+          </div>
           <h2>{tr("Популярные обзоры", "Popular reviews")}</h2>
           {topQuery.isLoading ? (
             <p role="status">{tr("Загрузка обзоров…", "Loading reviews…")}</p>

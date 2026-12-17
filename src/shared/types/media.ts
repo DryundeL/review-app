@@ -69,6 +69,9 @@ const MEDIA_TYPE_NAMES: Record<MediaType, readonly [string, string]> = {
   game: ["Игра", "Game"],
 };
 
+/** Все типы каталога в порядке объявления. */
+export const MEDIA_TYPES = Object.freeze(Object.keys(MEDIA_TYPE_NAMES) as MediaType[]);
+
 export function isMediaType(value: unknown): value is MediaType {
   return typeof value === "string" && Object.hasOwn(MEDIA_TYPE_NAMES, value);
 }
