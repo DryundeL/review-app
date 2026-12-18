@@ -144,6 +144,17 @@ export function metaForPath(pathname: string): PageMeta {
       description: defaultDescription(),
     };
   }
+  // Запасная мета публичных страниц (например, 503 при лимите API): без noindex,
+  // иначе временный сбой выглядит для поисковика как закрытая страница.
+  if (/^\/media-objects\/[^/]+\/[^/]+$/.test(pathname)) {
+    return { path: pathname, title: tr("Произведение", "Title") };
+  }
+  if (/^\/list-results\/[^/]+$/.test(pathname)) {
+    return { path: pathname, title: tr("Топ", "Top") };
+  }
+  if (/^\/list-templates\/[^/]+$/.test(pathname)) {
+    return { path: pathname, title: tr("Шаблон", "Template") };
+  }
 
   // ЛК / черновики / настройки — не для индекса
   return {

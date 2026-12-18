@@ -208,6 +208,18 @@ function PublicProfileView({
     profile?.isMe === true || (sessionProfile !== null && sessionProfile.id === userId);
   const [tab, setTab] = useProfileTab({ own: isMe, showRequests: false });
 
+  const reviewsQuery = useQuery({
+    queryKey: isMe ? ["my-reviews"] : ["user-reviews", userId],
+    queryFn: ({ signal }) =>
+      isMe ? listMyReviews(50, signal) : listUserReviews(userId, 50, signal),
+    enabled: Boolean(profile) || isMe,
+  });
+  // Профиль без опубликованных обзоров — пустая страница для поиска: не индексируем.
+  // Только по успешному ответу: сбой загрузки обзоров не должен закрывать профиль.
+  const hasNoPublishedReviews =
+    reviewsQuery.isSuccess &&
+    !reviewsQuery.data.items.some((item) => item.status === "published");
+
   const pageMeta = useMemo((): PageMeta => {
     const path = `/profiles/${userId}`;
     if (!profileQuery.data) {
@@ -224,17 +236,11 @@ function PublicProfileView({
         ),
       ),
       image: safeHttpsUrl(profileQuery.data.photoUrl),
+      ...(hasNoPublishedReviews ? { noindex: true } : {}),
     };
-  }, [userId, profileQuery.data, profileQuery.isError]);
+  }, [userId, profileQuery.data, profileQuery.isError, hasNoPublishedReviews]);
 
   usePageMeta(pageMeta);
-
-  const reviewsQuery = useQuery({
-    queryKey: isMe ? ["my-reviews"] : ["user-reviews", userId],
-    queryFn: ({ signal }) =>
-      isMe ? listMyReviews(50, signal) : listUserReviews(userId, 50, signal),
-    enabled: Boolean(profile) || isMe,
-  });
 
   const deleteMutation = useMutation({
     mutationFn: (reviewId: string) => deleteReview(reviewId),

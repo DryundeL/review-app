@@ -10,6 +10,7 @@ const mediaId = "11111111-1111-4111-8111-111111111111";
 const reviewId = "22222222-2222-4222-8222-222222222222";
 const authorId = "33333333-3333-4333-8333-333333333333";
 const privateId = "44444444-4444-4444-8444-444444444444";
+const emptyAuthorId = "33333333-3333-4333-8333-000000000001";
 const draftId = "66666666-6666-4666-8666-666666666666";
 const templateId = "88888888-8888-4888-8888-888888888888";
 const resultId = "99999999-0000-4000-8000-000000000001";
@@ -166,9 +167,13 @@ before(async () => {
       return json({ tab: "media", items: [{ ...media, reviewsCount: 1 }] });
     if (path === "/v1/search")
       return json({ users: [], mediaObjects: [media], reviews: [] });
-    if (path === `/v1/profiles/${authorId}` || path === `/v1/profiles/${privateId}`)
+    if (
+      path === `/v1/profiles/${authorId}` ||
+      path === `/v1/profiles/${privateId}` ||
+      path === `/v1/profiles/${emptyAuthorId}`
+    )
       return json({
-        id: path.endsWith(privateId) ? privateId : authorId,
+        id: path.split("/").pop(),
         username: "reviewer",
         firstName: "Автор SSR",
         lastName: "",
@@ -185,6 +190,7 @@ before(async () => {
         telegramId: 123456,
       });
     if (path === `/v1/profiles/${authorId}/reviews`) return json({ items: [review] });
+    if (path === `/v1/profiles/${emptyAuthorId}/reviews`) return json({ items: [] });
     if (path.endsWith("/achievements")) return json({ items: [] });
     res.statusCode = path === "/v1/feed" && failFeed ? 500 : 404;
     json({ error: { code: "NOT_FOUND", message: "Не найдено" } });
@@ -672,4 +678,14 @@ test("SSR forwards only a valid visitor IP to the API rate limiter", async () =>
   calls.length = 0;
   await page(`/reviews/${reviewId}`);
   assert.ok(calls.every((call) => call.forwardedFor === undefined));
+});
+
+test("профиль без опубликованных обзоров закрыт от индекса, с обзорами — открыт", async () => {
+  const empty = await page(`/profiles/${emptyAuthorId}`);
+  assert.equal(empty.response.status, 200);
+  assert.equal(empty.response.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.ok(empty.html.includes('name="robots" content="noindex, nofollow"'));
+  const author = await page(`/profiles/${authorId}`);
+  assert.equal(author.response.headers.get("x-robots-tag"), null);
+  assert.ok(author.html.includes('name="robots" content="index, follow"'));
 });

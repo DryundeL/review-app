@@ -27,6 +27,23 @@ test("metaForPath: каталог топов индексируется, ред�
   assert.equal(metaForPath("/reviews/abc/edit").title, "Редактор обзора");
 });
 
+// Мета по пути — запасная (503 при лимите API): временный сбой не должен закрывать
+// публичную страницу от индекса, решение о noindex принимает сама страница.
+test("metaForPath: публичные страницы произведений и топов индексируются по умолчанию", () => {
+  for (const path of [
+    "/media-objects/movie/abc",
+    "/list-templates/abc",
+    "/list-results/abc",
+  ]) {
+    const meta = metaForPath(path);
+    assert.equal(meta.noindex, undefined, path);
+    assert.equal(meta.path, path);
+  }
+  assert.equal(metaForPath("/media-objects/movie/abc").title, "Произведение");
+  assert.equal(metaForPath("/list-results/abc").title, "Топ");
+  assert.equal(metaForPath("/list-templates/abc").title, "Шаблон");
+});
+
 test("truncateMeta keeps short text and ellipsizes long", () => {
   assert.equal(truncateMeta("коротко"), "коротко");
   const long = "а".repeat(200);
