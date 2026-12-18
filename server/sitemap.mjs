@@ -60,6 +60,14 @@ const ENTITIES = {
     path: ({ type, id }) => `/media-objects/${type}/${id}`,
     optional: true,
   },
+  // Опубликованные публичные топы; unlisted и скрытые модерацией API не отдаёт.
+  "list-results": {
+    item: z.object({ id: UUID, updatedAt: UPDATED_AT }),
+    cursor: UUID,
+    key: ({ id }) => id,
+    path: ({ id }) => `/list-results/${id}`,
+    optional: true,
+  },
 };
 const pageSchema = (entity) =>
   z.object({
@@ -74,7 +82,7 @@ export function isSitemapPath(path) {
   return (
     path === "/sitemap.xml" ||
     path === "/sitemap-pages.xml" ||
-    /^\/sitemap-(reviews|authors|media)-[1-9][0-9]*\.xml$/.test(path)
+    /^\/sitemap-(reviews|authors|media|list-results)-[1-9][0-9]*\.xml$/.test(path)
   );
 }
 

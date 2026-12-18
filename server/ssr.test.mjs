@@ -631,7 +631,8 @@ test("dynamic sitemap index and chunks are served ahead of static files with gue
   const sitemapCalls = calls
     .slice(start)
     .filter((call) => call.url.startsWith("/v1/sitemap/"));
-  assert.equal(sitemapCalls.length, 4);
+  // reviews (2 страницы), authors, media, list-results.
+  assert.equal(sitemapCalls.length, 5);
   assert.ok(sitemapCalls.every((call) => !call.authorization && !call.cookie));
   assert.equal((await page("/sitemap-authors-2.xml")).response.status, 404);
   assert.equal((await page("/sitemap-unknown-1.xml")).response.status, 404);

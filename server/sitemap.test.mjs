@@ -32,6 +32,7 @@ test("sitemap traverses all cursors and builds canonical URLs from IDs without c
     if (url.pathname.endsWith("/authors"))
       return json({ items: [{ id: id(4) }], nextCursor: "" });
     if (url.pathname.endsWith("/media")) return json({}, 404);
+    if (url.pathname.endsWith("/list-results")) return json({}, 404);
     throw new Error("unexpected endpoint");
   });
   const index = await service.get("/sitemap.xml");
@@ -46,7 +47,7 @@ test("sitemap traverses all cursors and builds canonical URLs from IDs without c
   assert.ok((await service.get("/sitemap-authors-1.xml")).includes(`/profiles/${id(4)}`));
   assert.ok(!index.includes("<lastmod>"));
   assert.ok(!reviews.includes("<lastmod>"));
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   assert.ok(
     calls.every(
       ({ init, url }) =>
@@ -97,13 +98,13 @@ test("cache refresh removes old URLs and concurrent requests share one generatio
     { now: () => now },
   );
   await Promise.all([service.get("/sitemap.xml"), service.get("/sitemap-authors-1.xml")]);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
   current = id(2);
   now = 300001;
   const authors = await service.get("/sitemap-authors-1.xml");
   assert.ok(authors.includes(id(2)));
   assert.ok(!authors.includes(id(1)));
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 8);
 });
 
 test("failed refresh never serves a stale or partial sitemap and retries after cooldown", async () => {
@@ -158,7 +159,7 @@ test("429 uses bounded retry and unknown sitemap names never call the API", asyn
   assert.equal(await service.get("/sitemap-settings-1.xml"), null);
   assert.equal(calls.length, 0);
   assert.ok((await service.get("/sitemap.xml")).includes("sitemap-pages.xml"));
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   assert.equal(await service.get("/sitemap-authors-1.xml"), null);
 });
 
@@ -179,7 +180,7 @@ test("cancelling one HTTP request does not cancel the shared build", async () =>
   assert.ok(calls.every(({ init }) => !init.signal.aborted));
   release();
   assert.ok((await other).includes("<sitemapindex"));
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
 });
 
 test("media sitemap addresses titles by type and id, pages by (type, id) and keeps API lastmod", async () => {
@@ -259,4 +260,26 @@ test("only the optional media endpoint may be missing", async () => {
     url.pathname.endsWith("/reviews") ? json({}, 404) : empty(),
   );
   await assert.rejects(service.get("/sitemap.xml"));
+});
+
+test("published tops go to their own sitemap file; a missing endpoint is skipped", async () => {
+  const { service } = fixture((url) =>
+    url.pathname.endsWith("/list-results")
+      ? json({
+          items: [{ id: id(7), updatedAt: "2026-11-27T16:45:46Z" }],
+          nextCursor: "",
+        })
+      : empty(),
+  );
+  const index = await service.get("/sitemap.xml");
+  assert.ok(index.includes("https://review-hub.ru/sitemap-list-results-1.xml"));
+  const tops = await service.get("/sitemap-list-results-1.xml");
+  assert.ok(tops.includes(`<loc>https://review-hub.ru/list-results/${id(7)}</loc>`));
+  assert.ok(tops.includes("<lastmod>2026-11-27T16:45:46.000Z</lastmod>"));
+
+  const old = fixture((url) =>
+    url.pathname.endsWith("/list-results") ? json({}, 404) : empty(),
+  );
+  assert.ok(!(await old.service.get("/sitemap.xml")).includes("sitemap-list-results"));
+  assert.equal(await old.service.get("/sitemap-list-results-1.xml"), null);
 });
