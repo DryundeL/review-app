@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "@/shared/lib/cn";
+import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  catalogDetailRows,
   getMediaObject,
   getMediaTopReviews,
+  linkLabel,
   mediaObjectJsonLd,
+  type MediaLink,
   type MediaRatingSummary,
 } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
@@ -20,19 +25,64 @@ import "./MediaObjectPage.css";
 import { tr } from "@/shared/i18n";
 import { createReviewPath } from "@/shared/lib/mediaObject";
 
-function releaseStatusLabel(
-  status: "announced" | "ongoing" | "completed" | "hiatus",
-): string {
-  switch (status) {
-    case "announced":
-      return tr("Анонсировано", "Announced");
-    case "ongoing":
-      return tr("Выходит", "Ongoing");
-    case "completed":
-      return tr("Завершено", "Completed");
-    case "hiatus":
-      return tr("На паузе", "On hiatus");
-  }
+/** Длинное описание сворачиваем, чтобы обзоры не уезжали за несколько экранов. */
+const DESCRIPTION_COLLAPSE_AT = 600;
+
+function MediaDescription({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = text.length > DESCRIPTION_COLLAPSE_AT;
+  const collapsed = collapsible && !expanded;
+  return (
+    <section className="media-page__about" aria-labelledby="media-about-title">
+      <h2 id="media-about-title">{tr("Описание", "Description")}</h2>
+      {/* Обычный текст с \n: только текстовый узел, никакого HTML. */}
+      <p
+        id="media-description"
+        className={cn(
+          "media-page__description",
+          collapsed && "media-page__description--collapsed",
+        )}
+      >
+        {text}
+      </p>
+      {collapsible ? (
+        <button
+          type="button"
+          className="media-page__more"
+          aria-expanded={expanded}
+          aria-controls="media-description"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? tr("Свернуть", "Show less") : tr("Показать полностью", "Show more")}
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function MediaLinks({ links }: { links: MediaLink[] }) {
+  return (
+    <nav className="media-page__links" aria-label={tr("Ссылки", "Links")}>
+      <ul>
+        {links.map((link) => (
+          <li key={link.kind}>
+            <a
+              className={`media-page__link media-page__link--${link.kind}`}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
+              {link.kind === "trailer" ? <span aria-hidden>▶</span> : null}
+              {linkLabel(link.kind)}
+              <span className="media-page__link-arrow" aria-hidden>
+                ↗
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 function ratingsCountLabel(count: number): string {
@@ -107,7 +157,7 @@ export function MediaObjectPage() {
           `${mediaTypeLabel(media.type)} «${media.title}»${media.originalTitle && media.originalTitle !== media.title ? ` (${media.originalTitle})` : ""}${year ? `, ${year}` : ""}. ${tr(
             "Обзоры и оценки читателей Review Hub",
             "Reader reviews and ratings on Review Hub",
-          )}${media.info.genre ? `. ${tr("Жанр", "Genre")}: ${media.info.genre}` : ""}.`,
+          )}${media.genres.length ? `. ${media.genres.length > 1 ? tr("Жанры", "Genres") : tr("Жанр", "Genre")}: ${media.genres.join(", ")}` : ""}.`,
         )
       : undefined,
     image: safeHttpsUrl(media?.posterUrl),
@@ -146,15 +196,19 @@ export function MediaObjectPage() {
               {media.originalTitle ? <p>{media.originalTitle}</p> : null}
               {media.rating ? <MediaRating rating={media.rating} /> : null}
               <dl className="media-page__info">
-                <dt>{tr("Жанр", "Genre")}</dt>
-                <dd>{media.info.genre || tr("Не указан", "Not specified")}</dd>
-                <dt>{tr("Год", "Year")}</dt>
-                <dd>{media.info.releaseYear ?? tr("Не указан", "Not specified")}</dd>
-                <dt>{tr("Статус", "Status")}</dt>
-                <dd>{releaseStatusLabel(media.info.releaseStatus)}</dd>
+                {catalogDetailRows(media).map((row) => (
+                  <Fragment key={row.key}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </Fragment>
+                ))}
               </dl>
             </div>
           </header>
+          {media.info.description ? (
+            <MediaDescription text={media.info.description} />
+          ) : null}
+          {media.info.links ? <MediaLinks links={media.info.links} /> : null}
           <Button asChild variant="secondary" className="media-page__search-button">
             <Link to="/search">
               <span aria-hidden>←</span> {tr("К поиску", "Back to search")}

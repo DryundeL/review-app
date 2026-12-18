@@ -186,6 +186,82 @@ test("catalog requires info and validates its bounds", async () => {
   assert.equal(items[0]?.releaseYear, undefined);
 });
 
+test("catalog reads genres, countries and type details", async () => {
+  const { parseMediaObjectText } = await import("./parseRemote.ts");
+  const media = parseMediaObjectText(
+    JSON.stringify({
+      ...mediaObject,
+      type: "game",
+      genres: ["Action RPG", "Souls-like", "action rpg", "", 5],
+      countries: ["JP", "jp", "JPN", "US", "JP"],
+      info: {
+        releaseStatus: "completed",
+        releaseYear: 2022,
+        genre: "Action RPG",
+        releaseDate: "2022-02-25",
+        description: "Первая строка\nВторая строка",
+        developers: ["FromSoftware"],
+        platforms: ["pc", "ps5", "PS5", "<b>"],
+        gameModes: ["single_player"],
+        earlyAccess: true,
+        unknownField: "dropped",
+        links: [
+          { kind: "steam", url: "https://store.steampowered.com/app/1245620/" },
+          { kind: "steam", url: "https://store.steampowered.com/app/2/" },
+          { kind: "official", url: "javascript:alert(1)" },
+          { kind: "official", url: "http://example.com/" },
+          { kind: "Bad Kind", url: "https://example.com/" },
+          "https://example.com/",
+        ],
+      },
+    }),
+  );
+  assert.deepEqual(media.genres, ["Action RPG", "Souls-like"]);
+  assert.deepEqual(media.countries, ["JP", "US"]);
+  assert.deepEqual(media.info, {
+    releaseStatus: "completed",
+    releaseYear: 2022,
+    genre: "Action RPG",
+    releaseDate: "2022-02-25",
+    description: "Первая строка\nВторая строка",
+    developers: ["FromSoftware"],
+    platforms: ["pc", "ps5"],
+    gameModes: ["single_player"],
+    earlyAccess: true,
+    links: [{ kind: "steam", url: "https://store.steampowered.com/app/1245620/" }],
+  });
+});
+
+test("catalog details drop invalid values without failing the card", async () => {
+  const { parseMediaObjectText } = await import("./parseRemote.ts");
+  const media = parseMediaObjectText(
+    JSON.stringify({
+      ...mediaObject,
+      genres: "not-an-array",
+      countries: null,
+      info: {
+        releaseStatus: "ongoing",
+        genre: "Сэйнэн",
+        releaseDate: "2023-02-30",
+        endDate: "soon",
+        description: "x".repeat(5001),
+        volumes: 1.5,
+        chapters: -1,
+        isbn13: "978-5-17",
+        language: "RU",
+        earlyAccess: false,
+        authors: null,
+        cast: Array.from({ length: 60 }, (_, i) => `Actor ${i}`),
+      },
+    }),
+  );
+  // Старый ответ без genres: первый жанр берётся из info.genre.
+  assert.deepEqual(media.genres, ["Сэйнэн"]);
+  assert.deepEqual(media.countries, []);
+  assert.equal(media.info.cast?.length, 50);
+  assert.deepEqual(Object.keys(media.info).sort(), ["cast", "genre", "releaseStatus"]);
+});
+
 test("top reviews preserves server order and viewer dislikes without blocks", async () => {
   const { parseTopReviewsText } = await import("./parseRemote.ts");
   const item = {

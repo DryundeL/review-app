@@ -58,6 +58,8 @@ test("mediaObjectJsonLd: тип по виду произведения и тол
     title: "Берсерк",
     type: "manga",
     posterUrl: "https://cdn.example/p.webp",
+    genres: ["Фэнтези"],
+    countries: ["JP"],
     info: { genre: "Фэнтези", releaseYear: 1989, releaseStatus: "ongoing" },
   };
   const data = mediaObjectJsonLd(
@@ -72,4 +74,8 @@ test("mediaObjectJsonLd: тип по виду произведения и тол
   assert.equal((data.review as unknown[]).length, 1);
   assert.equal("aggregateRating" in data, false);
   assert.equal("review" in mediaObjectJsonLd(media, [], site), false);
+  assert.deepEqual(
+    mediaObjectJsonLd({ ...media, genres: ["Фэнтези", "Драма"] }, [], site).genre,
+    ["Фэнтези", "Драма"],
+  );
 });

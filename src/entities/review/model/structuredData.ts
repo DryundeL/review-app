@@ -45,10 +45,15 @@ function rating(value: number) {
 }
 
 function creativeWork(
-  media: MediaObjectSummary & { info?: CatalogMediaObject["info"] },
+  media: MediaObjectSummary & Partial<Pick<CatalogMediaObject, "info" | "genres">>,
   siteUrl: string,
 ): Record<string, unknown> {
   const year = media.info?.releaseYear ?? media.releaseYear;
+  const genres = media.genres?.length
+    ? media.genres
+    : media.info?.genre
+      ? [media.info.genre]
+      : [];
   const image = safeHttpsUrl(media.posterUrl);
   return {
     "@type": SCHEMA_TYPE[media.type] ?? "CreativeWork",
@@ -58,7 +63,7 @@ function creativeWork(
       ? { alternateName: media.originalTitle }
       : {}),
     ...(year ? { dateCreated: String(year) } : {}),
-    ...(media.info?.genre ? { genre: media.info.genre } : {}),
+    ...(genres.length ? { genre: genres.length === 1 ? genres[0] : genres } : {}),
     ...(image ? { image } : {}),
   };
 }

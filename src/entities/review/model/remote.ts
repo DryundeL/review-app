@@ -19,8 +19,68 @@ export type MediaRatingSummary = {
   count: number;
 };
 
+/** Внешняя страница произведения; url — только https. */
+export type MediaLink = { kind: string; url: string };
+
+/** Списки людей и компаний. */
+export type MediaPeopleField =
+  | "authors"
+  | "artists"
+  | "illustrators"
+  | "translators"
+  | "publishers"
+  | "creators"
+  | "directors"
+  | "writers"
+  | "cast"
+  | "studios"
+  | "networks"
+  | "developers";
+
+/** Целые неотрицательные числа; episodeDuration и runtime — в минутах. */
+export type MediaCountField =
+  | "volumes"
+  | "chapters"
+  | "pages"
+  | "seasons"
+  | "episodes"
+  | "episodeDuration"
+  | "runtime"
+  | "seriesNumber";
+
+/**
+ * Детали из info. Все поля необязательные: набор зависит от типа произведения.
+ * Коды (platforms, demographic и т.п.) могут расширяться — неизвестный показываем как есть.
+ */
+export type CatalogMediaDetails = Partial<Record<MediaPeopleField, string[]>> &
+  Partial<Record<MediaCountField, number>> & {
+    /** YYYY-MM-DD */
+    releaseDate?: string;
+    /** YYYY-MM-DD */
+    endDate?: string;
+    description?: string;
+    alternativeTitles?: string[];
+    ageRating?: string;
+    links?: MediaLink[];
+    demographic?: string;
+    format?: string;
+    source?: string;
+    /** ISO 639-1 */
+    language?: string;
+    isbn13?: string;
+    seriesName?: string;
+    platforms?: string[];
+    gameModes?: string[];
+    earlyAccess?: true;
+  };
+
 export type CatalogMediaObject = MediaObjectSummary & {
-  info: {
+  /** Всегда массив; для старого ответа без genres — из info.genre. */
+  genres: string[];
+  /** ISO 3166-1 alpha-2 в верхнем регистре. */
+  countries: string[];
+  info: CatalogMediaDetails & {
+    /** Устаревшее: первый жанр. Читайте genres. */
     genre?: string;
     releaseYear?: number;
     releaseStatus: "announced" | "ongoing" | "completed" | "hiatus";

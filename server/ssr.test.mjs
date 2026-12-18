@@ -33,7 +33,17 @@ const media = {
   id: mediaId,
   title: "Матрица SSR",
   type: "movie",
-  info: { releaseStatus: "completed", releaseYear: 1999 },
+  genres: ["Киберпанк", "Боевик"],
+  countries: ["US", "AU"],
+  info: {
+    releaseStatus: "completed",
+    releaseYear: 1999,
+    releaseDate: "1999-03-31",
+    description: "Первая строка <script>alert(1)</script>\nВторая строка",
+    directors: ["Лана Вачовски", "Лилли Вачовски"],
+    runtime: 136,
+    links: [{ kind: "imdb", url: "https://www.imdb.com/title/tt0133093/" }],
+  },
 };
 const review = {
   id: reviewId,
@@ -307,6 +317,20 @@ test("media object pages are indexed only when they show published reviews", asy
   assert.equal(ld["@type"], "Movie");
   assert.equal(ld.dateCreated, "1999");
   assert.equal(ld.review.length, 1);
+  assert.deepEqual(ld.genre, ["Киберпанк", "Боевик"]);
+  assert.ok(html.includes("Киберпанк, Боевик"));
+  assert.ok(html.includes("США, Австралия"));
+  assert.ok(html.includes("31 марта 1999"));
+  assert.ok(html.includes("Лана Вачовски, Лилли Вачовски"));
+  assert.ok(html.includes("2 ч 16 мин"));
+  // Описание — текст: разметка экранирована, перенос строки сохранён.
+  assert.ok(
+    html.includes("Первая строка &lt;script&gt;alert(1)&lt;/script&gt;\nВторая строка"),
+  );
+  assert.match(
+    html,
+    /href="https:\/\/www\.imdb\.com\/title\/tt0133093\/" target="_blank" rel="noopener noreferrer nofollow"[^>]*>IMDb/,
+  );
 
   const empty = await page(`/media-objects/movie/${emptyMediaId}`);
   assert.equal(empty.response.status, 200);

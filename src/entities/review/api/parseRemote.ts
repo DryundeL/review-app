@@ -4,6 +4,11 @@ import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
+import {
+  parseCatalogDetails,
+  parseCountries,
+  parseGenres,
+} from "./parseCatalogDetails.ts";
 import type {
   MediaObjectSummary,
   CatalogMediaObject,
@@ -98,11 +103,14 @@ const listSchema = z.object({
   nextCursor: z.string().nullable().optional(),
 });
 
-const mediaInfoSchema = z.object({
-  genre: z.string().max(100).optional(),
-  releaseYear: z.number().int().min(1800).max(2100).optional(),
-  releaseStatus: z.enum(["announced", "ongoing", "completed", "hiatus"]),
-});
+const mediaInfoSchema = z
+  .object({
+    genre: z.string().max(100).optional(),
+    releaseYear: z.number().int().min(1800).max(2100).optional(),
+    releaseStatus: z.enum(["announced", "ongoing", "completed", "hiatus"]),
+  })
+  // Детали (описание, люди, ссылки…) разбирает parseCatalogDetails поштучно.
+  .passthrough();
 
 const catalogMediaSchema = z
   .object({
@@ -111,6 +119,8 @@ const catalogMediaSchema = z
     type: mediaTypeSchema.optional(),
     primaryType: mediaTypeSchema.optional(),
     info: mediaInfoSchema,
+    genres: z.unknown().optional(),
+    countries: z.unknown().optional(),
     originalTitle: z.string().min(1).max(256).optional().nullable(),
     releaseYear: z.number().int().min(1800).max(2200).optional().nullable(),
     posterUrl: z.string().optional().nullable(),
@@ -179,11 +189,19 @@ function toCatalogMediaSummary(
   const type = raw.type ?? raw.primaryType;
   if (!type) return null;
   const rating = toRatingSummary(raw);
+  const { genre, releaseYear, releaseStatus } = raw.info;
   return {
     id: raw.id,
     title: raw.title,
     type,
-    info: raw.info,
+    genres: parseGenres(raw.genres, genre),
+    countries: parseCountries(raw.countries),
+    info: {
+      ...parseCatalogDetails(raw.info),
+      ...(genre ? { genre } : {}),
+      ...(releaseYear !== undefined ? { releaseYear } : {}),
+      releaseStatus,
+    },
     ...optionalCatalogFields({ ...raw, releaseYear: raw.info.releaseYear }),
     ...(rating ? { rating } : {}),
   };
