@@ -7,6 +7,7 @@ import {
   getMediaObject,
   getMediaTopReviews,
   linkLabel,
+  MediaLinkIcon,
   mediaObjectJsonLd,
   type MediaLink,
   type MediaRatingSummary,
@@ -72,7 +73,7 @@ function MediaLinks({ links }: { links: MediaLink[] }) {
               target="_blank"
               rel="noopener noreferrer nofollow"
             >
-              {link.kind === "trailer" ? <span aria-hidden>▶</span> : null}
+              <MediaLinkIcon link={link} className="media-page__link-icon" />
               {linkLabel(link.kind)}
               <span className="media-page__link-arrow" aria-hidden>
                 ↗

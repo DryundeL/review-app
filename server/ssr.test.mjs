@@ -329,7 +329,7 @@ test("media object pages are indexed only when they show published reviews", asy
   );
   assert.match(
     html,
-    /href="https:\/\/www\.imdb\.com\/title\/tt0133093\/" target="_blank" rel="noopener noreferrer nofollow"[^>]*>IMDb/,
+    /href="https:\/\/www\.imdb\.com\/title\/tt0133093\/" target="_blank" rel="noopener noreferrer nofollow"[^>]*><svg class="media-page__link-icon"[^>]*aria-hidden="true"[\s\S]*?<\/svg>IMDb/,
   );
 
   const empty = await page(`/media-objects/movie/${emptyMediaId}`);

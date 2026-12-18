@@ -17,6 +17,7 @@ export type { Library } from "./model/library";
 export { catalogDetailRows, linkLabel } from "./model/catalogDetails";
 export type { CatalogDetailRow } from "./model/catalogDetails";
 export { mediaMetaLine } from "./model/mediaLabel";
+export { MediaLinkIcon } from "./ui/MediaLinkIcon";
 export { matchesQuery } from "./model/search";
 export { mediaObjectJsonLd, reviewJsonLd } from "./model/structuredData";
 export type { Review, ReviewBlock, ReviewComment } from "./model/types";
