@@ -4,7 +4,9 @@ import { setLocaleProvider } from "../../../shared/i18n/index.ts";
 import {
   adaptationSourceLabel,
   catalogDetailRows,
+  catalogSummary,
   formatCatalogDate,
+  genreLabel,
   formatMinutes,
   linkLabel,
   platformLabel,
@@ -24,57 +26,60 @@ function rows(media: CatalogMediaObject) {
   return Object.fromEntries(catalogDetailRows(media).map((row) => [row.key, row]));
 }
 
-test("пустые поля не выводятся, статус есть всегда", () => {
+test("пустые поля не выводятся, в сводке всегда статус", () => {
   setLocaleProvider(() => "ru");
-  assert.deepEqual(
-    catalogDetailRows(base).map((row) => row.key),
-    ["releaseStatus"],
-  );
+  assert.deepEqual(catalogDetailRows(base), []);
+  assert.deepEqual(catalogSummary(base), ["Завершено"]);
 });
 
-test("строки деталей сериала по-русски", () => {
+test("сериал: компактная сводка и таблица по-русски", () => {
   setLocaleProvider(() => "ru");
-  const result = rows({
+  const media: CatalogMediaObject = {
     ...base,
-    genres: ["Драма", "Фэнтези"],
-    countries: ["JP", "XK"],
+    genres: ["drama"],
+    countries: ["SE", "XK"],
     info: {
       releaseStatus: "completed",
-      releaseYear: 2006,
-      releaseDate: "2006-10-04",
-      endDate: "2007-03-28",
-      directors: ["Тэцуро Араки"],
-      cast: Array.from({ length: 12 }, (_, i) => `A${i}`),
-      episodes: 25,
-      episodeDuration: 24,
+      releaseYear: 2021,
+      releaseDate: "2021-07-01",
+      endDate: "2024-03-18",
+      ageRating: "16+",
+      directors: ["Rojda Sekersöz"],
+      cast: Array.from({ length: 9 }, (_, i) => `A${i}`),
+      seasons: 3,
+      episodes: 18,
+      episodeDuration: 45,
       source: "manga",
-      alternativeTitles: ["Death Note"],
+      alternativeTitles: ["Young Royals"],
     },
-  });
-  assert.deepEqual(result.genres, {
-    key: "genres",
-    label: "Жанры",
-    value: "Драма, Фэнтези",
-  });
+  };
   // Неизвестный код страны показываем как есть.
-  assert.equal(result.countries?.value, "Япония, XK");
-  assert.equal(result.releaseDate?.label, "Начало выпуска");
-  assert.equal(result.releaseDate?.value, "4 октября 2006");
-  assert.equal(result.endDate?.value, "28 марта 2007");
-  assert.equal(result.releaseYear, undefined);
+  assert.deepEqual(catalogSummary(media), [
+    "2021–2024",
+    "Швеция, XK",
+    "Завершено",
+    "16+",
+  ]);
+  assert.equal(genreLabel("drama"), "Drama");
+  const result = rows(media);
+  assert.equal(result.dates?.value, "1 июля 2021 — 18 марта 2024");
+  assert.deepEqual(result.length, {
+    key: "length",
+    label: "Объём",
+    value: "3 сезона, 18 серий по 45 мин",
+  });
   assert.equal(result.directors?.label, "Режиссёр");
-  assert.equal(result.cast?.value, "A0, A1, A2, A3, A4, A5, A6, A7, A8, A9 и ещё 2");
-  assert.equal(result.episodeDuration?.value, "24 мин");
+  assert.equal(result.cast?.value, "A0, A1, A2, A3, A4, A5 и ещё 3");
   assert.equal(result.source?.value, "Манга");
-  assert.equal(result.alternativeTitles?.label, "Другое название");
+  assert.equal(result.genres, undefined);
+  assert.equal(result.countries, undefined);
 });
 
-test("игра по-английски и неизвестные коды как есть", () => {
+test("игра и фильм по-английски, неизвестные коды как есть", () => {
   setLocaleProvider(() => "en");
-  const result = rows({
+  const game: CatalogMediaObject = {
     ...base,
     type: "game",
-    genres: ["Action RPG"],
     info: {
       releaseStatus: "completed",
       releaseDate: "2022-02-25",
@@ -82,13 +87,22 @@ test("игра по-английски и неизвестные коды как
       gameModes: ["coop"],
       earlyAccess: true,
     },
-  });
-  assert.equal(result.genres?.label, "Genre");
-  assert.equal(result.releaseDate?.label, "Released");
-  assert.equal(result.releaseDate?.value, "February 25, 2022");
+  };
+  assert.deepEqual(catalogSummary(game), ["2022", "Completed", "Early access"]);
+  const result = rows(game);
+  assert.equal(result.dates?.value, "February 25, 2022");
   assert.equal(result.platforms?.value, "PC, PlayStation 5, steam_deck");
   assert.equal(result.gameModes?.value, "Co-op");
-  assert.equal(result.earlyAccess?.value, "Yes");
+  const movie = rows({
+    ...base,
+    type: "movie",
+    info: { releaseStatus: "completed", runtime: 136 },
+  });
+  assert.deepEqual(movie.length, {
+    key: "length",
+    label: "Runtime",
+    value: "2 h 16 min",
+  });
   setLocaleProvider(() => "ru");
 });
 

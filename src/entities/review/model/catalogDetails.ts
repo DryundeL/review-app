@@ -317,7 +317,7 @@ const PEOPLE_LABELS: Record<MediaPeopleField, PeopleLabel> = {
 };
 
 /** В «В ролях» до 50 имён — показываем первые, остальное числом. */
-const CAST_SHOWN = 10;
+const CAST_SHOWN = 6;
 
 function peopleValue(field: MediaPeopleField, names: string[]): string {
   if (field !== "cast" || names.length <= CAST_SHOWN) return names.join(", ");
@@ -338,8 +338,59 @@ function releaseStatusLabel(status: CatalogMediaObject["info"]["releaseStatus"])
   }
 }
 
+function yearOf(iso: string | undefined): number | undefined {
+  return iso ? Number(iso.slice(0, 4)) : undefined;
+}
+
+/** Жанр из источника бывает в нижнем регистре («drama») — первая буква заглавная. */
+export function genreLabel(genre: string): string {
+  return genre.charAt(0).toLocaleUpperCase() + genre.slice(1);
+}
+
 /**
- * Строки блока «о произведении» в порядке показа. Пустые поля пропускаются:
+ * Короткая сводка под названием: годы · страны · статус · возраст.
+ * Точные даты и люди — в catalogDetailRows.
+ */
+export function catalogSummary(media: CatalogMediaObject): string[] {
+  const { info } = media;
+  const parts: string[] = [];
+  const start = yearOf(info.releaseDate) ?? info.releaseYear;
+  const end = yearOf(info.endDate);
+  if (start) parts.push(end && end !== start ? `${start}–${end}` : String(start));
+  if (media.countries.length) parts.push(media.countries.map(countryLabel).join(", "));
+  parts.push(releaseStatusLabel(info.releaseStatus));
+  if (info.earlyAccess) parts.push(tr("Ранний доступ", "Early access"));
+  if (info.ageRating) parts.push(info.ageRating);
+  return parts;
+}
+
+/** Сезоны, серии, тома, страницы, длительность — одной строкой. */
+function lengthValue(info: CatalogMediaObject["info"]): string | undefined {
+  const parts: string[] = [];
+  const counted = (
+    value: number | undefined,
+    ru: readonly [string, string, string],
+    en: readonly [string, string],
+  ) => {
+    if (value) parts.push(`${value} ${plural(value, ru, en)}`);
+  };
+  counted(info.seasons, ["сезон", "сезона", "сезонов"], ["season", "seasons"]);
+  counted(info.episodes, ["серия", "серии", "серий"], ["episode", "episodes"]);
+  if (info.episodeDuration) {
+    const duration = formatMinutes(info.episodeDuration);
+    if (info.episodes)
+      parts[parts.length - 1] += tr(` по ${duration}`, `, ${duration} each`);
+    else parts.push(`${tr("серия", "episode")} ${duration}`);
+  }
+  counted(info.volumes, ["том", "тома", "томов"], ["volume", "volumes"]);
+  counted(info.chapters, ["глава", "главы", "глав"], ["chapter", "chapters"]);
+  counted(info.pages, ["страница", "страницы", "страниц"], ["page", "pages"]);
+  if (info.runtime) parts.push(formatMinutes(info.runtime));
+  return parts.length ? parts.join(", ") : undefined;
+}
+
+/**
+ * Строки таблицы «о произведении» в порядке показа. Пустые поля пропускаются:
  * сервер не присылает пустых значений, и заглушек вроде «не указан» не выводим.
  */
 export function catalogDetailRows(media: CatalogMediaObject): CatalogDetailRow[] {
@@ -350,8 +401,6 @@ export function catalogDetailRows(media: CatalogMediaObject): CatalogDetailRow[]
   };
   const list = (values: string[] | undefined, label: (code: string) => string) =>
     values?.map(label).join(", ");
-  const number = (value: number | undefined) =>
-    value === undefined ? undefined : String(value);
   const people = (field: MediaPeopleField) => {
     const names = info[field];
     if (!names?.length) return;
@@ -360,31 +409,21 @@ export function catalogDetailRows(media: CatalogMediaObject): CatalogDetailRow[]
     push(field, tr(ru[many ? 1 : 0], en[many ? 1 : 0]), peopleValue(field, names));
   };
 
-  push(
-    "genres",
-    media.genres.length > 1 ? tr("Жанры", "Genres") : tr("Жанр", "Genre"),
-    media.genres.join(", "),
-  );
-  push(
-    "countries",
-    media.countries.length > 1 ? tr("Страны", "Countries") : tr("Страна", "Country"),
-    list(media.countries, countryLabel),
-  );
   if (info.releaseDate)
     push(
-      "releaseDate",
-      info.endDate ? tr("Начало выпуска", "Started") : tr("Дата выхода", "Released"),
-      formatCatalogDate(info.releaseDate),
+      "dates",
+      tr("Выход", "Released"),
+      info.endDate
+        ? `${formatCatalogDate(info.releaseDate)} — ${formatCatalogDate(info.endDate)}`
+        : formatCatalogDate(info.releaseDate),
     );
-  else push("releaseYear", tr("Год", "Year"), number(info.releaseYear));
   push(
-    "endDate",
-    tr("Окончание", "Ended"),
-    info.endDate ? formatCatalogDate(info.endDate) : undefined,
+    "length",
+    info.runtime && !info.episodes
+      ? tr("Длительность", "Runtime")
+      : tr("Объём", "Length"),
+    lengthValue(info),
   );
-  push("releaseStatus", tr("Статус", "Status"), releaseStatusLabel(info.releaseStatus));
-  if (info.earlyAccess)
-    push("earlyAccess", tr("Ранний доступ", "Early access"), tr("Да", "Yes"));
 
   for (const field of [
     "creators",
@@ -404,27 +443,17 @@ export function catalogDetailRows(media: CatalogMediaObject): CatalogDetailRow[]
 
   push("platforms", tr("Платформы", "Platforms"), list(info.platforms, platformLabel));
   push("gameModes", tr("Режимы", "Modes"), list(info.gameModes, gameModeLabel));
-  push("seasons", tr("Сезоны", "Seasons"), number(info.seasons));
-  push("episodes", tr("Эпизоды", "Episodes"), number(info.episodes));
-  push(
-    "episodeDuration",
-    tr("Длительность серии", "Episode length"),
-    info.episodeDuration ? formatMinutes(info.episodeDuration) : undefined,
-  );
-  push(
-    "runtime",
-    tr("Длительность", "Runtime"),
-    info.runtime ? formatMinutes(info.runtime) : undefined,
-  );
-  push("volumes", tr("Тома", "Volumes"), number(info.volumes));
-  push("chapters", tr("Главы", "Chapters"), number(info.chapters));
-  push("pages", tr("Страницы", "Pages"), number(info.pages));
   if (info.seriesName)
     push(
       "series",
       tr("Цикл", "Series"),
       info.seriesNumber ? `${info.seriesName}, #${info.seriesNumber}` : info.seriesName,
     );
+  push(
+    "source",
+    tr("Первоисточник", "Source"),
+    info.source ? adaptationSourceLabel(info.source) : undefined,
+  );
   push(
     "demographic",
     tr("Аудитория", "Demographic"),
@@ -436,24 +465,14 @@ export function catalogDetailRows(media: CatalogMediaObject): CatalogDetailRow[]
     info.format ? named(FORMATS, info.format) : undefined,
   );
   push(
-    "source",
-    tr("Первоисточник", "Source"),
-    info.source ? adaptationSourceLabel(info.source) : undefined,
-  );
-  push(
     "language",
     tr("Язык", "Language"),
     info.language ? languageLabel(info.language) : undefined,
   );
   push("isbn13", "ISBN", info.isbn13);
-  push("ageRating", tr("Возрастной рейтинг", "Age rating"), info.ageRating);
   push(
     "alternativeTitles",
-    plural(
-      info.alternativeTitles?.length ?? 0,
-      ["Другое название", "Другие названия", "Другие названия"],
-      ["Also known as", "Also known as"],
-    ),
+    tr("Также известно как", "Also known as"),
     info.alternativeTitles?.join(" · "),
   );
   return rows;

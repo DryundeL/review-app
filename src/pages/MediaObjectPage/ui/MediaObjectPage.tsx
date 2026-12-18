@@ -4,6 +4,8 @@ import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   catalogDetailRows,
+  catalogSummary,
+  genreLabel,
   getMediaObject,
   getMediaTopReviews,
   linkLabel,
@@ -147,6 +149,12 @@ export function MediaObjectPage() {
   const media = mediaQuery.data;
   const shownReviews = topQuery.data?.items.slice(0, 5) ?? [];
   const year = media?.info.releaseYear;
+  const detailRows = media ? catalogDetailRows(media) : [];
+  // Оригинальное название, совпадающее с основным, — шум.
+  const showOriginalTitle =
+    !!media?.originalTitle &&
+    media.originalTitle.trim().toLocaleLowerCase() !==
+      media.title.trim().toLocaleLowerCase();
   const heading = media ? `${media.title}${year ? ` (${year})` : ""}` : "";
   usePageMeta({
     path: `/media-objects/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`,
@@ -158,7 +166,7 @@ export function MediaObjectPage() {
           `${mediaTypeLabel(media.type)} «${media.title}»${media.originalTitle && media.originalTitle !== media.title ? ` (${media.originalTitle})` : ""}${year ? `, ${year}` : ""}. ${tr(
             "Обзоры и оценки читателей Review Hub",
             "Reader reviews and ratings on Review Hub",
-          )}${media.genres.length ? `. ${media.genres.length > 1 ? tr("Жанры", "Genres") : tr("Жанр", "Genre")}: ${media.genres.join(", ")}` : ""}.`,
+          )}${media.genres.length ? `. ${media.genres.length > 1 ? tr("Жанры", "Genres") : tr("Жанр", "Genre")}: ${media.genres.map(genreLabel).join(", ")}` : ""}.`,
         )
       : undefined,
     image: safeHttpsUrl(media?.posterUrl),
@@ -194,18 +202,35 @@ export function MediaObjectPage() {
             <div>
               <p>{mediaTypeLabel(media.type)}</p>
               <h1>{media.title}</h1>
-              {media.originalTitle ? <p>{media.originalTitle}</p> : null}
-              {media.rating ? <MediaRating rating={media.rating} /> : null}
-              <dl className="media-page__info">
-                {catalogDetailRows(media).map((row) => (
-                  <Fragment key={row.key}>
-                    <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
+              {showOriginalTitle ? <p>{media.originalTitle}</p> : null}
+              <p className="media-page__summary">
+                {catalogSummary(media).map((part, index) => (
+                  <Fragment key={index}>
+                    {index ? <span aria-hidden> · </span> : null}
+                    <span>{part}</span>
                   </Fragment>
                 ))}
-              </dl>
+              </p>
+              {media.genres.length ? (
+                <ul className="media-page__genres" aria-label={tr("Жанры", "Genres")}>
+                  {media.genres.map((genre) => (
+                    <li key={genre}>{genreLabel(genre)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {media.rating ? <MediaRating rating={media.rating} /> : null}
             </div>
           </header>
+          {detailRows.length ? (
+            <dl className="media-page__info">
+              {detailRows.map((row) => (
+                <Fragment key={row.key}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          ) : null}
           {media.info.description ? (
             <MediaDescription text={media.info.description} />
           ) : null}

@@ -14,7 +14,12 @@ export {
 } from "./model/catalog";
 export { addPublication, publishLocal, readLibrary, useLibrary } from "./model/library";
 export type { Library } from "./model/library";
-export { catalogDetailRows, linkLabel } from "./model/catalogDetails";
+export {
+  catalogDetailRows,
+  catalogSummary,
+  genreLabel,
+  linkLabel,
+} from "./model/catalogDetails";
 export type { CatalogDetailRow } from "./model/catalogDetails";
 export { mediaMetaLine } from "./model/mediaLabel";
 export { MediaLinkIcon } from "./ui/MediaLinkIcon";

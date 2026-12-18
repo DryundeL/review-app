@@ -318,8 +318,9 @@ test("media object pages are indexed only when they show published reviews", asy
   assert.equal(ld.dateCreated, "1999");
   assert.equal(ld.review.length, 1);
   assert.deepEqual(ld.genre, ["Киберпанк", "Боевик"]);
-  assert.ok(html.includes("Киберпанк, Боевик"));
-  assert.ok(html.includes("США, Австралия"));
+  assert.ok(html.includes("<li>Киберпанк</li><li>Боевик</li>"));
+  assert.ok(html.includes("<span>1999</span>"));
+  assert.ok(html.includes("<span>США, Австралия</span>"));
   assert.ok(html.includes("31 марта 1999"));
   assert.ok(html.includes("Лана Вачовски, Лилли Вачовски"));
   assert.ok(html.includes("2 ч 16 мин"));
