@@ -79,3 +79,35 @@ test("mediaObjectJsonLd: тип по виду произведения и тол
     ["Фэнтези", "Драма"],
   );
 });
+
+test("mediaObjectJsonLd: aggregateRating по всем обзорам, только когда оценка видна", () => {
+  const media: CatalogMediaObject = {
+    id: "m3",
+    title: "Ведьмак",
+    type: "series",
+    posterUrl: "",
+    genres: [],
+    countries: [],
+    info: { genre: "", releaseStatus: "completed" },
+    rating: { average: 7.7, count: 12 },
+  };
+  const data = mediaObjectJsonLd(media, [], site);
+  assert.equal(data["@type"], "TVSeries");
+  assert.deepEqual(data.aggregateRating, {
+    "@type": "AggregateRating",
+    ratingValue: 7.7,
+    ratingCount: 12,
+    bestRating: 10,
+    worstRating: 1,
+  });
+  for (const rating of [
+    undefined,
+    { average: null, count: 0 },
+    { average: 8, count: 0 },
+  ]) {
+    assert.equal(
+      "aggregateRating" in mediaObjectJsonLd({ ...media, rating }, [], site),
+      false,
+    );
+  }
+});

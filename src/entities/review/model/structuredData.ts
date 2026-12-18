@@ -11,7 +11,7 @@ import type {
 
 /**
  * Типы schema.org, для которых Google поддерживает сниппеты отзывов:
- * Movie, Book, VideoGame и подтипы CreativeWorkSeries.
+ * Movie, Book, подтипы Game (VideoGame) и CreativeWorkSeries (TVSeries, ComicSeries).
  */
 const SCHEMA_TYPE: Record<MediaType, string> = {
   movie: "Movie",
@@ -99,18 +99,33 @@ export function reviewJsonLd(
 }
 
 /**
- * Произведение со списком показанных на странице обзоров.
- * AggregateRating не ставим: API отдаёт только топ, а не оценку по всем обзорам.
+ * Средняя оценка по всем опубликованным обзорам. Google требует, чтобы она была
+ * видна на странице, поэтому условие то же, что у блока оценки: среднее не null.
  */
+function aggregateRating(media: CatalogMediaObject): Record<string, unknown> | undefined {
+  const summary = media.rating;
+  if (!summary || summary.average === null || summary.count < 1) return undefined;
+  return {
+    "@type": "AggregateRating",
+    ratingValue: summary.average,
+    ratingCount: summary.count,
+    bestRating: 10,
+    worstRating: 1,
+  };
+}
+
+/** Произведение со средней оценкой и списком показанных на странице обзоров. */
 export function mediaObjectJsonLd(
   media: CatalogMediaObject,
   reviews: RemoteReviewSummary[],
   siteUrl: string,
 ): Record<string, unknown> {
   const items = reviews.filter((review) => review.author?.username);
+  const aggregate = aggregateRating(media);
   return {
     "@context": "https://schema.org",
     ...creativeWork(media, siteUrl),
+    ...(aggregate ? { aggregateRating: aggregate } : {}),
     ...(items.length
       ? {
           review: items.map((review) => ({
