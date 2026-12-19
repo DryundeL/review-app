@@ -36,6 +36,7 @@ import {
   type Locale,
 } from "@/shared/i18n";
 import { isClientOnlyPath, isPublicPath } from "@/shared/lib/publicRoutes";
+import { MEDIA_TYPES } from "@/shared/types/media";
 
 type Visitor = { ip: string | undefined; locale: Locale };
 
@@ -76,6 +77,18 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
     ? AbortSignal.any([requestSignal, AbortSignal.timeout(5_000)])
     : AbortSignal.timeout(5_000);
   try {
+    const legacyMedia = LEGACY_MEDIA_PATH.exec(pathname);
+    if (legacyMedia) {
+      const id = legacyMedia[1]!.toLowerCase();
+      const type = await resolveLegacyMediaType(id, signal);
+      return {
+        html: "",
+        status: 301,
+        redirect: `/media-objects/${type}/${id}${location.search}`,
+        meta: null,
+        state: null,
+      };
+    }
     if (!isPublicPath(pathname)) {
       const status = isClientOnlyPath(pathname) ? 200 : 404;
       return {
@@ -207,6 +220,31 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
   } finally {
     queryClient.clear();
   }
+}
+
+/** Старый формат адреса произведения, без типа: /media-objects/:id. */
+const LEGACY_MEDIA_PATH =
+  /^\/media-objects\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
+
+/**
+ * Тип произведения по id для 301 со старых адресов, по которым ещё есть показы в поиске.
+ * API ищет только по паре тип+id, поэтому проверяем все типы параллельно. Такие адреса
+ * открывают в основном поисковые роботы, у них нет лимита API.
+ * 404 — только если все типы ответили 404; иначе ошибку обрабатывает общий catch (503).
+ */
+async function resolveLegacyMediaType(id: string, signal: AbortSignal) {
+  const results = await Promise.allSettled(
+    MEDIA_TYPES.map((type) => getMediaObject(type, id, signal).then(() => type)),
+  );
+  const found = results.find((result) => result.status === "fulfilled");
+  if (found) return found.value;
+  const failure = results.find(
+    (result) =>
+      result.status === "rejected" &&
+      !(result.reason instanceof ApiError && result.reason.status === 404),
+  );
+  if (failure) throw (failure as PromiseRejectedResult).reason;
+  throw new ApiError(404, "NOT_FOUND", "Не найдено.");
 }
 
 function errorHtml(status: number) {

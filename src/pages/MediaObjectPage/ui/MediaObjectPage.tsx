@@ -170,8 +170,9 @@ export function MediaObjectPage() {
         )
       : undefined,
     image: safeHttpsUrl(media?.posterUrl),
-    // Без опубликованных обзоров страница — только карточка каталога: в индекс не идёт.
-    noindex: !media || shownReviews.length === 0,
+    // Карточку без обзоров индексируем, только если есть описание: пустая карточка
+    // ничего не даёт поиску, а с описанием она собирает показы по названию тайтла.
+    noindex: !media || (shownReviews.length === 0 && !media.info.description?.trim()),
     jsonLd: media ? mediaObjectJsonLd(media, shownReviews, appConfig.siteUrl) : undefined,
   });
   return (

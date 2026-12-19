@@ -189,6 +189,16 @@ export async function createAppServer({
             locale,
           );
           if (res.destroyed) return;
+          // Адрес строит SSR из проверенных типа и UUID; ещё раз не даём открытый редирект.
+          if (
+            result.status === 301 &&
+            typeof result.redirect === "string" &&
+            result.redirect.startsWith("/") &&
+            !result.redirect.startsWith("//")
+          ) {
+            res.writeHead(301, { Location: result.redirect });
+            return res.end();
+          }
           const html = renderDocument(
             source,
             result,

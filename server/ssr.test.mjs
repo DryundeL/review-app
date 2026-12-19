@@ -67,6 +67,8 @@ const review = {
   body: "<h3>Содержание</h3><p>Текст рецензии доступен без JavaScript</p>",
 };
 const emptyMediaId = "11111111-1111-4111-8111-000000000001";
+const cardMediaId = "11111111-1111-4111-8111-000000000002";
+const unknownLegacyId = "11111111-1111-4111-8111-000000000003";
 const mediaTitle = "Матрица SSR (1999) — отзывы и оценки · Review Hub";
 
 function jsonLd(html) {
@@ -117,9 +119,19 @@ before(async () => {
         id: xssId,
         title: '</script><script>alert("xss")</script>',
       });
+    // Пустая карточка: ни описания, ни обзоров.
     if (path === `/v1/media-objects/movie/${emptyMediaId}`)
-      return json({ ...media, id: emptyMediaId });
+      return json({
+        ...media,
+        id: emptyMediaId,
+        info: { ...media.info, description: undefined },
+      });
     if (path === `/v1/media-objects/movie/${emptyMediaId}/top-reviews`)
+      return json({ items: [] });
+    // Карточка каталога с описанием, но без обзоров.
+    if (path === `/v1/media-objects/anime_series/${cardMediaId}`)
+      return json({ ...media, id: cardMediaId, type: "anime_series" });
+    if (path === `/v1/media-objects/anime_series/${cardMediaId}/top-reviews`)
       return json({ items: [] });
     if (path.endsWith("/top-reviews")) return json({ items: [review] });
     if (path === `/v1/reviews/${reviewId}`) return json(review);
@@ -689,4 +701,30 @@ test("профиль без опубликованных обзоров закр
   const author = await page(`/profiles/${authorId}`);
   assert.equal(author.response.headers.get("x-robots-tag"), null);
   assert.ok(author.html.includes('name="robots" content="index, follow"'));
+});
+
+test("старый адрес /media-objects/:id отдаёт 301 на адрес с типом", async () => {
+  const response = await fetch(`${base}/media-objects/${cardMediaId}?utm=x`, {
+    redirect: "manual",
+  });
+  assert.equal(response.status, 301);
+  assert.equal(
+    response.headers.get("location"),
+    `/media-objects/anime_series/${cardMediaId}?utm=x`,
+  );
+  const unknown = await page(`/media-objects/${unknownLegacyId}`);
+  assert.equal(unknown.response.status, 404);
+  assert.equal(unknown.response.headers.get("x-robots-tag"), "noindex, nofollow");
+  const invalid = await fetch(`${base}/media-objects/not-a-uuid`, { redirect: "manual" });
+  assert.equal(invalid.status, 404);
+});
+
+test("карточка с описанием без обзоров индексируется, пустая — нет", async () => {
+  const card = await page(`/media-objects/anime_series/${cardMediaId}`);
+  assert.equal(card.response.status, 200);
+  assert.equal(card.response.headers.get("x-robots-tag"), null);
+  assert.ok(card.html.includes('name="robots" content="index, follow"'));
+  assert.ok(!("review" in jsonLd(card.html)));
+  const empty = await page(`/media-objects/movie/${emptyMediaId}`);
+  assert.equal(empty.response.headers.get("x-robots-tag"), "noindex, nofollow");
 });
