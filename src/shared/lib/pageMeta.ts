@@ -1,5 +1,6 @@
 import { appConfig } from "../config/index.ts";
-import { tr } from "../i18n/index.ts";
+import { getLocale, tr, type Locale } from "../i18n/index.ts";
+import { isBilingualPath, localizedPath, splitLocalePath } from "../i18n/localePath.ts";
 
 export type PageMeta = {
   title?: string;
@@ -45,8 +46,15 @@ function upsertLink(rel: string, href: string): void {
   el.href = href;
 }
 
-/** Ставит title/description/OG/canonical. Без сторонних SEO-библиотек. */
-export function resolvePageMeta(meta: PageMeta) {
+export type HreflangLink = { hreflang: "ru" | "en" | "x-default"; href: string };
+
+/**
+ * Ставит title/description/OG/canonical/hreflang. Без сторонних SEO-библиотек.
+ * urlLocale — язык из адреса (`en` для /en/...), а не язык интерфейса: адрес без
+ * префикса может отрисоваться по-английски по Accept-Language, но он остаётся
+ * русской страницей и не должен закрываться от индекса.
+ */
+export function resolvePageMeta(meta: PageMeta, urlLocale: Locale | null = null) {
   const title = meta.title
     ? meta.title.includes(SITE_NAME)
       ? meta.title
@@ -54,20 +62,33 @@ export function resolvePageMeta(meta: PageMeta) {
     : `${SITE_NAME} — ${tr("обзоры аниме, манги, фильмов и сериалов", "reviews of anime, manga, movies and TV series")}`;
   const description = meta.description?.trim() || defaultDescription();
   const path = meta.path ?? "/";
-  const canonical = new URL(path, appConfig.siteUrl).toString();
+  const bilingual = isBilingualPath(path);
+  const absolute = (localePath: string) =>
+    new URL(localePath, appConfig.siteUrl).toString();
+  // Английский адрес страницы с русским пользовательским текстом — дубль.
+  const noindex = Boolean(meta.noindex) || (urlLocale === "en" && !bilingual);
+  const canonical = absolute(localizedPath(path, bilingual ? getLocale() : "ru"));
   const image =
     meta.image?.trim() || new URL("/favicon.png", appConfig.siteUrl).toString();
-  const robots = meta.noindex ? "noindex, nofollow" : "index, follow";
+  const robots = noindex ? "noindex, nofollow" : "index, follow";
   const type = meta.type ?? "website";
   // Закрытой странице разметка не нужна: не даём поисковику данные, которые он не покажет.
-  const jsonLd = meta.noindex ? undefined : meta.jsonLd;
+  const jsonLd = noindex ? undefined : meta.jsonLd;
+  const alternates: HreflangLink[] =
+    !noindex && bilingual
+      ? [
+          { hreflang: "ru", href: absolute(path) },
+          { hreflang: "en", href: absolute(localizedPath(path, "en")) },
+          { hreflang: "x-default", href: absolute(path) },
+        ]
+      : [];
 
-  return { title, description, canonical, image, robots, type, jsonLd };
+  return { title, description, canonical, image, robots, type, jsonLd, alternates };
 }
 
 export function applyPageMeta(meta: PageMeta): void {
-  const { title, description, canonical, image, robots, type, jsonLd } =
-    resolvePageMeta(meta);
+  const { title, description, canonical, image, robots, type, jsonLd, alternates } =
+    resolvePageMeta(meta, splitLocalePath(window.location.pathname).locale);
   document.title = title;
   upsertMeta("name", "description", description);
   upsertMeta("name", "robots", robots);
@@ -82,7 +103,21 @@ export function applyPageMeta(meta: PageMeta): void {
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:image", image);
   upsertLink("canonical", canonical);
+  syncAlternates(alternates);
   syncJsonLd(jsonLd);
+}
+
+/** Набор hreflang меняется вместе со страницей: старые ссылки удаляем целиком. */
+function syncAlternates(alternates: HreflangLink[]): void {
+  for (const el of document.head.querySelectorAll('link[rel="alternate"][hreflang]'))
+    el.remove();
+  for (const { hreflang, href } of alternates) {
+    const el = document.createElement("link");
+    el.rel = "alternate";
+    el.hreflang = hreflang;
+    el.href = href;
+    document.head.appendChild(el);
+  }
 }
 
 /** textContent не разбирается как HTML, поэтому строки API не могут закрыть тег. */

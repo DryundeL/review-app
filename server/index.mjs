@@ -181,7 +181,7 @@ export async function createAppServer({
           const renderer = dev
             ? await vite.ssrLoadModule("/src/entry-server.tsx")
             : production;
-          const locale = renderer.resolveLocale(req.headers["accept-language"]);
+          const locale = renderer.resolveLocale(req.headers["accept-language"], req.url);
           const result = await renderer.render(
             req.url,
             controller.signal,
@@ -199,14 +199,11 @@ export async function createAppServer({
             res.writeHead(301, { Location: result.redirect });
             return res.end();
           }
-          const html = renderDocument(
-            source,
-            result,
-            renderer.resolvePageMeta(result.meta ?? {}, locale),
-            locale,
-          );
+          const head = renderer.resolvePageMeta(result.meta ?? {}, locale, req.url);
+          const html = renderDocument(source, result, head, locale);
           if (result.status === 503) res.setHeader("Retry-After", "30");
-          if (result.meta?.noindex) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+          if (head.robots.startsWith("noindex"))
+            res.setHeader("X-Robots-Tag", "noindex, nofollow");
           // Язык страницы зависит от Accept-Language — кэши не должны смешивать версии.
           res.setHeader("Vary", "Accept-Language");
           res.writeHead(result.status, { "Content-Type": "text/html; charset=utf-8" });

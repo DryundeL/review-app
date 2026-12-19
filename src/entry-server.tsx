@@ -35,6 +35,7 @@ import {
   tr,
   type Locale,
 } from "@/shared/i18n";
+import { EN_PREFIX, localizedPath, splitLocalePath } from "@/shared/i18n/localePath";
 import { isClientOnlyPath, isPublicPath } from "@/shared/lib/publicRoutes";
 import { MEDIA_TYPES } from "@/shared/types/media";
 
@@ -44,9 +45,12 @@ const visitor = new AsyncLocalStorage<Visitor>();
 setForwardedForProvider(() => visitor.getStore()?.ip);
 setLocaleProvider(() => visitor.getStore()?.locale ?? "ru");
 
-/** Accept-Language → локаль; сервер подставляет её и в оболочку документа. */
-export function resolveLocale(acceptLanguage: unknown): Locale {
-  return localeFromAcceptLanguage(acceptLanguage);
+/** Язык из адреса /en, иначе из Accept-Language; сервер подставляет его и в оболочку. */
+export function resolveLocale(acceptLanguage: unknown, url = "/"): Locale {
+  return (
+    splitLocalePath(new URL(url, "http://ssr.invalid").pathname).locale ??
+    localeFromAcceptLanguage(acceptLanguage)
+  );
 }
 
 /**
@@ -64,13 +68,24 @@ export function render(
   return visitor.run({ ip, locale }, () => renderPage(url, requestSignal));
 }
 
-export function resolvePageMeta(meta: PageMeta, locale: Locale = "ru") {
-  return visitor.run({ ip: undefined, locale }, () => resolveMeta(meta));
+export function resolvePageMeta(meta: PageMeta, locale: Locale = "ru", url = "/") {
+  const urlLocale = splitLocalePath(new URL(url, "http://ssr.invalid").pathname).locale;
+  return visitor.run({ ip: undefined, locale }, () => resolveMeta(meta, urlLocale));
 }
 
 async function renderPage(url: string, requestSignal?: AbortSignal) {
   const location = new URL(url, "http://ssr.invalid");
-  const pathname = location.pathname;
+  // Английская версия живёт под /en: роутер работает с путём без префикса.
+  const { locale: urlLocale, path: pathname } = splitLocalePath(location.pathname);
+  const basename = urlLocale === "en" ? EN_PREFIX : undefined;
+  if (location.pathname === `${EN_PREFIX}/`)
+    return {
+      html: "",
+      status: 301,
+      redirect: `${EN_PREFIX}${location.search}`,
+      meta: null,
+      state: null,
+    };
   const queryClient = createQueryClient();
   const meta: { current: PageMeta | null } = { current: metaForPath(pathname) };
   const signal = requestSignal
@@ -84,7 +99,7 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
       return {
         html: "",
         status: 301,
-        redirect: `/media-objects/${type}/${id}${location.search}`,
+        redirect: `${localizedPath(`/media-objects/${type}/${id}`, urlLocale ?? "ru")}${location.search}`,
         meta: null,
         state: null,
       };
@@ -189,7 +204,10 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
     const html = renderToString(
       <PageMetaContext.Provider value={meta}>
         <AppProviders queryClient={queryClient}>
-          <StaticRouter location={location.pathname + location.search}>
+          <StaticRouter
+            basename={basename}
+            location={location.pathname + location.search}
+          >
             <AppRoutes />
           </StaticRouter>
         </AppProviders>

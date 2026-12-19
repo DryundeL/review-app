@@ -31,7 +31,16 @@ function documentLocale(locale) {
 }
 
 export function renderHead(
-  { title, description, canonical, image, robots, type = "website", jsonLd },
+  {
+    title,
+    description,
+    canonical,
+    image,
+    robots,
+    type = "website",
+    jsonLd,
+    alternates = [],
+  },
   locale,
 ) {
   const meta = (attribute, name, content) =>
@@ -39,6 +48,10 @@ export function renderHead(
   return [
     `<title>${escapeHtml(title)}</title>`,
     `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+    ...alternates.map(
+      ({ hreflang, href }) =>
+        `<link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(href)}">`,
+    ),
     meta("name", "description", description),
     meta("name", "robots", robots),
     meta("property", "og:type", type === "article" ? "article" : "website"),

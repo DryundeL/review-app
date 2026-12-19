@@ -79,3 +79,48 @@ test("robots keeps HTML crawlable so noindex can be read and blocks API/service 
   assert.match(robots, /Allow: \/$/m);
   assert.match(robots, /Sitemap: https:\/\/review-hub\.ru\/sitemap\.xml/);
 });
+
+test("resolvePageMeta: canonical и hreflang по языку", async () => {
+  const { setLocaleProvider } = await import("../i18n/index.ts");
+  const card = { path: "/media-objects/movie/x", title: "Матрица" };
+  try {
+    setLocaleProvider(() => "ru");
+    const ru = resolvePageMeta(card);
+    assert.equal(ru.canonical, "https://review-hub.ru/media-objects/movie/x");
+    assert.equal(ru.robots, "index, follow");
+    assert.deepEqual(ru.alternates, [
+      { hreflang: "ru", href: "https://review-hub.ru/media-objects/movie/x" },
+      { hreflang: "en", href: "https://review-hub.ru/en/media-objects/movie/x" },
+      { hreflang: "x-default", href: "https://review-hub.ru/media-objects/movie/x" },
+    ]);
+
+    setLocaleProvider(() => "en");
+    const en = resolvePageMeta(card, "en");
+    assert.equal(en.canonical, "https://review-hub.ru/en/media-objects/movie/x");
+    assert.equal(en.robots, "index, follow");
+    assert.equal(en.alternates.length, 3);
+    assert.equal(
+      resolvePageMeta({ path: "/" }, "en").canonical,
+      "https://review-hub.ru/en",
+    );
+
+    // Английский интерфейс по Accept-Language на адресе без префикса: канон — /en.
+    assert.equal(resolvePageMeta(card).canonical, en.canonical);
+
+    // Обзор по-русски: английский адрес не индексируется, канон — русский адрес.
+    const review = { path: "/reviews/x", title: "Обзор" };
+    const enReview = resolvePageMeta(review, "en");
+    assert.equal(enReview.robots, "noindex, nofollow");
+    assert.equal(enReview.canonical, "https://review-hub.ru/reviews/x");
+    assert.deepEqual(enReview.alternates, []);
+    // Тот же обзор без префикса в английском интерфейсе остаётся в индексе.
+    const plainReview = resolvePageMeta(review);
+    assert.equal(plainReview.robots, "index, follow");
+    assert.equal(plainReview.canonical, "https://review-hub.ru/reviews/x");
+
+    // Закрытая страница не получает альтернатив.
+    assert.deepEqual(resolvePageMeta({ ...card, noindex: true }).alternates, []);
+  } finally {
+    setLocaleProvider(() => "ru");
+  }
+});

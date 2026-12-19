@@ -728,3 +728,59 @@ test("карточка с описанием без обзоров индекс�
   const empty = await page(`/media-objects/movie/${emptyMediaId}`);
   assert.equal(empty.response.headers.get("x-robots-tag"), "noindex, nofollow");
 });
+
+test("английская версия: язык по адресу /en, ссылки и hreflang", async () => {
+  const card = await page(`/en/media-objects/anime_series/${cardMediaId}`);
+  assert.equal(card.response.status, 200);
+  assert.ok(card.html.includes('<html lang="en">'));
+  assert.ok(card.html.includes('name="robots" content="index, follow"'));
+  assert.ok(
+    card.html.includes(
+      `<link rel="canonical" href="https://review-hub.ru/en/media-objects/anime_series/${cardMediaId}">`,
+    ),
+  );
+  for (const [lang, href] of [
+    ["ru", `https://review-hub.ru/media-objects/anime_series/${cardMediaId}`],
+    ["en", `https://review-hub.ru/en/media-objects/anime_series/${cardMediaId}`],
+    ["x-default", `https://review-hub.ru/media-objects/anime_series/${cardMediaId}`],
+  ])
+    assert.ok(
+      card.html.includes(`<link rel="alternate" hreflang="${lang}" href="${href}">`),
+      lang,
+    );
+  // Внутренние ссылки английской страницы ведут на английские адреса.
+  assert.match(card.html, /href="\/en\/?"/);
+  assert.doesNotMatch(card.html, /href="\/(reviews|profiles|media-objects)\//);
+
+  // Русская версия той же карточки — русская, со ссылкой на английскую.
+  const ru = await page(`/media-objects/anime_series/${cardMediaId}`);
+  assert.ok(ru.html.includes('<html lang="ru">'));
+  assert.ok(ru.html.includes('hreflang="en"'));
+
+  const home = await page("/en");
+  assert.equal(home.response.status, 200);
+  assert.ok(home.html.includes('<link rel="canonical" href="https://review-hub.ru/en">'));
+});
+
+test("английская версия обзора закрыта от индекса, русская — нет", async () => {
+  const en = await page(`/en/reviews/${reviewId}`);
+  assert.equal(en.response.status, 200);
+  assert.equal(en.response.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.ok(
+    en.html.includes(
+      `<link rel="canonical" href="https://review-hub.ru/reviews/${reviewId}">`,
+    ),
+  );
+  assert.doesNotMatch(en.html, /hreflang=/);
+  // Без префикса в английском интерфейсе (Accept-Language) обзор остаётся в индексе.
+  const plain = await page(`/reviews/${reviewId}`, { "Accept-Language": "en-US" });
+  assert.ok(plain.html.includes('<html lang="en">'));
+  assert.equal(plain.response.headers.get("x-robots-tag"), null);
+  assert.ok(plain.html.includes('name="robots" content="index, follow"'));
+});
+
+test("/en/ перенаправляет на /en", async () => {
+  const response = await fetch(`${base}/en/?x=1`, { redirect: "manual" });
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get("location"), "/en?x=1");
+});

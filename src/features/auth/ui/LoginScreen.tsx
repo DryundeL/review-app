@@ -1,3 +1,4 @@
+import { splitLocalePath } from "@/shared/i18n/localePath";
 import { useEffect, useState } from "react";
 import authBgUrl from "@/assets/auth-background.webp";
 import logoUrl from "@/assets/review-hub-logo.webp";
@@ -18,7 +19,7 @@ function reopenMiniAppText(): string {
 }
 
 export function LoginScreen() {
-  usePageMeta(metaForPath(window.location.pathname));
+  usePageMeta(metaForPath(splitLocalePath(window.location.pathname).path));
   const session = useAuthSession();
   const [emailLogin, setEmailLogin] = useState(false);
   const fallbackUrl =

@@ -58,6 +58,8 @@ const ENTITIES = {
       }),
     key: ({ type, id }) => `${type}:${id}`,
     path: ({ type, id }) => `/media-objects/${type}/${id}`,
+    // Карточка каталога есть и на английском (данные API по языку): /en/... тоже в индексе.
+    english: true,
     optional: true,
   },
   // Опубликованные публичные топы; unlisted и скрытые модерацией API не отдаёт.
@@ -161,7 +163,10 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
     const files = new Map([
       [
         "/sitemap-pages.xml",
-        xmlDocument("urlset", [`<url><loc>${escapeHtml(origin.href)}</loc></url>`]),
+        xmlDocument("urlset", [
+          `<url><loc>${escapeHtml(origin.href)}</loc></url>`,
+          `<url><loc>${escapeHtml(new URL("/en", origin).href)}</loc></url>`,
+        ]),
       ],
     ]);
     try {
@@ -199,13 +204,16 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
               if (key <= previous || key <= cursor)
                 throw new Error("Sitemap keys must advance in API order");
               previous = key;
-              const loc = escapeHtml(new URL(config.path(item), origin).href);
               // lastmod — только из API: выдуманная дата хуже отсутствующей.
               const lastmod = item.updatedAt
                 ? `<lastmod>${escapeHtml(new Date(item.updatedAt).toISOString())}</lastmod>`
                 : "";
-              entries.push(`<url><loc>${loc}</loc>${lastmod}</url>`);
-              if (entries.length === 50_000) flush();
+              const path = config.path(item);
+              for (const localePath of config.english ? [path, `/en${path}`] : [path]) {
+                const loc = escapeHtml(new URL(localePath, origin).href);
+                entries.push(`<url><loc>${loc}</loc>${lastmod}</url>`);
+                if (entries.length === 50_000) flush();
+              }
             }
             if (
               page.nextCursor &&

@@ -283,3 +283,26 @@ test("published tops go to their own sitemap file; a missing endpoint is skipped
   assert.ok(!(await old.service.get("/sitemap.xml")).includes("sitemap-list-results"));
   assert.equal(await old.service.get("/sitemap-list-results-1.xml"), null);
 });
+
+test("английские адреса: главная и карточки произведений, обзоры — только русские", async () => {
+  const { service } = fixture((url) => {
+    if (url.pathname.endsWith("/media"))
+      return json({ items: [{ type: "movie", id: id(5) }], nextCursor: "" });
+    if (url.pathname.endsWith("/reviews"))
+      return json({ items: [{ id: id(6) }], nextCursor: "" });
+    return empty();
+  });
+  await service.get("/sitemap.xml");
+  const pages = await service.get("/sitemap-pages.xml");
+  assert.ok(pages.includes("<loc>https://review-hub.ru/</loc>"));
+  assert.ok(pages.includes("<loc>https://review-hub.ru/en</loc>"));
+  const media = await service.get("/sitemap-media-1.xml");
+  assert.ok(
+    media.includes(`<loc>https://review-hub.ru/media-objects/movie/${id(5)}</loc>`),
+  );
+  assert.ok(
+    media.includes(`<loc>https://review-hub.ru/en/media-objects/movie/${id(5)}</loc>`),
+  );
+  const reviews = await service.get("/sitemap-reviews-1.xml");
+  assert.ok(!reviews.includes("/en/"));
+});
