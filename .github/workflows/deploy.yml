@@ -51,7 +51,15 @@ jobs:
           set -euo pipefail
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # Unchanged layers (base image, node_modules) are already in the registry.
-          docker push --quiet "$IMAGE:$GITHUB_SHA"
+          # GHCR can reject a layer reused from the inline cache ("unknown blob").
+          # Rebuild every layer once and verify the new image before pushing it.
+          if ! docker push --quiet "$IMAGE:$GITHUB_SHA"; then
+            echo "::warning::Image push failed, rebuilding without cache"
+            docker build --no-cache --build-arg BUILDKIT_INLINE_CACHE=1 \
+              --tag "$IMAGE:$GITHUB_SHA" .
+            sh deploy/smoke-test.sh "$IMAGE:$GITHUB_SHA"
+            docker push --quiet "$IMAGE:$GITHUB_SHA"
+          fi
           # Moving tag only as the build cache source; the server pulls by SHA.
           docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
           docker push --quiet "$IMAGE:main"
