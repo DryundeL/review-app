@@ -46,7 +46,8 @@ const ENTITIES = {
     key: ({ id }) => id,
     path: ({ id }) => `/profiles/${id}`,
   },
-  // Только произведения с опубликованными обзорами; id уникален лишь внутри type.
+  // Произведения с опубликованным обзором или описанием (правило noindex в MediaObjectPage);
+  // id уникален лишь внутри type.
   media: {
     item: z.object({ type: MEDIA_TYPE, id: UUID, updatedAt: UPDATED_AT }),
     cursor: z
