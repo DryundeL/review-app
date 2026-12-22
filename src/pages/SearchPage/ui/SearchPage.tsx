@@ -1,5 +1,5 @@
 import { FollowButton } from "@/features/follow-user";
-import { CompletionButton } from "@/features/mark-completed";
+import { LibraryControl } from "@/features/track-library";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
@@ -428,7 +428,7 @@ function MediaHitRow({ item, onPick }: { item: SearchMediaHit; onPick: () => voi
   );
 }
 
-/** Строка тайтла: переход на страницу и отдельная кнопка отметки (кнопки не вкладываются). */
+/** Строка тайтла: переход на страницу и отдельная кнопка статуса (кнопки не вкладываются). */
 function MediaRow({
   media,
   onPick,
@@ -447,7 +447,7 @@ function MediaRow({
       >
         {children}
       </button>
-      <CompletionButton media={media} variant="compact" />
+      <LibraryControl media={media} variant="compact" />
     </div>
   );
 }

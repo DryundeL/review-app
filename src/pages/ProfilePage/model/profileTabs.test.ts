@@ -21,15 +21,34 @@ test("подвкладки топов", () => {
   assert.deepEqual(parse("tab=lists&sub=drafts"), { section: "lists", sub: "drafts" });
 });
 
-test("вкладка отметок с фильтром по типу", () => {
-  assert.deepEqual(parse("tab=completions"), { section: "completions", type: null });
-  assert.deepEqual(parse("tab=completions&sub=game", guest), {
-    section: "completions",
+test("библиотека с фильтрами по статусу и типу", () => {
+  assert.deepEqual(parse("tab=library"), {
+    section: "library",
+    status: null,
+    type: null,
+  });
+  assert.deepEqual(parse("tab=library&sub=in_progress&type=game", guest), {
+    section: "library",
+    status: "in_progress",
     type: "game",
   });
-  assert.deepEqual(parse("tab=completions&sub=__proto__"), {
-    section: "completions",
+  assert.deepEqual(parse("tab=library&sub=__proto__&type=constructor"), {
+    section: "library",
+    status: null,
     type: null,
+  });
+});
+
+test("старая ссылка ?tab=completions ведёт в завершённые", () => {
+  assert.deepEqual(parse("tab=completions"), {
+    section: "library",
+    status: "completed",
+    type: null,
+  });
+  assert.deepEqual(parse("tab=completions&sub=game", guest), {
+    section: "library",
+    status: "completed",
+    type: "game",
   });
 });
 
@@ -82,8 +101,9 @@ test("запись и чтение согласованы", () => {
     { section: "lists", sub: "templates" },
     { section: "lists", sub: "drafts" },
     { section: "requests" },
-    { section: "completions", type: null },
-    { section: "completions", type: "manga" },
+    { section: "library", status: null, type: null },
+    { section: "library", status: "planned", type: null },
+    { section: "library", status: "completed", type: "manga" },
   ] as const) {
     assert.deepEqual(
       parseProfileTab(writeProfileTab(new URLSearchParams(), state), own),

@@ -23,7 +23,7 @@ import "./CreateReviewPage.css";
 import { tr } from "@/shared/i18n";
 import { mediaObjectKey, type MediaObjectRef } from "@/shared/lib/mediaObject";
 import { isMediaType } from "@/shared/types";
-import { completionQueryKey } from "@/features/mark-completed";
+import { libraryEntryQueryKey } from "@/features/track-library";
 
 export function CreateReviewPage() {
   const { reviewId } = useParams();
@@ -325,9 +325,9 @@ function ReviewForm({
       const published = await session.publish();
       await queryClient.invalidateQueries({ queryKey: ["review", published.id] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
-      // Публикация обзора отмечает произведение у автора как пройденное.
-      void queryClient.invalidateQueries({ queryKey: completionQueryKey(media) });
-      void queryClient.invalidateQueries({ queryKey: ["profile-completions"] });
+      // Публикация обзора завершает произведение в библиотеке автора и меняет оценку.
+      void queryClient.invalidateQueries({ queryKey: libraryEntryQueryKey(media) });
+      void queryClient.invalidateQueries({ queryKey: ["profile-library"] });
       navigate(`/reviews/${published.id}`);
     } catch {
       /* The session preserves text and exposes the error. */

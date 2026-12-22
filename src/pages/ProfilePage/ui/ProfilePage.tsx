@@ -46,7 +46,7 @@ import {
   type ProfileTabState,
   type ReviewsSub,
 } from "../model/profileTabs";
-import { ProfileCompletions } from "./ProfileCompletions";
+import { ProfileLibrary } from "./ProfileLibrary";
 import { ProfileLists } from "./ProfileLists";
 import "./ProfilePage.css";
 import { tr } from "@/shared/i18n";
@@ -89,6 +89,9 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
     mutationFn: (reviewId: string) => deleteReview(reviewId),
     onSuccess: async () => {
       setDeleteError(null);
+      // Вместе с обзором из библиотеки уходит его оценка.
+      void queryClient.invalidateQueries({ queryKey: ["library-entry"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-library"] });
       await queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
     },
     onError: (error) => {
@@ -151,11 +154,12 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
         <FollowRequests />
       ) : tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn sub={tab.sub} />
-      ) : tab.section === "completions" ? (
-        <ProfileCompletions
+      ) : tab.section === "library" ? (
+        <ProfileLibrary
           owner="me"
+          status={tab.status}
           type={tab.type}
-          onTypeChange={(type) => setTab({ section: "completions", type })}
+          onFilterChange={(filter) => setTab({ section: "library", ...filter })}
         />
       ) : (
         <ReviewsBlock
@@ -246,6 +250,9 @@ function PublicProfileView({
     mutationFn: (reviewId: string) => deleteReview(reviewId),
     onSuccess: async () => {
       setDeleteError(null);
+      // Вместе с обзором из библиотеки уходит его оценка.
+      void queryClient.invalidateQueries({ queryKey: ["library-entry"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-library"] });
       await queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
       await queryClient.invalidateQueries({ queryKey: ["user-reviews", userId] });
     },
@@ -351,11 +358,12 @@ function PublicProfileView({
 
       {tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn={isMe} sub={tab.sub} />
-      ) : tab.section === "completions" ? (
-        <ProfileCompletions
+      ) : tab.section === "library" ? (
+        <ProfileLibrary
           owner={isMe ? "me" : { userId: profile.id }}
+          status={tab.status}
           type={tab.type}
-          onTypeChange={(type) => setTab({ section: "completions", type })}
+          onFilterChange={(filter) => setTab({ section: "library", ...filter })}
         />
       ) : (
         <ReviewsBlock
@@ -532,7 +540,11 @@ function useProfileTab(
 
 const REVIEWS_DEFAULT: ProfileTabState = { section: "reviews", sub: "published" };
 const LISTS_DEFAULT: ProfileTabState = { section: "lists", sub: "results" };
-const COMPLETIONS_DEFAULT: ProfileTabState = { section: "completions", type: null };
+const LIBRARY_DEFAULT: ProfileTabState = {
+  section: "library",
+  status: null,
+  type: null,
+};
 
 function ProfileTabs({
   tab,
@@ -569,10 +581,10 @@ function ProfileTabs({
           {tr("Топы", "Tops")}
         </TabButton>
         <TabButton
-          active={tab.section === "completions"}
-          onClick={() => onChange(COMPLETIONS_DEFAULT)}
+          active={tab.section === "library"}
+          onClick={() => onChange(LIBRARY_DEFAULT)}
         >
-          {tr("Пройдено", "Completed")}
+          {tr("Библиотека", "Library")}
         </TabButton>
         {showRequests ? (
           <TabButton

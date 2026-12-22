@@ -15,7 +15,7 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
   },
   {
     match: (p) => p === "/profile",
-    queryKeys: [["my-reviews"], ["profile-completions"]],
+    queryKeys: [["my-reviews"], ["profile-library"]],
   },
   {
     match: (p) => p.startsWith("/profiles/"),
@@ -24,7 +24,7 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
       ["user-reviews"],
       ["my-reviews"],
       ["profile-connections"],
-      ["profile-completions"],
+      ["profile-library"],
     ],
   },
   { match: (p) => p.startsWith("/reviews/"), queryKeys: [["review"]] },

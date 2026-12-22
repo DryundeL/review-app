@@ -15,7 +15,7 @@ import {
   type MediaRatingSummary,
 } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
-import { CompletionButton } from "@/features/mark-completed";
+import { LibraryControl } from "@/features/track-library";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
 import { appConfig } from "@/shared/config";
@@ -247,7 +247,7 @@ export function MediaObjectPage() {
                 {tr("Написать обзор", "Write a review")}
               </Link>
             </Button>
-            <CompletionButton media={media} />
+            <LibraryControl media={media} />
           </div>
           <h2>{tr("Популярные обзоры", "Popular reviews")}</h2>
           {topQuery.isLoading ? (

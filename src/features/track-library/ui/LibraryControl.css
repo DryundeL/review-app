@@ -1,0 +1,197 @@
+/* Кнопка статуса встаёт в ряд соседних действий, детали — строкой под ними. */
+.library-control {
+  display: contents;
+}
+
+.library-control__status.ui-button {
+  flex: 1 1 12rem;
+}
+
+.library-control__status.is-on.ui-button {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: var(--color-accent);
+}
+
+.library-control__details {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+}
+
+.library-control__field,
+.library-control__progress,
+.library-control__review {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.library-control__field > span:first-child,
+.library-control__progress > span,
+.library-control__total {
+  color: var(--color-muted);
+}
+
+.library-control__total {
+  font-variant-numeric: tabular-nums;
+}
+
+.library-control__input {
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  /* <16px → iOS / Telegram Mini App зумит viewport при фокусе */
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.library-control__input--number {
+  width: 4.75rem;
+  text-align: center;
+}
+
+.library-control__plus {
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+  /* Частые нажатия не должны зумить страницу. */
+  touch-action: manipulation;
+}
+
+.library-control__plus:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.library-control__review {
+  min-height: var(--control-h);
+  color: inherit;
+  text-decoration: none;
+}
+
+.library-control__review strong {
+  color: var(--color-gold);
+}
+
+.library-control__suggestion {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.library-control__error {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+}
+
+.library-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-bg);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    background var(--motion-duration-normal) var(--motion-ease),
+    color var(--motion-duration-normal) var(--motion-ease),
+    border-color var(--motion-duration-normal) var(--motion-ease);
+}
+
+.library-toggle:hover:not(:disabled),
+.library-toggle:focus-visible {
+  color: var(--color-text);
+}
+
+.library-toggle--on {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: var(--color-accent);
+}
+
+.library-toggle--error {
+  border-color: var(--color-danger);
+  border-style: dashed;
+}
+
+.library-toggle:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.ui-modal__content--drawer.library-sheet {
+  height: auto;
+}
+
+.library-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-sheet__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.library-sheet__item.is-on {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.library-sheet__danger.library-sheet__item,
+.library-sheet__danger.ui-button {
+  color: var(--color-danger);
+}
+
+.library-sheet__confirm p {
+  margin: 0 0 var(--space-4);
+  line-height: 1.5;
+}
+
+.library-sheet__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}

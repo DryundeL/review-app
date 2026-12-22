@@ -1,14 +1,18 @@
+import {
+  isLibraryStatus,
+  type LibraryStatus,
+} from "../../../entities/library/model/types.ts";
 import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
 
-export type ProfileSection = "reviews" | "lists" | "completions" | "requests";
+export type ProfileSection = "reviews" | "lists" | "library" | "requests";
 export type ReviewsSub = "published" | "drafts";
 export type ListsSub = "results" | "templates" | "drafts";
 
 export type ProfileTabState =
   | { section: "reviews"; sub: ReviewsSub }
   | { section: "lists"; sub: ListsSub }
-  /** `type: null` — отметки всех типов. */
-  | { section: "completions"; type: MediaType | null }
+  /** `null` — без фильтра. */
+  | { section: "library"; status: LibraryStatus | null; type: MediaType | null }
   | { section: "requests" };
 
 export type ProfileTabAccess = {
@@ -23,7 +27,7 @@ const DEFAULT_STATE: ProfileTabState = { section: "reviews", sub: "published" };
 /**
  * Читает ?tab=&sub= профиля. Чужому недоступные значения (черновики, запросы)
  * откатываются к ближайшему разрешённому разделу, а не к ошибке.
- * Старые ссылки ?tab=drafts и ?tab=lists продолжают работать.
+ * Старые ссылки ?tab=drafts, ?tab=lists и ?tab=completions продолжают работать.
  */
 export function parseProfileTab(
   params: URLSearchParams,
@@ -41,8 +45,22 @@ export function parseProfileTab(
     return { section: "lists", sub: "results" };
   }
 
+  if (tab === "library") {
+    const type = params.get("type");
+    return {
+      section: "library",
+      status: isLibraryStatus(sub) ? sub : null,
+      type: isMediaType(type) ? type : null,
+    };
+  }
+
+  // Наследие: вкладка «Пройдено» держала тип произведения в sub.
   if (tab === "completions")
-    return { section: "completions", type: isMediaType(sub) ? sub : null };
+    return {
+      section: "library",
+      status: "completed",
+      type: isMediaType(sub) ? sub : null,
+    };
 
   // Наследие: ?tab=drafts раньше было вкладкой черновиков обзоров.
   const reviewsSub = tab === "drafts" ? "drafts" : sub;
@@ -58,11 +76,13 @@ export function writeProfileTab(
   const params = new URLSearchParams(previous);
   params.delete("tab");
   params.delete("sub");
+  params.delete("type");
   if (state.section === "requests") {
     params.set("tab", "requests");
-  } else if (state.section === "completions") {
-    params.set("tab", "completions");
-    if (state.type) params.set("sub", state.type);
+  } else if (state.section === "library") {
+    params.set("tab", "library");
+    if (state.status) params.set("sub", state.status);
+    if (state.type) params.set("type", state.type);
   } else if (state.section === "lists") {
     params.set("tab", "lists");
     if (state.sub !== "results") params.set("sub", state.sub);

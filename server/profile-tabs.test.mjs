@@ -85,7 +85,7 @@ test("profile splits reviews and lists into sections with their own subtabs", as
     assert.deepEqual(labels(ownReviews, ".profile-page__tab"), [
       "Обзоры",
       "Топы",
-      "Пройдено",
+      "Библиотека",
       "Запросы",
     ]);
     assert.deepEqual(labels(ownReviews, ".profile-page__subtab"), [
@@ -113,7 +113,7 @@ test("profile splits reviews and lists into sections with their own subtabs", as
     assert.deepEqual(labels(otherReviews, ".profile-page__tab"), [
       "Обзоры",
       "Топы",
-      "Пройдено",
+      "Библиотека",
     ]);
     assert.equal(otherReviews.querySelector(".profile-page__subtabs"), null);
 
@@ -121,10 +121,23 @@ test("profile splits reviews and lists into sections with their own subtabs", as
     assert.deepEqual(labels(otherLists, ".profile-page__subtab"), ["Топы", "Шаблоны"]);
     assert.deepEqual(active(otherLists, ".profile-page__subtab"), ["Топы"]);
 
-    const otherCompletions = render(`/profiles/${OTHER_ID}?tab=completions&sub=game`);
-    assert.deepEqual(active(otherCompletions, ".profile-page__tab"), ["Пройдено"]);
-    assert.equal(labels(otherCompletions, ".profile-page__subtab")[0], "Все");
-    assert.deepEqual(active(otherCompletions, ".profile-page__subtab"), ["Игра"]);
+    const otherLibrary = render(`/profiles/${OTHER_ID}?tab=library`);
+    assert.deepEqual(active(otherLibrary, ".profile-page__tab"), ["Библиотека"]);
+    assert.deepEqual(labels(otherLibrary, ".profile-page__subtab"), [
+      "Все",
+      "В планах",
+      "В процессе",
+      "Завершено",
+      "Брошено",
+    ]);
+    assert.deepEqual(active(otherLibrary, ".profile-page__subtab"), ["Все"]);
+
+    const legacyLink = render(`/profiles/${OTHER_ID}?tab=completions&sub=game`);
+    assert.deepEqual(active(legacyLink, ".profile-page__subtab"), ["Завершено"]);
+    assert.equal(
+      legacyLink.querySelector(".profile-page__library-type option[selected]").value,
+      "game",
+    );
   } finally {
     await vite.close();
   }

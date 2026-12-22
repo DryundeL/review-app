@@ -164,9 +164,6 @@
 .media-page__actions > * {
   flex: 1 1 12rem;
 }
-.media-page__actions .completion-control .ui-button {
-  width: 100%;
-}
 .media-page__reviews {
   list-style: none;
   margin: 0;

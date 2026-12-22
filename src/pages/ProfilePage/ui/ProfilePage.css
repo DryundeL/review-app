@@ -666,13 +666,13 @@
   text-decoration: none;
 }
 
-.profile-page__completions {
+.profile-page__library {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.profile-page__completion-list {
+.profile-page__library-list {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -680,36 +680,37 @@
   list-style: none;
 }
 
-.profile-page__completion {
+.profile-page__library-link {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
   min-height: 72px;
   padding: var(--space-3) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   color: inherit;
   text-decoration: none;
   transition: background-color var(--motion-duration-normal) var(--motion-ease);
 }
 
-.profile-page__completion:focus-visible {
+.profile-page__library-link:focus-visible {
   background-color: color-mix(in srgb, var(--color-accent) 6%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .profile-page__completion:hover {
+  .profile-page__library-link:hover {
     background-color: color-mix(in srgb, var(--color-accent) 6%, transparent);
   }
 }
 
-.profile-page__completion-poster {
+.profile-page__library-poster {
   width: 44px;
   height: 64px;
   flex-shrink: 0;
   border-radius: 6px;
 }
 
-.profile-page__completion-body {
+.profile-page__library-body {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -717,7 +718,7 @@
   min-width: 0;
 }
 
-.profile-page__completion-title {
+.profile-page__library-title {
   overflow: hidden;
   font-size: 0.975rem;
   font-weight: 650;
@@ -725,10 +726,47 @@
   white-space: nowrap;
 }
 
-.profile-page__completion-meta {
-  overflow: hidden;
+.profile-page__library-meta {
   font-size: 0.8125rem;
   color: var(--color-muted);
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.profile-page__library-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.profile-page__library-rating {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-2);
+  color: var(--color-gold);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.profile-page__library-rating--review {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profile-page__library-type {
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  /* <16px → iOS / Telegram Mini App зумит viewport при фокусе */
+  font-size: 16px;
+}
+
+.profile-page__library-meta time {
   white-space: nowrap;
 }
