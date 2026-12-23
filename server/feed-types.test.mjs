@@ -5,6 +5,7 @@ import { createServer } from "vite";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 test("feed shares backend type choices and images between desktop and drawer", async () => {
@@ -80,10 +81,15 @@ test("feed shares backend type choices and images between desktop and drawer", a
     const { Feed } = await vite.ssrLoadModule("/src/widgets/Feed/Feed.tsx");
     await act(async () =>
       root.render(
-        React.createElement(QueryClientProvider, { client }, React.createElement(Feed)),
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(QueryClientProvider, { client }, React.createElement(Feed)),
+        ),
       ),
     );
     await flush();
+    assert.ok(document.querySelector(".feed__controls a[href='/catalog']"));
     const desktop = document.querySelector(".feed__desktop-filters");
     const choice = [...desktop.querySelectorAll("button")].find(
       (button) => button.textContent === "Новый тип",

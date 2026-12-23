@@ -96,6 +96,7 @@
 
 .feed__filter-btn {
   flex-shrink: 0;
+  margin-left: auto;
   min-height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid transparent;

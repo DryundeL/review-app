@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { listFeed, type FeedSort } from "@/entities/review";
 import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
@@ -230,6 +231,10 @@ export function Feed() {
             <span aria-hidden="true">›</span>
           </button>
         </div>
+
+        <Link className="chip catalog-link" to="/catalog">
+          {tr("Каталог", "Catalog")}
+        </Link>
       </div>
       <div className="feed__types-status">{filtersOpen ? null : typesStatus}</div>
 

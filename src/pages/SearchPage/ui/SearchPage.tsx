@@ -77,7 +77,12 @@ export function SearchPage() {
   return (
     <section className="search-page" ref={contentRef}>
       <header className="search-page__header">
-        <h1 className="search-page__title">{tr("Поиск", "Search")}</h1>
+        <div className="search-page__heading">
+          <h1 className="search-page__title">{tr("Поиск", "Search")}</h1>
+          <Link className="chip catalog-link" to="/catalog">
+            {tr("Каталог", "Catalog")}
+          </Link>
+        </div>
         <div className="search-page__field">
           <Input
             className="search-page__input"
@@ -105,10 +110,6 @@ export function SearchPage() {
             </button>
           ) : null}
         </div>
-        <Link className="catalog-link" to="/catalog">
-          {tr("Каталог по типам и жанрам", "Browse the catalog by type and genre")}{" "}
-          <span aria-hidden>→</span>
-        </Link>
       </header>
 
       {!searching ? (
