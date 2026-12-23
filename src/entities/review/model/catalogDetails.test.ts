@@ -60,7 +60,9 @@ test("сериал: компактная сводка и таблица по-р�
     "Завершено",
     "16+",
   ]);
-  assert.equal(genreLabel("drama"), "Drama");
+  assert.equal(genreLabel("drama"), "Драма");
+  assert.equal(genreLabel("slice of life"), "Повседневность");
+  assert.equal(genreLabel("cyberpunk"), "Cyberpunk");
   const result = rows(media);
   assert.equal(result.dates?.value, "1 июля 2021 — 18 марта 2024");
   assert.deepEqual(result.length, {

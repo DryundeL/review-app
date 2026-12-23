@@ -9,6 +9,9 @@ test("only guest-readable pages are public", () => {
     "/reviews/id",
     "/media-objects/movie/id",
     "/profiles/id",
+    "/catalog",
+    "/catalog/movie",
+    "/catalog/movie/slice-of-life",
     "/lists",
     "/list-templates/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
     "/list-results/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
@@ -26,6 +29,8 @@ test("only guest-readable pages are public", () => {
     "/list-templates/x/edit",
     "/list-results/x/edit",
     "/lists/extra",
+    "/catalog/",
+    "/catalog/movie/drama/extra",
     "/media-objects/id",
     "/media-objects/movie/id/extra",
   ]) {

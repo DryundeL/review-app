@@ -124,3 +124,24 @@ test("resolvePageMeta: canonical и hreflang по языку", async () => {
     setLocaleProvider(() => "ru");
   }
 });
+
+test("каталог: индексируется, каноничный адрес хранит номер страницы на обоих языках", async () => {
+  const { setLocaleProvider } = await import("../i18n/index.ts");
+  for (const path of ["/catalog", "/catalog/movie", "/catalog/movie/drama"]) {
+    assert.equal(metaForPath(path).noindex, undefined, path);
+    assert.equal(metaForPath(path).title, "Каталог");
+  }
+  const page = { path: "/catalog/movie/drama?page=2" };
+  try {
+    setLocaleProvider(() => "en");
+    const en = resolvePageMeta(page, "en");
+    assert.equal(en.canonical, "https://review-hub.ru/en/catalog/movie/drama?page=2");
+    assert.equal(en.robots, "index, follow");
+    assert.equal(
+      en.alternates[0]?.href,
+      "https://review-hub.ru/catalog/movie/drama?page=2",
+    );
+  } finally {
+    setLocaleProvider(() => "ru");
+  }
+});

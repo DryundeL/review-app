@@ -69,6 +69,10 @@ const review = {
 const emptyMediaId = "11111111-1111-4111-8111-000000000001";
 const cardMediaId = "11111111-1111-4111-8111-000000000002";
 const unknownLegacyId = "11111111-1111-4111-8111-000000000003";
+const catalogGenres = [
+  { genre: "Боевик", slug: "action", count: 60 },
+  { genre: "slice of life", slug: "slice-of-life", count: 40 },
+];
 const mediaTitle = "Матрица SSR (1999) — отзывы и оценки · Review Hub";
 
 function jsonLd(html) {
@@ -97,6 +101,35 @@ before(async () => {
     const path = new URL(req.url, "http://test").pathname;
     res.setHeader("Content-Type", "application/json");
     const json = (value) => res.end(JSON.stringify(value));
+    if (path === "/v1/catalog")
+      return json({
+        types: [{ type: "anime_series", count: 100, genres: catalogGenres }],
+      });
+    if (path === "/v1/catalog/anime_series/genres")
+      return json({ genres: catalogGenres });
+    if (path === "/v1/catalog/anime_series") {
+      const query = new URL(req.url, "http://test").searchParams;
+      const number = Number(query.get("page") ?? 1);
+      const genre = catalogGenres.find(({ slug }) => slug === query.get("genre"));
+      if (number <= 3 && (genre || !query.has("genre")))
+        return json({
+          type: "anime_series",
+          genre,
+          genres: catalogGenres,
+          count: 100,
+          page: number,
+          pages: 3,
+          items: [
+            {
+              id: cardMediaId,
+              type: "anime_series",
+              title: media.title,
+              releaseYear: 1999,
+              averageRating: 8.5,
+            },
+          ],
+        });
+    }
     if (path.startsWith("/v1/sitemap/")) {
       const entity = path.split("/").pop();
       const cursor = new URL(req.url, "http://test").searchParams.get("cursor");
@@ -783,4 +816,93 @@ test("/en/ перенаправляет на /en", async () => {
   const response = await fetch(`${base}/en/?x=1`, { redirect: "manual" });
   assert.equal(response.status, 301);
   assert.equal(response.headers.get("location"), "/en?x=1");
+});
+
+test("catalog pages render real links, own metadata and breadcrumbs", async () => {
+  const index = await page("/catalog");
+  assert.equal(index.response.status, 200, index.html.slice(0, 500));
+  assert.match(index.html, /<h1[^>]*>Каталог<\/h1>/);
+  assert.match(index.html, /<a[^>]*href="\/catalog\/anime_series"/);
+  assert.match(index.html, /<a[^>]*href="\/catalog\/anime_series\/slice-of-life"/);
+
+  const type = await page("/catalog/anime_series");
+  assert.equal(type.response.status, 200);
+  assert.match(type.html, /<h1[^>]*>Аниме-сериалы<\/h1>/);
+  assert.ok(type.html.includes(`href="/media-objects/anime_series/${cardMediaId}"`));
+  assert.ok(type.html.includes('href="/catalog/anime_series?page=2"'));
+  assert.ok(type.html.includes('name="robots" content="index, follow"'));
+  assert.equal(type.response.headers.get("x-robots-tag"), null);
+
+  const genre = await page("/catalog/anime_series/slice-of-life?page=2");
+  assert.equal(genre.response.status, 200);
+  assert.ok(
+    genre.html.includes(
+      "<title>Аниме-сериалы в жанре «Повседневность» — страница 2 · Review Hub</title>",
+    ),
+  );
+  assert.ok(
+    genre.html.includes(
+      'rel="canonical" href="https://review-hub.ru/catalog/anime_series/slice-of-life?page=2"',
+    ),
+  );
+  // Первая страница — без параметра, иначе у неё два адреса.
+  assert.ok(genre.html.includes('href="/catalog/anime_series/slice-of-life"'));
+  assert.ok(!genre.html.includes("?page=1"));
+  const ld = jsonLd(genre.html);
+  assert.equal(ld["@type"], "BreadcrumbList");
+  assert.deepEqual(
+    ld.itemListElement.map(({ position, item }) => [position, item]),
+    [
+      [1, "https://review-hub.ru/catalog"],
+      [2, "https://review-hub.ru/catalog/anime_series"],
+      [3, "https://review-hub.ru/catalog/anime_series/slice-of-life"],
+    ],
+  );
+
+  const first = await page("/catalog/anime_series?page=1&utm_source=x");
+  assert.ok(
+    first.html.includes(
+      'rel="canonical" href="https://review-hub.ru/catalog/anime_series"',
+    ),
+  );
+});
+
+test("English catalog pages keep the /en prefix in links and metadata", async () => {
+  const { response, html } = await page("/en/catalog/anime_series/slice-of-life");
+  assert.equal(response.status, 200);
+  assert.match(html, /<h1[^>]*>Anime series: Slice of life<\/h1>/);
+  assert.ok(html.includes(`href="/en/media-objects/anime_series/${cardMediaId}"`));
+  assert.equal(jsonLd(html).itemListElement[0].item, "https://review-hub.ru/en/catalog");
+});
+
+test("missing catalog pages are a real 404", async () => {
+  for (const path of [
+    "/catalog/podcast",
+    "/catalog/game",
+    "/catalog/anime_series/erotic",
+    "/catalog/anime_series/..%2Fmovie",
+    "/catalog/anime_series?page=4",
+    "/catalog/anime_series?page=0",
+    "/catalog/anime_series?page=02",
+    "/catalog/anime_series?page=",
+  ]) {
+    const { response } = await page(path);
+    assert.ok([400, 404].includes(response.status), `${path}: ${response.status}`);
+  }
+});
+
+test("a title page links to its type and only to genres that have a page", async () => {
+  const { html } = await page(`/media-objects/anime_series/${cardMediaId}`);
+  assert.match(html, /<a[^>]*href="\/catalog"[^>]*>Каталог<\/a>/);
+  assert.match(html, /<a[^>]*href="\/catalog\/anime_series"[^>]*>Аниме-сериалы<\/a>/);
+  assert.match(
+    html,
+    /<li><a[^>]*href="\/catalog\/anime_series\/action"[^>]*>Боевик<\/a><\/li>/,
+  );
+  assert.ok(html.includes("<li>Киберпанк</li>"));
+});
+
+test("home and search link to the catalog", async () => {
+  for (const path of ["/", "/search"])
+    assert.match((await page(path)).html, /<a[^>]*href="\/catalog"/, path);
 });

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { AuthGate } from "@/features/auth";
 import { Link, Route, Routes } from "react-router-dom";
+import { CatalogPage, CatalogSectionPage } from "@/pages/CatalogPage";
 import { FeedPage } from "@/pages/FeedPage";
 import { ListResultPage } from "@/pages/ListResultPage";
 import { ListsPage } from "@/pages/ListsPage";
@@ -68,6 +69,9 @@ export function AppRoutes() {
           <Route index element={<FeedPage />} />
           <Route path="media-objects/:mediaType/:mediaId" element={<MediaObjectPage />} />
           <Route path="search" element={<SearchPage />} />
+          <Route path="catalog" element={<CatalogPage />} />
+          <Route path="catalog/:mediaType" element={<CatalogSectionPage />} />
+          <Route path="catalog/:mediaType/:genre" element={<CatalogSectionPage />} />
           <Route path="lists" element={<ListsPage />} />
           <Route path="list-templates/:templateId" element={<ListTemplatePage />} />
           <Route

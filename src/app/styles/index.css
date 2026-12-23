@@ -487,3 +487,21 @@ p {
   from { opacity: 0.7; }
   to { opacity: 1; }
 }
+
+/* Вход в каталог с главной и из поиска. */
+.catalog-link {
+  align-self: flex-start;
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.search-page .catalog-link {
+  margin-bottom: 0;
+}
+.catalog-link:hover,
+.catalog-link:focus-visible {
+  text-decoration: underline;
+}

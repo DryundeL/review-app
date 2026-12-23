@@ -342,8 +342,54 @@ function yearOf(iso: string | undefined): number | undefined {
   return iso ? Number(iso.slice(0, 4)) : undefined;
 }
 
-/** Жанр из источника бывает в нижнем регистре («drama») — первая буква заглавная. */
+/** Жанры каталога. Остальные (их вводят вручную) показываем как есть с заглавной буквы. */
+const GENRES: Names = {
+  action: ["Экшен", "Action"],
+  adventure: ["Приключения", "Adventure"],
+  biography: ["Биография", "Biography"],
+  casual: ["Казуальное", "Casual"],
+  comedy: ["Комедия", "Comedy"],
+  crime: ["Криминал", "Crime"],
+  drama: ["Драма", "Drama"],
+  erotic: ["Эротика", "Erotic"],
+  family: ["Семейное", "Family"],
+  fantasy: ["Фэнтези", "Fantasy"],
+  fighting: ["Файтинг", "Fighting"],
+  historical: ["Историческое", "Historical"],
+  horror: ["Ужасы", "Horror"],
+  indie: ["Инди", "Indie"],
+  isekai: ["Исекай", "Isekai"],
+  lgbtq: ["LGBTQ", "LGBTQ"],
+  "martial arts": ["Боевые искусства", "Martial arts"],
+  mecha: ["Меха", "Mecha"],
+  mmo: ["MMO", "MMO"],
+  music: ["Музыка", "Music"],
+  mystery: ["Детектив", "Mystery"],
+  "non-fiction": ["Нон-фикшн", "Non-fiction"],
+  platformer: ["Платформер", "Platformer"],
+  psychological: ["Психологическое", "Psychological"],
+  puzzle: ["Головоломка", "Puzzle"],
+  racing: ["Гонки", "Racing"],
+  romance: ["Романтика", "Romance"],
+  rpg: ["RPG", "RPG"],
+  school: ["Школа", "School"],
+  "sci-fi": ["Фантастика", "Sci-fi"],
+  shooter: ["Шутер", "Shooter"],
+  simulation: ["Симулятор", "Simulation"],
+  "slice of life": ["Повседневность", "Slice of life"],
+  sports: ["Спорт", "Sports"],
+  strategy: ["Стратегия", "Strategy"],
+  superhero: ["Супергерои", "Superhero"],
+  supernatural: ["Сверхъестественное", "Supernatural"],
+  survival: ["Выживание", "Survival"],
+  thriller: ["Триллер", "Thriller"],
+  "visual novel": ["Визуальная новелла", "Visual novel"],
+  war: ["Война", "War"],
+  western: ["Вестерн", "Western"],
+};
+
 export function genreLabel(genre: string): string {
+  if (Object.hasOwn(GENRES, genre)) return named(GENRES, genre);
   return genre.charAt(0).toLocaleUpperCase() + genre.slice(1);
 }
 

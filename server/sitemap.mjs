@@ -77,6 +77,19 @@ const pageSchema = (entity) =>
     items: z.array(entity.item).max(1000),
     nextCursor: z.union([z.literal(""), entity.cursor]),
   });
+// Страницы каталога: GENRE_SLUG из src/shared/lib/catalogPath.ts.
+const CATALOG = z.object({
+  types: z
+    .array(
+      z.object({
+        type: MEDIA_TYPE,
+        genres: z
+          .array(z.object({ slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) }))
+          .max(1000),
+      }),
+    )
+    .max(MEDIA_TYPES.length),
+});
 class EndpointMissing extends Error {}
 const XML_LIMIT = 50 * 1024 * 1024;
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -116,11 +129,31 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
   let retryAt = 0;
   const reportedMissing = new Set();
 
-  async function loadPage(entity, cursor, generationSignal) {
-    const { optional } = ENTITIES[entity];
+  function loadPage(entity, cursor, generationSignal) {
     const url = new URL(`${base}/v1/sitemap/${entity}`);
     url.searchParams.set("limit", "1000");
     if (cursor) url.searchParams.set("cursor", cursor);
+    const optional = ENTITIES[entity].optional && !cursor;
+    return loadJson(url, pageSchema(ENTITIES[entity]), optional, generationSignal);
+  }
+
+  /** Главная и каталог с типами и жанрами. Какие из них существуют, решает API. */
+  async function pagePaths(generationSignal) {
+    try {
+      const url = new URL(`${base}/v1/catalog`);
+      const { types } = await loadJson(url, CATALOG, true, generationSignal);
+      const sections = types.flatMap(({ type, genres }) => [
+        `/catalog/${type}`,
+        ...genres.map(({ slug }) => `/catalog/${type}/${slug}`),
+      ]);
+      return ["", "/catalog", ...sections];
+    } catch (error) {
+      if (error instanceof EndpointMissing) return [""];
+      throw error;
+    }
+  }
+
+  async function loadJson(url, schema, optional, generationSignal) {
     const signal = AbortSignal.any([shutdown.signal, generationSignal]);
     for (let attempt = 0; ; attempt++) {
       const response = await fetchImpl(url, {
@@ -149,30 +182,23 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
       }
       if (!response.ok) {
         await response.body?.cancel();
-        if (optional && (response.status === 404 || response.status === 422) && !cursor)
+        if (optional && (response.status === 404 || response.status === 422))
           throw new EndpointMissing("Sitemap API endpoint is not deployed");
         throw new Error("Sitemap API request failed");
       }
       const text = await response.text();
       if (text.length > 256_000) throw new Error("Sitemap API page exceeds size limit");
-      return pageSchema(ENTITIES[entity]).parse(JSON.parse(text));
+      return schema.parse(JSON.parse(text));
     }
   }
 
   async function build() {
     const generation = new AbortController();
-    const files = new Map([
-      [
-        "/sitemap-pages.xml",
-        xmlDocument("urlset", [
-          `<url><loc>${escapeHtml(origin.href)}</loc></url>`,
-          `<url><loc>${escapeHtml(new URL("/en", origin).href)}</loc></url>`,
-        ]),
-      ],
-    ]);
+    const files = new Map();
     try {
-      const groups = await Promise.all(
-        Object.entries(ENTITIES).map(async ([entity, config]) => {
+      const [pages, ...groups] = await Promise.all([
+        pagePaths(generation.signal),
+        ...Object.entries(ENTITIES).map(async ([entity, config]) => {
           const names = [];
           let entries = [];
           let cursor = "";
@@ -228,6 +254,17 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
           flush();
           return names;
         }),
+      ]);
+      files.set(
+        "/sitemap-pages.xml",
+        xmlDocument(
+          "urlset",
+          pages
+            .flatMap((path) => [path || "/", `/en${path}`])
+            .map(
+              (path) => `<url><loc>${escapeHtml(new URL(path, origin).href)}</loc></url>`,
+            ),
+        ),
       );
       const names = ["/sitemap-pages.xml", ...groups.flat()];
       files.set(

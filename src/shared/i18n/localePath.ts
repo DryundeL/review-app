@@ -27,7 +27,12 @@ export function localizedPath(path: string, locale: Locale): string {
  * английская версия была бы дублем и в индекс не идёт.
  */
 export function isBilingualPath(path: string): boolean {
+  // Каноничный адрес страницы каталога содержит ?page.
+  const pathname = path.split("?", 1)[0]!;
   return (
-    path === "/" || path === "/lists" || /^\/media-objects\/[^/]+\/[^/]+$/.test(path)
+    pathname === "/" ||
+    pathname === "/lists" ||
+    /^\/catalog(?:\/[^/]+){0,2}$/.test(pathname) ||
+    /^\/media-objects\/[^/]+\/[^/]+$/.test(pathname)
   );
 }

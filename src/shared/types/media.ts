@@ -79,3 +79,25 @@ export function isMediaType(value: unknown): value is MediaType {
 export function mediaTypeLabel(type: MediaType): string {
   return tr(...MEDIA_TYPE_NAMES[type]);
 }
+
+const MEDIA_TYPE_PLURALS: Record<MediaType, readonly [string, string]> = {
+  manga: ["Манга", "Manga"],
+  manhwa: ["Манхва", "Manhwa"],
+  manhua: ["Маньхуа", "Manhua"],
+  light_novel: ["Ранобэ", "Light novels"],
+  comic: ["Комиксы", "Comics"],
+  book: ["Книги", "Books"],
+  series: ["Сериалы", "TV series"],
+  movie: ["Фильмы", "Movies"],
+  dorama: ["Дорамы", "Asian dramas"],
+  anime_series: ["Аниме-сериалы", "Anime series"],
+  anime_movie: ["Аниме-фильмы", "Anime movies"],
+  cartoon_series: ["Мультсериалы", "Animated series"],
+  cartoon_movie: ["Мультфильмы", "Animated movies"],
+  game: ["Игры", "Games"],
+};
+
+/** Название раздела каталога. */
+export function mediaTypePluralLabel(type: MediaType): string {
+  return tr(...MEDIA_TYPE_PLURALS[type]);
+}

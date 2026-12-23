@@ -13,6 +13,11 @@ import {
   listFeed,
   listUserReviews,
 } from "@/entities/review";
+import {
+  fetchCatalogGenres,
+  fetchCatalogIndex,
+  fetchCatalogPage,
+} from "@/entities/catalog";
 import { fetchResult, fetchTemplate, isOwnerView } from "@/entities/list";
 import { fetchPublicProfile } from "@/entities/user";
 import { fetchProfileAchievements } from "@/entities/achievement";
@@ -36,6 +41,7 @@ import {
   type Locale,
 } from "@/shared/i18n";
 import { EN_PREFIX, localizedPath, splitLocalePath } from "@/shared/i18n/localePath";
+import { parseCatalogPage } from "@/shared/lib/catalogPath";
 import { isClientOnlyPath, isPublicPath } from "@/shared/lib/publicRoutes";
 import { MEDIA_TYPES } from "@/shared/types/media";
 
@@ -137,6 +143,20 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
           queryFn: () => fetchSearchTrends({ tab, limit: 10 }, signal),
           retry: false,
         });
+    } else if (pathname === "/catalog") {
+      await queryClient.fetchQuery({
+        queryKey: ["catalog"],
+        queryFn: () => fetchCatalogIndex(signal),
+        retry: false,
+      });
+    } else if (pathname.startsWith("/catalog/")) {
+      const [, , type = "", slug] = pathname.split("/");
+      const page = parseCatalogPage(location.searchParams.get("page"));
+      await queryClient.fetchQuery({
+        queryKey: ["catalog-page", type, slug ?? null, page],
+        queryFn: () => fetchCatalogPage({ type, slug, page }, signal),
+        retry: false,
+      });
     } else if (pathname === "/lists") {
       // Данные списков клиент загружает сам: SSR отдаёт оболочку страницы.
     } else if (/^\/list-templates\/[^/]+$/.test(pathname)) {
@@ -174,11 +194,18 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
           queryFn: () => getMediaObject(type, mediaId, signal),
           retry: false,
         });
-        await queryClient.prefetchQuery({
-          queryKey: ["media-top-reviews", type, mediaId, null],
-          queryFn: () => getMediaTopReviews(type, mediaId, signal),
-          retry: false,
-        });
+        await Promise.all([
+          queryClient.prefetchQuery({
+            queryKey: ["media-top-reviews", type, mediaId, null],
+            queryFn: () => getMediaTopReviews(type, mediaId, signal),
+            retry: false,
+          }),
+          queryClient.prefetchQuery({
+            queryKey: ["catalog-genres", type],
+            queryFn: () => fetchCatalogGenres(type, signal),
+            retry: false,
+          }),
+        ]);
       } else {
         const profile = await queryClient.fetchQuery({
           queryKey: ["profile", id],

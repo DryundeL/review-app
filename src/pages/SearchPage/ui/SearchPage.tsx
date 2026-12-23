@@ -105,6 +105,10 @@ export function SearchPage() {
             </button>
           ) : null}
         </div>
+        <Link className="catalog-link" to="/catalog">
+          {tr("Каталог по типам и жанрам", "Browse the catalog by type and genre")}{" "}
+          <span aria-hidden>→</span>
+        </Link>
       </header>
 
       {!searching ? (

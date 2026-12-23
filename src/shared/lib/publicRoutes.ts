@@ -4,6 +4,7 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/search" ||
     pathname === "/lists" ||
+    /^\/catalog(?:\/[^/]+){0,2}$/.test(pathname) ||
     /^\/(reviews|profiles|list-templates|list-results)\/[^/]+$/.test(pathname) ||
     /^\/media-objects\/[^/]+\/[^/]+$/.test(pathname)
   );

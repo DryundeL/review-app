@@ -9,13 +9,14 @@ const id = (number) =>
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status });
 const empty = () => json({ items: [], nextCursor: "" });
 
-function fixture(handler, options = {}) {
+function fixture(handler, { catalog = () => json({ types: [] }), ...options } = {}) {
   const calls = [];
   const service = createSitemap({
     apiBase,
     siteUrl,
     ...options,
     fetchImpl: async (url, init) => {
+      if (new URL(url).pathname === "/v1/catalog") return catalog(init);
       calls.push({ url: new URL(url), init });
       return handler(new URL(url), init);
     },
@@ -305,4 +306,41 @@ test("английские адреса: главная и карточки пр
   );
   const reviews = await service.get("/sitemap-reviews-1.xml");
   assert.ok(!reviews.includes("/en/"));
+});
+
+test("страницы каталога попадают в sitemap-pages на двух языках, без страниц ?page=", async () => {
+  let request;
+  const { service } = fixture(empty, {
+    catalog: (init) => {
+      request = init;
+      return json({
+        types: [
+          {
+            type: "movie",
+            count: 60,
+            genres: [{ genre: "slice of life", slug: "slice-of-life", count: 50 }],
+          },
+        ],
+      });
+    },
+  });
+  const pages = await service.get("/sitemap-pages.xml");
+  for (const path of ["/catalog", "/catalog/movie", "/catalog/movie/slice-of-life"])
+    for (const prefix of ["", "/en"])
+      assert.ok(pages.includes(`<loc>https://review-hub.ru${prefix}${path}</loc>`), path);
+  assert.ok(!pages.includes("page="));
+  assert.equal(request.credentials, "omit");
+});
+
+test("без эндпоинта каталога sitemap работает, на чужих данных — ошибка", async () => {
+  const old = fixture(empty, { catalog: () => json({}, 404) });
+  const pages = await old.service.get("/sitemap-pages.xml");
+  assert.ok(pages.includes("<loc>https://review-hub.ru/en</loc>"));
+  assert.ok(!pages.includes("/catalog"));
+  for (const catalog of [
+    () => json({}, 500),
+    () => json({ types: [{ type: "../settings", genres: [] }] }),
+    () => json({ types: [{ type: "movie", genres: [{ slug: "a/../b" }] }] }),
+  ])
+    await assert.rejects(fixture(empty, { catalog }).service.get("/sitemap.xml"));
 });

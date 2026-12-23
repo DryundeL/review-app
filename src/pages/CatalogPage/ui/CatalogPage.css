@@ -1,0 +1,167 @@
+.catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.catalog h1 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.catalog__total,
+.catalog__count {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.catalog__types,
+.catalog__genres,
+.catalog__works {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.catalog__types {
+  display: grid;
+  gap: 0.75rem;
+}
+.catalog__types > li {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.catalog__types h2 {
+  font-size: 1.0625rem;
+}
+.catalog__types h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.catalog__types h2 a:hover,
+.catalog__types h2 a:focus-visible {
+  color: var(--color-accent);
+}
+.catalog__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.catalog__genres a,
+.catalog__pages a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.catalog__genres a:hover,
+.catalog__genres a:focus-visible,
+.catalog__genres a[aria-current],
+.catalog__pages a:hover,
+.catalog__pages a:focus-visible,
+.catalog__pages a[aria-current] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.catalog__works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: 1rem 0.75rem;
+}
+.catalog__work {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+.catalog__poster {
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+}
+.catalog__work-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.catalog__work:hover .catalog__work-title,
+.catalog__work:focus-visible .catalog__work-title {
+  color: var(--color-accent);
+}
+.catalog__work-meta {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.catalog__work-rating {
+  color: var(--color-gold);
+  font-weight: 700;
+}
+.catalog__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+.catalog__pages a {
+  min-width: 40px;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* На телефоне жанры — одна прокручиваемая строка, иначе они занимают весь первый экран. */
+@media (max-width: 767px) {
+  .catalog nav .catalog__genres {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .catalog nav .catalog__genres::-webkit-scrollbar {
+    display: none;
+  }
+  .catalog nav .catalog__genres a {
+    white-space: nowrap;
+  }
+  /* Девять элементов пагинации помещаются в одну строку. */
+  .catalog__pages {
+    gap: 0.25rem;
+  }
+  .catalog__pages a {
+    min-width: 32px;
+    padding: 0 0.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .catalog {
+    gap: 24px;
+  }
+  .catalog h1 {
+    font-size: 1.75rem;
+  }
+  .catalog__types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalog__works {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 24px 16px;
+  }
+}

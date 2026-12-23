@@ -172,6 +172,17 @@ export function metaForPath(pathname: string): PageMeta {
       ),
     };
   }
+  // Страницы типов и жанров уточняют мету сами; для них это запасной вариант.
+  if (/^\/catalog(?:\/[^/]+){0,2}$/.test(pathname)) {
+    return {
+      path: pathname,
+      title: tr("Каталог", "Catalog"),
+      description: tr(
+        "Каталог Review Hub: аниме, манга, фильмы, сериалы, книги и игры по типам и жанрам, с описаниями, оценками и отзывами.",
+        "Review Hub catalog: anime, manga, movies, TV series, books and games by type and genre, with descriptions, ratings and reviews.",
+      ),
+    };
+  }
   if (/^\/reviews\/[^/]+$/.test(pathname)) {
     return {
       path: pathname,

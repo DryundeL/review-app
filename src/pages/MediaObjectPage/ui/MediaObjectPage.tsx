@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/shared/lib/cn";
 import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { fetchCatalogGenres } from "@/entities/catalog";
 import {
   catalogDetailRows,
   catalogSummary,
@@ -19,10 +20,11 @@ import { LibraryControl } from "@/features/track-library";
 import { usePageMeta } from "@/shared/hooks";
 import { ApiError } from "@/shared/api";
 import { appConfig } from "@/shared/config";
+import { catalogPath } from "@/shared/lib/catalogPath";
 import { truncateMeta } from "@/shared/lib/pageMeta";
 import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
-import { mediaTypeLabel } from "@/shared/types";
-import { Button, MediaPoster } from "@/shared/ui";
+import { mediaTypeLabel, mediaTypePluralLabel } from "@/shared/types";
+import { Breadcrumbs, Button, MediaPoster } from "@/shared/ui";
 import { FeedReviewItem } from "@/widgets/Feed";
 import "./MediaObjectPage.css";
 import { tr } from "@/shared/i18n";
@@ -146,6 +148,13 @@ export function MediaObjectPage() {
     retry: (count, error) =>
       !(error instanceof ApiError && error.status === 404) && count < 2,
   });
+  // Ссылка только на жанр, у которого есть страница. Без ответа жанры остаются текстом.
+  const genresQuery = useQuery({
+    queryKey: ["catalog-genres", mediaType],
+    queryFn: ({ signal }) => fetchCatalogGenres(mediaType, signal),
+    staleTime: 5 * 60_000,
+  });
+  const genreSlugs = new Map(genresQuery.data?.map((item) => [item.genre, item.slug]));
   const media = mediaQuery.data;
   const shownReviews = topQuery.data?.items.slice(0, 5) ?? [];
   const year = media?.info.releaseYear;
@@ -201,7 +210,15 @@ export function MediaObjectPage() {
               posterUrl={media.posterUrl}
             />
             <div>
-              <p>{mediaTypeLabel(media.type)}</p>
+              <Breadcrumbs
+                items={[
+                  { label: tr("Каталог", "Catalog"), to: catalogPath() },
+                  {
+                    label: mediaTypePluralLabel(media.type),
+                    to: catalogPath(media.type),
+                  },
+                ]}
+              />
               <h1>{media.title}</h1>
               {showOriginalTitle ? <p>{media.originalTitle}</p> : null}
               <p className="media-page__summary">
@@ -214,9 +231,20 @@ export function MediaObjectPage() {
               </p>
               {media.genres.length ? (
                 <ul className="media-page__genres" aria-label={tr("Жанры", "Genres")}>
-                  {media.genres.map((genre) => (
-                    <li key={genre}>{genreLabel(genre)}</li>
-                  ))}
+                  {media.genres.map((genre) => {
+                    const slug = genreSlugs.get(genre);
+                    return (
+                      <li key={genre}>
+                        {slug ? (
+                          <Link to={catalogPath(media.type, slug)}>
+                            {genreLabel(genre)}
+                          </Link>
+                        ) : (
+                          genreLabel(genre)
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
               {media.rating ? <MediaRating rating={media.rating} /> : null}

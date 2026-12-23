@@ -4,6 +4,7 @@ export {
   feedGroups,
   isMediaType,
   mediaTypeLabel,
+  mediaTypePluralLabel,
   sourceLabel,
   statusLabel,
 } from "./media";

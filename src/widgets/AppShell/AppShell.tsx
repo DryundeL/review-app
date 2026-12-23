@@ -42,6 +42,8 @@ function showBackButton(pathname: string): boolean {
     // «Топов» нет в нижнем меню на телефоне — без кнопки отсюда не выйти.
     pathname === "/lists" ||
     pathname === "/my-lists" ||
+    pathname === "/catalog" ||
+    pathname.startsWith("/catalog/") ||
     isListViewPath(pathname)
     // Редакторы шаблона и топа — без кнопки: у них свой выход через guard несохранённых правок.
     // /profiles/:id — «Назад» в topbar профиля (как «Магазин» на своём).
@@ -63,7 +65,7 @@ function canNavigateBack(): boolean {
 }
 
 export function AppShell() {
-  const { pathname, key: locationKey } = useLocation();
+  const { pathname, search, key: locationKey } = useLocation();
   const navigationType = useNavigationType();
   const mainRef = useRef<HTMLElement>(null);
   const previousPathRef = useRef(pathname);
@@ -78,6 +80,8 @@ export function AppShell() {
     /^\/reviews\/[^/]+$/.test(pathname) ||
     pathname.startsWith("/profiles/") ||
     pathname.startsWith("/media-objects/") ||
+    pathname === "/catalog" ||
+    pathname.startsWith("/catalog/") ||
     pathname === "/lists" ||
     pathname === "/my-lists" ||
     pathname.startsWith("/list-templates/") ||
@@ -101,9 +105,12 @@ export function AppShell() {
     };
   }, []);
 
+  // В каталоге ?page — другая страница: открываем её сверху. На остальных экранах
+  // параметры меняют вкладку или фильтр, и прокрутка остаётся на месте.
+  const scrollPath = pathname.startsWith("/catalog/") ? pathname + search : pathname;
   useLayoutEffect(() => {
-    scrollRestorationRef.current?.navigate(locationKey, navigationType, pathname);
-  }, [locationKey, navigationType, pathname]);
+    scrollRestorationRef.current?.navigate(locationKey, navigationType, scrollPath);
+  }, [locationKey, navigationType, scrollPath]);
 
   useLayoutEffect(() => {
     const previousPath = previousPathRef.current;

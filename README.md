@@ -117,10 +117,17 @@ HTML не кэшируется. Внешние данные экранируют
 [React hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot)
 и [TanStack Query SSR](https://tanstack.com/query/latest/docs/framework/react/guides/ssr).
 
+## Каталог
+
+`/catalog`, `/catalog/:type` и `/catalog/:type/:genre` — страницы по типам и жанрам, дальше `?page=N`.
+Какие из них существуют, решает только API (`GET /v1/catalog`): от 10 произведений в жанре,
+кроме исключённых жанров. Клиент не собирает адреса жанров сам, а берёт `slug` из ответа.
+Решения описаны в [документе](docs/superpowers/specs/2026-12-23-catalog-pages-design.md).
+
 ## Sitemap
 
 `/sitemap.xml` — динамический sitemap index. В нём перечислены
-`/sitemap-pages.xml` (главная), `/sitemap-reviews-N.xml`, `/sitemap-authors-N.xml`,
+`/sitemap-pages.xml` (главная и каталог из `GET /v1/catalog`), `/sitemap-reviews-N.xml`, `/sitemap-authors-N.xml`,
 `/sitemap-media-N.xml` и `/sitemap-list-results-N.xml`. Все XML-файлы расположены
 в корне сайта, ссылки строятся из ID на фиксированном canonical-домене.
 
