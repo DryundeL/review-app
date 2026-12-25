@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { reportList, type ListKind } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
 import { fallbackReportReasons, listReportReasons } from "@/features/report-review";
 import { ApiError } from "@/shared/api";
@@ -10,12 +9,12 @@ import "./ReportListControl.css";
 import { tr } from "@/shared/i18n";
 
 type ReportListControlProps = {
-  kind: ListKind;
-  id: string;
+  /** Отправляет жалобу с выбранной причиной: на топ, шаблон или битву. */
+  submit: (reasonCode: string) => Promise<unknown>;
 };
 
 /** Кнопка-треугольник и диалог жалобы. */
-export function ReportListControl({ kind, id }: ReportListControlProps) {
+export function ReportListControl({ submit }: ReportListControlProps) {
   const [open, setOpen] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   if (forbidden) return null;
@@ -30,8 +29,7 @@ export function ReportListControl({ kind, id }: ReportListControlProps) {
         <WarningTriangleIcon />
       </button>
       <ReportListDialog
-        kind={kind}
-        id={id}
+        submit={submit}
         open={open}
         onOpenChange={setOpen}
         onForbidden={() => setForbidden(true)}
@@ -49,8 +47,7 @@ type ReportListDialogProps = ReportListControlProps & {
 
 /** Диалог жалобы без своей кнопки: открывается откуда угодно, например из меню «⋯». */
 export function ReportListDialog({
-  kind,
-  id,
+  submit,
   open,
   onOpenChange,
   onForbidden,
@@ -84,7 +81,7 @@ export function ReportListDialog({
   }, [open, reasonCode, reasons]);
 
   const reportMutation = useMutation({
-    mutationFn: () => reportList(kind, id, reasonCode),
+    mutationFn: () => submit(reasonCode),
     onSuccess: () => {
       setAlreadyReported(true);
       setError(null);

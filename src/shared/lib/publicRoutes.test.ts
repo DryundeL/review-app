@@ -15,6 +15,9 @@ test("only guest-readable pages are public", () => {
     "/lists",
     "/list-templates/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
     "/list-results/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
+    "/battles",
+    "/battles/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
+    "/battles/newest",
   ]) {
     assert.equal(isPublicPath(path), true, path);
   }
@@ -29,6 +32,9 @@ test("only guest-readable pages are public", () => {
     "/list-templates/x/edit",
     "/list-results/x/edit",
     "/lists/extra",
+    "/battles/new",
+    "/battles/",
+    "/battles/id/extra",
     "/catalog/",
     "/catalog/movie/drama/extra",
     "/media-objects/id",
@@ -50,8 +56,9 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/my-lists",
     "/list-templates/x/edit",
     "/list-results/x/edit",
+    "/battles/new",
   ])
     assert.equal(isClientOnlyPath(path), true);
-  for (const path of ["/", "/unknown", "/reviews/id", "/profiles/id", "/lists", "/list-templates/id"])
+  for (const path of ["/", "/unknown", "/reviews/id", "/profiles/id", "/lists", "/list-templates/id", "/battles", "/battles/id"])
     assert.equal(isClientOnlyPath(path), false);
 });

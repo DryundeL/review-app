@@ -28,6 +28,7 @@ function isListViewPath(pathname: string): boolean {
 function backFallback(pathname: string): string {
   if (pathname === "/settings" || pathname === "/shop") return "/profile";
   if (pathname === "/my-lists" || isListViewPath(pathname)) return "/lists";
+  if (pathname.startsWith("/battles/")) return "/battles";
   return "/";
 }
 
@@ -44,8 +45,10 @@ function showBackButton(pathname: string): boolean {
     pathname === "/my-lists" ||
     pathname === "/catalog" ||
     pathname.startsWith("/catalog/") ||
+    pathname === "/battles" ||
+    (pathname.startsWith("/battles/") && pathname !== "/battles/new") ||
     isListViewPath(pathname)
-    // Редакторы шаблона и топа — без кнопки: у них свой выход через guard несохранённых правок.
+    // Редакторы шаблона, топа и битвы — без кнопки: у них свой выход через guard несохранённых правок.
     // /profiles/:id — «Назад» в topbar профиля (как «Магазин» на своём).
   );
 }
@@ -83,6 +86,8 @@ export function AppShell() {
     pathname === "/catalog" ||
     pathname.startsWith("/catalog/") ||
     pathname === "/lists" ||
+    pathname === "/battles" ||
+    (pathname.startsWith("/battles/") && pathname !== "/battles/new") ||
     pathname === "/my-lists" ||
     pathname.startsWith("/list-templates/") ||
     pathname.startsWith("/list-results/");

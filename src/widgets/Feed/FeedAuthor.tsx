@@ -10,7 +10,7 @@ type FeedAuthorProps = {
   viewerId: string | null;
 };
 
-/** Шапка карточки ленты: автор и «Подписаться». Общая для обзоров и топов. */
+/** Шапка карточки ленты: автор и «Подписаться». Общая для всех видов карточек. */
 export function FeedAuthor({ authorId, author, viewerId }: FeedAuthorProps) {
   const username = author?.username.trim() ?? "";
   const authorLabel = username ? `@${username}` : tr("Автор", "Author");

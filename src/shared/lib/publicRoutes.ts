@@ -4,6 +4,9 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/search" ||
     pathname === "/lists" ||
+    pathname === "/battles" ||
+    // /battles/new — редактор, а не битва с id «new».
+    /^\/battles\/(?!new$)[^/]+$/.test(pathname) ||
     /^\/catalog(?:\/[^/]+){0,2}$/.test(pathname) ||
     /^\/(reviews|profiles|list-templates|list-results)\/[^/]+$/.test(pathname) ||
     /^\/media-objects\/[^/]+\/[^/]+$/.test(pathname)
@@ -11,7 +14,7 @@ export function isPublicPath(pathname: string): boolean {
 }
 
 export function isClientOnlyPath(pathname: string): boolean {
-  return /^\/(profile|settings|notifications|create|achievements|shop|my-lists)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
+  return /^\/(profile|settings|notifications|create|achievements|shop|my-lists|battles\/new)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
     pathname,
   );
 }

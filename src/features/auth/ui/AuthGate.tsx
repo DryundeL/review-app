@@ -18,6 +18,7 @@ export function AuthGate({ children }: AuthGateProps) {
   const { pathname } = useLocation();
   const editorPath =
     pathname === "/create" ||
+    pathname === "/battles/new" ||
     /^\/reviews\/[^/]+\/edit$/.test(pathname) ||
     /^\/list-(templates|results)\/[^/]+\/edit$/.test(pathname);
   const [editorOwner, setEditorOwner] = useState<string | null>(null);

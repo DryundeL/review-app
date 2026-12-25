@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { listFeed, type FeedSort } from "@/entities/review";
+import { listFeed, type FeedItem, type FeedSort } from "@/entities/review";
 import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
 import { setFeedFilterOwner, useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { AppImage, Button, Modal } from "@/shared/ui";
+import { FeedBattleItem } from "./FeedBattleItem";
 import { FeedListItem } from "./FeedListItem";
 import { FeedReviewItem } from "./FeedReviewItem";
 import "./Feed.css";
@@ -312,8 +313,8 @@ export function Feed() {
         <p className="feed__empty" role="status">
           {mode === "following"
             ? tr(
-                "Пока нет обзоров и топов от тех, на кого вы подписаны.",
-                "No reviews or tops from people you follow yet.",
+                "Пока нет публикаций от тех, на кого вы подписаны.",
+                "No posts from people you follow yet.",
               )
             : tr(
                 "Нет публикаций по выбранным фильтрам.",
@@ -324,20 +325,14 @@ export function Feed() {
 
       {items.length > 0 ? (
         <ul className="feed__list">
-          {items.map((item) =>
-            item.kind === "review" ? (
-              <li
-                key={`review:${item.review.id}`}
-                data-reveal-id={`review:${item.review.id}`}
-              >
-                <FeedReviewItem review={item.review} viewerId={profile?.id ?? null} />
+          {items.map((item) => {
+            const id = feedItemId(item);
+            return (
+              <li key={id} data-reveal-id={id}>
+                <FeedCard item={item} viewerId={profile?.id ?? null} />
               </li>
-            ) : (
-              <li key={`list:${item.list.id}`} data-reveal-id={`list:${item.list.id}`}>
-                <FeedListItem list={item.list} viewerId={profile?.id ?? null} />
-              </li>
-            ),
-          )}
+            );
+          })}
         </ul>
       ) : null}
 
@@ -350,6 +345,28 @@ export function Feed() {
       ) : null}
     </section>
   );
+}
+
+function feedItemId(item: FeedItem): string {
+  switch (item.kind) {
+    case "review":
+      return `review:${item.review.id}`;
+    case "list":
+      return `list:${item.list.id}`;
+    case "battle":
+      return `battle:${item.battle.id}`;
+  }
+}
+
+function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string | null }) {
+  switch (item.kind) {
+    case "review":
+      return <FeedReviewItem review={item.review} viewerId={viewerId} />;
+    case "list":
+      return <FeedListItem list={item.list} viewerId={viewerId} />;
+    case "battle":
+      return <FeedBattleItem battle={item.battle} viewerId={viewerId} />;
+  }
 }
 
 function TypeContent({ item }: { item: ReviewType }) {

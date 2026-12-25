@@ -1,2 +1,1 @@
-/** Placeholder public API for search-catalog feature. */
-export {};
+export { CatalogItemPicker } from "./ui/CatalogItemPicker";

@@ -4,6 +4,7 @@ import {
   isMixedType,
   isOwnerView,
   listTypeLabel,
+  reportList,
   useTemplateQuery,
 } from "@/entities/list";
 import { useAuthSession } from "@/features/auth";
@@ -100,7 +101,11 @@ export function ListTemplatePage() {
             />
             <span>{template.author.username}</span>
           </Link>
-          {!owner ? <ReportListControl kind="templates" id={template.id} /> : null}
+          {!owner ? (
+            <ReportListControl
+              submit={(reason) => reportList("templates", template.id, reason)}
+            />
+          ) : null}
         </div>
         {template.description ? (
           <p className="list-page__description">{template.description}</p>

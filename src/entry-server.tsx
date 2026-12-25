@@ -19,6 +19,7 @@ import {
   fetchCatalogPage,
 } from "@/entities/catalog";
 import { fetchResult, fetchTemplate, isOwnerView } from "@/entities/list";
+import { fetchBattle, fetchBattles } from "@/entities/battle";
 import { fetchPublicProfile } from "@/entities/user";
 import { fetchProfileAchievements } from "@/entities/achievement";
 import {
@@ -159,6 +160,22 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
       });
     } else if (pathname === "/lists") {
       // Данные списков клиент загружает сам: SSR отдаёт оболочку страницы.
+    } else if (pathname === "/battles") {
+      await queryClient.fetchInfiniteQuery({
+        queryKey: ["battles", "all"],
+        initialPageParam: undefined,
+        queryFn: () => fetchBattles(undefined, signal),
+        retry: false,
+      });
+    } else if (pathname.startsWith("/battles/")) {
+      const id = pathname.split("/")[2]!;
+      const battle = await queryClient.fetchQuery({
+        queryKey: ["battle", id],
+        queryFn: () => fetchBattle(id, signal),
+        retry: false,
+      });
+      // Скрытую битву сервер отдаёт только автору, а SSR всегда гостевой.
+      if (battle.moderation) throw new ApiError(404, "NOT_FOUND", "Не найдено.");
     } else if (/^\/list-templates\/[^/]+$/.test(pathname)) {
       const id = pathname.split("/")[2]!;
       const template = await queryClient.fetchQuery({

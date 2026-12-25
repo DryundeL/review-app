@@ -6,7 +6,7 @@ import { useAuthSession, refreshSessionProfile } from "@/features/auth";
 import { refreshQueriesForPath } from "@/shared/lib/refreshHome";
 import { BrandLogo } from "@/shared/ui";
 import { AccountMenu } from "./AccountMenu";
-import { CreateMenu } from "./CreateMenu";
+import { BattleIconPaths, CreateMenu } from "./CreateMenu";
 import "./BottomNavigation.css";
 import { tr } from "@/shared/i18n";
 
@@ -25,6 +25,7 @@ const links = [
 // Только на ПК. Профиль, достижения, магазин и настройки — в AccountMenu.
 const secondaryLinks = [
   { to: "/lists", label: () => tr("Топы", "Tops"), icon: "list" },
+  { to: "/battles", label: () => tr("Битвы", "Battles"), icon: "battle" },
 ] as const;
 
 function isExactTab(pathname: string, to: string): boolean {
@@ -223,6 +224,7 @@ function NavIcon({
           <path d="M4 6h.01M4 12h.01M4 18h.01" />
         </>
       ) : null}
+      {name === "battle" ? <BattleIconPaths /> : null}
       {name === "home" ? (
         <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" />
       ) : null}

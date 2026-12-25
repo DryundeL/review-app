@@ -172,6 +172,16 @@ export function metaForPath(pathname: string): PageMeta {
       ),
     };
   }
+  if (pathname === "/battles") {
+    return {
+      path: "/battles",
+      title: tr("Битвы мнений", "Opinion battles"),
+      description: tr(
+        "Что лучше? Голосуйте в битвах аниме, фильмов, игр и других тем и создавайте свои.",
+        "Which is better? Vote in battles about anime, movies, games and more, or start your own.",
+      ),
+    };
+  }
   // Страницы типов и жанров уточняют мету сами; для них это запасной вариант.
   if (/^\/catalog(?:\/[^/]+){0,2}$/.test(pathname)) {
     return {
@@ -201,6 +211,9 @@ export function metaForPath(pathname: string): PageMeta {
   if (/^\/list-templates\/[^/]+$/.test(pathname)) {
     return { path: pathname, title: tr("Шаблон", "Template") };
   }
+  if (/^\/battles\/(?!new$)[^/]+$/.test(pathname)) {
+    return { path: pathname, title: tr("Битва мнений", "Battle") };
+  }
 
   // ЛК / черновики / настройки — не для индекса
   return {
@@ -215,6 +228,7 @@ function routeFallbackTitle(pathname: string): string {
     return tr("Редактор шаблона", "Template editor");
   if (/^\/list-results\/[^/]+\/edit$/.test(pathname))
     return tr("Редактор топа", "Top editor");
+  if (pathname === "/battles/new") return tr("Новая битва", "New battle");
   if (pathname === "/create" || pathname.endsWith("/edit"))
     return tr("Редактор обзора", "Review editor");
   if (pathname === "/notifications") return tr("Уведомления", "Notifications");

@@ -6,6 +6,7 @@ import {
   isOwnerView,
   layoutFromResult,
   listTypeLabel,
+  reportList,
   useResultQuery,
   useTemplateQuery,
   viewResult,
@@ -234,8 +235,7 @@ export function ListResultPage() {
       ) : null}
       {!owner ? (
         <ReportListDialog
-          kind="results"
-          id={result.id}
+          submit={(reason) => reportList("results", result.id, reason)}
           open={reportOpen}
           onOpenChange={setReportOpen}
           onForbidden={() => setReportForbidden(true)}

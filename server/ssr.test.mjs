@@ -15,6 +15,8 @@ const draftId = "66666666-6666-4666-8666-666666666666";
 const templateId = "88888888-8888-4888-8888-888888888888";
 const resultId = "99999999-0000-4000-8000-000000000001";
 const draftTemplateId = "99999999-0000-4000-8000-000000000002";
+const battleId = "99999999-0000-4000-8000-000000000003";
+const hiddenBattleId = "99999999-0000-4000-8000-000000000004";
 const listAuthor = { id: authorId, username: "listmaker" };
 const listTemplate = {
   id: templateId,
@@ -26,6 +28,27 @@ const listTemplate = {
   tiers: [{ id: "a1111111-1111-4111-8111-111111111111", name: "S", color: "#ff7f7f" }],
   items: [{ id: "b1111111-1111-4111-8111-111111111111", title: "Элемент SSR" }],
   canCreateResult: true,
+};
+const battle = {
+  id: battleId,
+  question: "Что лучше, SSR?",
+  author: listAuthor,
+  votesCount: 12,
+  options: [
+    {
+      id: "c1111111-1111-4111-8111-111111111111",
+      title: "Матрица",
+      imageUrl: "https://cdn.example/matrix.jpg",
+      mediaObjectType: "movie",
+      mediaObjectId: "11111111-1111-4111-8111-111111111111",
+    },
+    {
+      id: "c2222222-2222-4222-8222-222222222222",
+      title: "Своё фото",
+      imageUrl: "/storage/images/own.webp",
+    },
+  ],
+  createdAt: "2026-12-25T10:00:00Z",
 };
 const xssId = "77777777-7777-4777-8777-777777777777";
 const spoilerReviewId = "22222222-2222-4222-8222-000000000001";
@@ -203,6 +226,10 @@ before(async () => {
       res.statusCode = 404;
       return json({ error: { code: "NOT_FOUND", message: "Не найдено" } });
     }
+    if (path === "/v1/battles") return json({ items: [battle] });
+    if (path === `/v1/battles/${battleId}`) return json(battle);
+    if (path === `/v1/battles/${hiddenBattleId}`)
+      return json({ ...battle, id: hiddenBattleId, moderation: "hidden" });
     if (path === "/v1/feed" && rateLimitFeed) {
       res.statusCode = 429;
       return json({ error: { code: "RATE_LIMITED", message: "too many requests" } });
@@ -402,6 +429,36 @@ test("SSR renders public list template and result pages for guests", async () =>
   assert.ok(result.html.includes("Топ SSR"));
   assert.ok(!result.html.includes("Собрать свой вариант"));
   assert.ok(!result.html.includes("По шаблону"));
+});
+
+test("SSR renders battles for guests without results", async () => {
+  const { response, html } = await page(`/battles/${battleId}`);
+  assert.equal(response.status, 200, html.slice(0, 500));
+  assert.ok(html.includes("<title>Что лучше, SSR? · Review Hub</title>"));
+  assert.match(html, /<h1[^>]*>Что лучше, SSR\?<\/h1>/);
+  assert.ok(html.includes('property="og:image" content="https://cdn.example/matrix.jpg"'));
+  const body = html.split('<div id="root">')[1].split('<script id="__REVIEW_SSR__"')[0];
+  assert.equal(body.match(/class="battle-card__option"/g)?.length, 2);
+  assert.doesNotMatch(body, /battle-card__percent/);
+  assert.ok(body.includes(`href="/media-objects/movie/${mediaId}"`));
+
+  const section = await page("/battles");
+  assert.equal(section.response.status, 200);
+  assert.ok(section.html.includes(`href="/battles/${battleId}"`));
+  assert.ok(section.html.includes("index, follow"));
+});
+
+test("missing and hidden battles are a real 404, the editor is not", async () => {
+  for (const path of [
+    `/battles/${hiddenBattleId}`,
+    "/battles/99999999-0000-4000-8000-00000000000f",
+    "/battles/invalid",
+    "/battles/new/extra",
+  ])
+    assert.equal((await page(path)).response.status, 404, path);
+  const editor = await page("/battles/new");
+  assert.equal(editor.response.status, 200);
+  assert.ok(editor.html.includes("noindex, nofollow"));
 });
 
 test("guest 404 for hidden list objects returns a real 404", async () => {

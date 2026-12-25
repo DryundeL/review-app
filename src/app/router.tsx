@@ -1,6 +1,8 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { AuthGate } from "@/features/auth";
 import { Link, Route, Routes } from "react-router-dom";
+import { BattlePage } from "@/pages/BattlePage";
+import { BattlesPage } from "@/pages/BattlesPage";
 import { CatalogPage, CatalogSectionPage } from "@/pages/CatalogPage";
 import { FeedPage } from "@/pages/FeedPage";
 import { ListResultPage } from "@/pages/ListResultPage";
@@ -20,6 +22,9 @@ import { AccountThemeSync } from "./AccountThemeSync";
 // Публичные страницы остаются статическими: иначе гидратация ждала бы чанк.
 const CreateReviewPage = lazyPage(() =>
   import("@/pages/CreateReviewPage").then((m) => m.CreateReviewPage),
+);
+const CreateBattlePage = lazyPage(() =>
+  import("@/pages/CreateBattlePage").then((m) => m.CreateBattlePage),
 );
 const NotificationsPage = lazyPage(() =>
   import("@/pages/NotificationsPage").then((m) => m.NotificationsPage),
@@ -72,6 +77,9 @@ export function AppRoutes() {
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="catalog/:mediaType" element={<CatalogSectionPage />} />
           <Route path="catalog/:mediaType/:genre" element={<CatalogSectionPage />} />
+          <Route path="battles" element={<BattlesPage />} />
+          <Route path="battles/new" element={<CreateBattlePage />} />
+          <Route path="battles/:battleId" element={<BattlePage />} />
           <Route path="lists" element={<ListsPage />} />
           <Route path="list-templates/:templateId" element={<ListTemplatePage />} />
           <Route

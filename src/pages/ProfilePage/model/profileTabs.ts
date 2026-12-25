@@ -4,13 +4,14 @@ import {
 } from "../../../entities/library/model/types.ts";
 import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
 
-export type ProfileSection = "reviews" | "lists" | "library" | "requests";
+export type ProfileSection = "reviews" | "lists" | "battles" | "library" | "requests";
 export type ReviewsSub = "published" | "drafts";
 export type ListsSub = "results" | "templates" | "drafts";
 
 export type ProfileTabState =
   | { section: "reviews"; sub: ReviewsSub }
   | { section: "lists"; sub: ListsSub }
+  | { section: "battles" }
   /** `null` — без фильтра. */
   | { section: "library"; status: LibraryStatus | null; type: MediaType | null }
   | { section: "requests" };
@@ -38,6 +39,8 @@ export function parseProfileTab(
 
   if (tab === "requests")
     return access.showRequests ? { section: "requests" } : DEFAULT_STATE;
+
+  if (tab === "battles") return { section: "battles" };
 
   if (tab === "lists") {
     if (sub === "templates") return { section: "lists", sub: "templates" };
@@ -77,8 +80,8 @@ export function writeProfileTab(
   params.delete("tab");
   params.delete("sub");
   params.delete("type");
-  if (state.section === "requests") {
-    params.set("tab", "requests");
+  if (state.section === "requests" || state.section === "battles") {
+    params.set("tab", state.section);
   } else if (state.section === "library") {
     params.set("tab", "library");
     if (state.status) params.set("sub", state.status);

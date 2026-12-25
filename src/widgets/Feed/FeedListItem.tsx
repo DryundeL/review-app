@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { listTypeLabel } from "@/entities/list";
+import { listTypeLabel, reportList } from "@/entities/list";
 import type { FeedListSummary } from "@/entities/review";
 import { ReportListControl } from "@/features/report-list";
 import { MediaPoster, VoteCounts } from "@/shared/ui";
@@ -76,7 +76,9 @@ export function FeedListItem({ list, viewerId }: FeedListItemProps) {
 
           {canReport ? (
             <div className="feed-list__report">
-              <ReportListControl kind="results" id={list.id} />
+              <ReportListControl
+                submit={(reason) => reportList("results", list.id, reason)}
+              />
             </div>
           ) : null}
         </article>

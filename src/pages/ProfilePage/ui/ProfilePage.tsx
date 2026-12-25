@@ -46,6 +46,7 @@ import {
   type ProfileTabState,
   type ReviewsSub,
 } from "../model/profileTabs";
+import { ProfileBattles } from "./ProfileBattles";
 import { ProfileLibrary } from "./ProfileLibrary";
 import { ProfileLists } from "./ProfileLists";
 import "./ProfilePage.css";
@@ -154,6 +155,8 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
         <FollowRequests />
       ) : tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn sub={tab.sub} />
+      ) : tab.section === "battles" ? (
+        <ProfileBattles userId={profile.id} isOwn />
       ) : tab.section === "library" ? (
         <ProfileLibrary
           owner="me"
@@ -358,6 +361,8 @@ function PublicProfileView({
 
       {tab.section === "lists" ? (
         <ProfileLists userId={profile.id} isOwn={isMe} sub={tab.sub} />
+      ) : tab.section === "battles" ? (
+        <ProfileBattles userId={profile.id} isOwn={isMe} />
       ) : tab.section === "library" ? (
         <ProfileLibrary
           owner={isMe ? "me" : { userId: profile.id }}
@@ -579,6 +584,12 @@ function ProfileTabs({
           onClick={() => onChange(LISTS_DEFAULT)}
         >
           {tr("Топы", "Tops")}
+        </TabButton>
+        <TabButton
+          active={tab.section === "battles"}
+          onClick={() => onChange({ section: "battles" })}
+        >
+          {tr("Битвы", "Battles")}
         </TabButton>
         <TabButton
           active={tab.section === "library"}

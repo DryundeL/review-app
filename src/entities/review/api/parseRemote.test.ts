@@ -493,3 +493,47 @@ test("feed list card passes commentsCount through", () => {
   assert.equal(parse({}), undefined);
   assert.equal(parse({ commentsCount: -2 }), undefined);
 });
+
+test("parseFeedText reads battles: question from title, results only when present", () => {
+  const option = (n: number, extra: object = {}) => ({
+    id: `44444444-4444-4444-8444-44444444444${n}`,
+    title: `Вариант ${n}`,
+    imageUrl: "/storage/images/a.webp",
+    ...extra,
+  });
+  const feedBattle = {
+    kind: "battle",
+    id: listId,
+    authorId,
+    author: { ...feedAuthor, backdrop: "/storage/shop/b.webp" },
+    title: "Что лучше?",
+    likesCount: 0,
+    dislikesCount: 0,
+    viewsCount: 0,
+    commentsCount: 0,
+    battle: { votesCount: 3, options: [option(1), option(2)] },
+  };
+  const parse = (item: object) =>
+    parseFeedText(JSON.stringify({ items: [item] })).items[0];
+
+  const guest = parse(feedBattle);
+  assert.ok(guest?.kind === "battle");
+  assert.equal(guest.battle.question, "Что лучше?");
+  assert.equal(guest.battle.author.backdrop, "/storage/shop/b.webp");
+  assert.equal(guest.battle.votesCount, 3);
+  assert.equal(guest.battle.options[0]?.votesCount, undefined);
+
+  const voter = parse({
+    ...feedBattle,
+    battle: {
+      votesCount: 3,
+      viewerOptionId: option(1).id,
+      options: [option(1, { votesCount: 3 }), option(2, { votesCount: 0 })],
+    },
+  });
+  assert.ok(voter?.kind === "battle");
+  assert.equal(voter.battle.viewerOptionId, option(1).id);
+  assert.equal(voter.battle.options[1]?.votesCount, 0);
+
+  assert.throws(() => parse({ ...feedBattle, battle: undefined }));
+});

@@ -1,3 +1,4 @@
+import type { BattleSummary } from "@/entities/battle";
 import type { MediaType } from "@/shared/types";
 
 export type ReviewStatus = "draft" | "published";
@@ -158,9 +159,16 @@ export type FeedListSummary = {
   viewerIsLike?: boolean;
 };
 
+/** Битва мнений в ленте (kind = "battle"); лайков, просмотров и комментариев у неё нет. */
+export type FeedBattleSummary = BattleSummary & {
+  authorId: string;
+  author: RemoteReviewAuthor;
+};
+
 export type FeedItem =
   | { kind: "review"; review: RemoteReviewSummary }
-  | { kind: "list"; list: FeedListSummary };
+  | { kind: "list"; list: FeedListSummary }
+  | { kind: "battle"; battle: FeedBattleSummary };
 
 export type FeedPage = {
   items: FeedItem[];

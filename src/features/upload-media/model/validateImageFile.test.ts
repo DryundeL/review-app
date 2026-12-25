@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { validateImageFile } from "./validateImageFile.ts";
+import { BATTLE_IMAGE_BYTES, validateImageFile } from "./validateImageFile.ts";
 
 describe("validateImageFile", () => {
   test("accepts a PNG at the size limit", () => {
@@ -16,6 +16,15 @@ describe("validateImageFile", () => {
     assert.equal(
       validateImageFile({ size: 307_201, type: "image/png" }),
       "Файл больше 300 КБ",
+    );
+  });
+
+  test("applies a stricter limit when asked", () => {
+    const file = { size: BATTLE_IMAGE_BYTES, type: "image/webp" };
+    assert.equal(validateImageFile(file, BATTLE_IMAGE_BYTES), null);
+    assert.equal(
+      validateImageFile({ ...file, size: 102_401 }, BATTLE_IMAGE_BYTES),
+      "Файл больше 100 КБ",
     );
   });
 

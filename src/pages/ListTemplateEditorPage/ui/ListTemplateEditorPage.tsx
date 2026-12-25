@@ -22,6 +22,7 @@ import { fetchReviewTypes } from "@/entities/settings";
 import { currentAccountId, useAuthSession } from "@/features/auth";
 import { ConflictDialog, ListAutosave, useListAutosave } from "@/features/list-autosave";
 import { fieldReasonMessage, ownerActionMessage } from "@/features/manage-list";
+import { CatalogItemPicker } from "@/features/search-catalog";
 import { ApiError } from "@/shared/api";
 import { confirmLeave, usePageMeta, useUnsavedChangesGuard } from "@/shared/hooks";
 import { displayImageUrl } from "@/shared/lib/imageUrl";
@@ -40,7 +41,6 @@ import {
   type DraftTier,
   type TemplateDraft,
 } from "../model/templateDraft";
-import { CatalogItemPicker } from "./CatalogItemPicker";
 import { FieldError } from "./FieldError";
 import { ItemsEditor } from "./ItemsEditor";
 import { TiersEditor } from "./TiersEditor";
@@ -590,7 +590,11 @@ function TemplateEditor({ template }: { template: Template }) {
         onOpenChange={setPickerOpen}
         typeCode={draft.typeCode}
         addedKeys={addedKeys}
-        full={itemsFull}
+        fullText={
+          itemsFull
+            ? tr("Достигнут лимит: 50 элементов", "Limit reached: 50 items")
+            : null
+        }
         onAdd={addFromCatalog}
       />
       <ConflictDialog

@@ -8,6 +8,7 @@ import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, Modal } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
 import { mediaObjectKey } from "@/shared/lib/mediaObject";
+import "./CatalogItemPicker.css";
 
 const QUERY_MAX = 100;
 const SEARCH_LIMIT = 20;
@@ -15,10 +16,12 @@ const SEARCH_LIMIT = 20;
 type CatalogItemPickerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Код типа; MIXED_TYPE_CODE — произведения любых типов. */
   typeCode: string;
   /** Ключи `mediaObjectKey` уже добавленных произведений. */
   addedKeys: ReadonlySet<string>;
-  full: boolean;
+  /** Лимит достигнут: добавлять нельзя, текст объясняет почему. */
+  fullText?: string | null;
   onAdd: (hit: SearchMediaHit) => void;
 };
 
@@ -27,7 +30,7 @@ export function CatalogItemPicker({
   onOpenChange,
   typeCode,
   addedKeys,
-  full,
+  fullText = null,
   onAdd,
 }: CatalogItemPickerProps) {
   const [text, setText] = useState("");
@@ -52,7 +55,7 @@ export function CatalogItemPicker({
       onOpenChange={onOpenChange}
       title={tr("Добавить из каталога", "Add from catalog")}
     >
-      <div className="template-editor__picker">
+      <div className="catalog-picker">
         <Input
           type="search"
           aria-label={tr("Поиск в каталоге", "Search the catalog")}
@@ -61,11 +64,7 @@ export function CatalogItemPicker({
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        {full ? (
-          <p className="muted">
-            {tr("Достигнут лимит: 50 элементов", "Limit reached: 50 items")}
-          </p>
-        ) : null}
+        {fullText ? <p className="muted">{fullText}</p> : null}
         {q === null ? (
           <p className="muted">{tr("Введите название.", "Enter a title.")}</p>
         ) : query.isPending ? (
@@ -73,7 +72,7 @@ export function CatalogItemPicker({
             {tr("Поиск…", "Searching…")}
           </p>
         ) : query.isError ? (
-          <p className="template-editor__error" role="alert">
+          <p className="catalog-picker__error" role="alert">
             {query.error instanceof ApiError
               ? query.error.message
               : tr("Не удалось выполнить поиск.", "Search failed.")}
@@ -81,27 +80,27 @@ export function CatalogItemPicker({
         ) : hits.length === 0 ? (
           <p className="muted">{tr("Ничего не найдено.", "Nothing found.")}</p>
         ) : (
-          <ul className="template-editor__hits">
+          <ul className="catalog-picker__hits">
             {hits.map((hit) => {
               const added = addedKeys.has(mediaObjectKey(hit));
               return (
-                <li key={mediaObjectKey(hit)} className="template-editor__hit">
+                <li key={mediaObjectKey(hit)} className="catalog-picker__hit">
                   <MediaPoster
-                    className="template-editor__thumb"
+                    className="catalog-picker__thumb"
                     title={hit.title}
                     posterUrl={hit.posterUrl}
                   />
-                  <span className="template-editor__hit-title">
+                  <span className="catalog-picker__title">
                     {hit.title}
                     {mixed ? (
-                      <span className="template-editor__hit-type">
+                      <span className="catalog-picker__type">
                         {mediaTypeLabel(hit.type)}
                       </span>
                     ) : null}
                   </span>
                   <Button
                     variant="secondary"
-                    disabled={added || full}
+                    disabled={added || fullText !== null}
                     aria-label={
                       added
                         ? `${hit.title}: ${tr("уже добавлено", "already added")}`

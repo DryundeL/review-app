@@ -2,6 +2,7 @@ import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
+import { battlePollSchema, toBattlePoll } from "../../battle/api/parseBattles.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
 import {
@@ -312,6 +313,16 @@ const feedListItemSchema = z.object({
   }),
 });
 
+/** Битва в ленте: вопрос лежит в title, варианты и голоса — в battle. */
+const feedBattleItemSchema = z.object({
+  kind: z.literal("battle"),
+  id: uuid,
+  authorId: uuid,
+  author: authorSchema,
+  title: z.string().min(1),
+  battle: battlePollSchema,
+});
+
 const feedPageSchema = z.object({
   items: z.array(z.unknown()),
   nextCursor: z.string().nullable().optional(),
@@ -357,6 +368,21 @@ function parseFeedItem(raw: unknown): FeedItem | null {
         ...(typeof item.viewerIsLike === "boolean"
           ? { viewerIsLike: item.viewerIsLike }
           : {}),
+      },
+    };
+  }
+  if (kind === "battle") {
+    const parsed = feedBattleItemSchema.safeParse(raw);
+    if (!parsed.success) throw unexpectedResponseError();
+    const item = parsed.data;
+    return {
+      kind: "battle",
+      battle: {
+        id: item.id,
+        authorId: item.authorId,
+        author: mapAuthor(item.author),
+        question: item.title,
+        ...toBattlePoll(item.battle),
       },
     };
   }

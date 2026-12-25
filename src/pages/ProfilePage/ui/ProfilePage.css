@@ -221,10 +221,17 @@
 .profile-page__tabs {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  /* Пять вкладок на узком экране: делим по тексту, лишнее прокручивается. */
+  grid-auto-columns: minmax(max-content, 1fr);
   margin: 0 calc(-1 * (var(--space-4) + var(--space-4)));
   padding: 0 var(--space-4);
+  overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
+  scrollbar-width: none;
+}
+
+.profile-page__tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .profile-page__tab {
@@ -234,7 +241,7 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--control-h);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-1);
   border: 0;
   background: transparent;
   color: var(--color-muted);

@@ -75,6 +75,7 @@ test("navigation shows only public links and login to guests and restores accoun
       "Уведомления",
       "Профиль",
       "Топы",
+      "Битвы",
       "Добавить",
     ])
       assert.ok(signedIn.querySelector(`[aria-label='${label}']`));

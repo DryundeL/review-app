@@ -44,6 +44,17 @@ function createOptions(): readonly LiquidMenuOption[] {
         </MenuIcon>
       ),
     },
+    {
+      to: "/battles/new",
+      tone: "accent",
+      title: tr("Битва мнений", "Opinion battle"),
+      text: tr("Голосование «что лучше»", "A “which is better” vote"),
+      icon: (
+        <MenuIcon>
+          <BattleIconPaths />
+        </MenuIcon>
+      ),
+    },
   ];
 }
 
@@ -56,6 +67,16 @@ export function CreateMenu(props: {
   const options = useMemo(createOptions, []);
   return (
     <LiquidMenu {...props} options={options} label={tr("Что добавить", "What to add")} />
+  );
+}
+
+/** Скрещённые мечи: пункт меню и раздел «Битвы». */
+export function BattleIconPaths() {
+  return (
+    <>
+      <path d="M4 4l11 11M20 4 9 15" />
+      <path d="m12.5 17.5 5-5M16.5 16.5 20 20M11.5 17.5l-5-5M7.5 16.5 4 20" />
+    </>
   );
 }
 

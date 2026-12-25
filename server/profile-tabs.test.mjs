@@ -85,6 +85,7 @@ test("profile splits reviews and lists into sections with their own subtabs", as
     assert.deepEqual(labels(ownReviews, ".profile-page__tab"), [
       "Обзоры",
       "Топы",
+      "Битвы",
       "Библиотека",
       "Запросы",
     ]);
@@ -113,6 +114,7 @@ test("profile splits reviews and lists into sections with their own subtabs", as
     assert.deepEqual(labels(otherReviews, ".profile-page__tab"), [
       "Обзоры",
       "Топы",
+      "Битвы",
       "Библиотека",
     ]);
     assert.equal(otherReviews.querySelector(".profile-page__subtabs"), null);

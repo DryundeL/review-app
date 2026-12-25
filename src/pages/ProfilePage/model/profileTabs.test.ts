@@ -21,6 +21,11 @@ test("подвкладки топов", () => {
   assert.deepEqual(parse("tab=lists&sub=drafts"), { section: "lists", sub: "drafts" });
 });
 
+test("битвы видны всем", () => {
+  assert.deepEqual(parse("tab=battles"), { section: "battles" });
+  assert.deepEqual(parse("tab=battles&sub=drafts", guest), { section: "battles" });
+});
+
 test("библиотека с фильтрами по статусу и типу", () => {
   assert.deepEqual(parse("tab=library"), {
     section: "library",
@@ -101,6 +106,7 @@ test("запись и чтение согласованы", () => {
     { section: "lists", sub: "templates" },
     { section: "lists", sub: "drafts" },
     { section: "requests" },
+    { section: "battles" },
     { section: "library", status: null, type: null },
     { section: "library", status: "planned", type: null },
     { section: "library", status: "completed", type: "manga" },

@@ -15,7 +15,7 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
   },
   {
     match: (p) => p === "/profile",
-    queryKeys: [["my-reviews"], ["profile-library"]],
+    queryKeys: [["my-reviews"], ["profile-library"], ["battles"]],
   },
   {
     match: (p) => p.startsWith("/profiles/"),
@@ -25,8 +25,11 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
       ["my-reviews"],
       ["profile-connections"],
       ["profile-library"],
+      ["battles"],
     ],
   },
+  { match: (p) => p === "/battles", queryKeys: [["battles"]] },
+  { match: (p) => p.startsWith("/battles/"), queryKeys: [["battle"]] },
   { match: (p) => p.startsWith("/reviews/"), queryKeys: [["review"]] },
   { match: (p) => p === "/settings", queryKeys: [["settings"]] },
   { match: (p) => p === "/shop", queryKeys: [["shop-catalog"], ["gamification-me"]] },

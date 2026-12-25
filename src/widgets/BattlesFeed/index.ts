@@ -1,0 +1,1 @@
+export { BattlesFeed } from "./BattlesFeed";

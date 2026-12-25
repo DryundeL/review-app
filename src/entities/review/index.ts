@@ -32,6 +32,7 @@ export type {
   MediaLink,
   FeedItem,
   FeedListFormat,
+  FeedBattleSummary,
   FeedListSummary,
   FeedMode,
   FeedPage,

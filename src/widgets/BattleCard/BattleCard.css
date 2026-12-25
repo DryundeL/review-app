@@ -1,0 +1,270 @@
+.battle-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.battle-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.battle-card__question {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.battle-card--page .battle-card__question {
+  font-size: 1.4rem;
+}
+
+.battle-card__question a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.battle-card__question a:hover,
+.battle-card__question a:focus-visible {
+  color: var(--color-accent);
+}
+
+/* 2 варианта — рядом, 3–4 — сеткой 2×2. */
+.battle-card__options {
+  --battle-gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--battle-gap);
+}
+
+.battle-card__option {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease);
+}
+
+/* VS выходит за край первого варианта и должен лежать поверх второго. */
+.battle-card__option:first-child {
+  z-index: 1;
+}
+
+.battle-card__option:hover:not(:disabled),
+.battle-card__option[aria-pressed="true"] {
+  border-color: var(--color-accent);
+}
+
+.battle-card__option:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.battle-card__option:disabled {
+  cursor: default;
+}
+
+.battle-card__options[aria-busy="true"] .battle-card__option {
+  opacity: 0.7;
+}
+
+.battle-card__image {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+}
+
+.battle-card__image .media-poster {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+}
+
+.battle-card__check {
+  position: absolute;
+  /* Загруженная картинка поднимается на z-index 1. */
+  z-index: 1;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.battle-card__caption {
+  display: flex;
+  flex: 1;
+  /* Рядом с длинным названием проценту тесно: он уходит на свою строку. */
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.battle-card__title {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.battle-card--page .battle-card__title {
+  display: block;
+}
+
+.battle-card__percent {
+  flex: none;
+  color: var(--color-accent);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.battle-card__bar {
+  position: relative;
+  height: 6px;
+  margin: 0 var(--space-3) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.battle-card__bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  transform: scaleX(var(--battle-share));
+  transform-origin: left;
+  transition: transform var(--motion-duration-slow) var(--motion-ease);
+}
+
+/* Стоит на стыке картинок: принадлежит первой и выходит за неё на половину зазора. */
+.battle-card__versus {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: calc(var(--battle-gap) / -2 - 1px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  pointer-events: none;
+  transform: translate(50%, -50%);
+}
+
+.battle-card__stats {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-card__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+.battle-card__gone {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-muted);
+}
+
+.battle-author {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.battle-author:hover,
+.battle-author:focus-visible {
+  color: var(--color-accent);
+}
+
+.battle-author__avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.75rem;
+}
+
+.battle-author__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .battle-card__question {
+    font-size: 1.25rem;
+  }
+
+  .battle-card__options {
+    --battle-gap: var(--space-3);
+  }
+
+  .battle-card__image {
+    aspect-ratio: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-card__option,
+  .battle-card__bar::after {
+    transition: none;
+  }
+}
+
+/* Плашка для автора над карточкой, которую скрыл модератор. */
+.battle-hidden {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
