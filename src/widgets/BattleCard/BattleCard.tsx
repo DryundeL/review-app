@@ -15,6 +15,8 @@ type BattleCardProps = {
   page?: boolean;
   /** Голосовать нельзя: битву скрыл модератор. */
   closed?: boolean;
+  /** Метка над вопросом: в общей ленте битву надо отличать от обзоров и топов. */
+  badge?: ReactNode;
   /** Кнопка справа от вопроса, например жалоба. */
   action?: ReactNode;
 };
@@ -24,6 +26,7 @@ export function BattleCard({
   battle,
   page = false,
   closed = false,
+  badge,
   action,
 }: BattleCardProps) {
   const questionId = useId();
@@ -52,15 +55,18 @@ export function BattleCard({
   return (
     <article className={page ? "battle-card battle-card--page" : "battle-card"}>
       <div className="battle-card__head">
-        {page ? (
-          <h1 id={questionId} className="battle-card__question">
-            {battle.question}
-          </h1>
-        ) : (
-          <h2 id={questionId} className="battle-card__question">
-            <Link to={path}>{battle.question}</Link>
-          </h2>
-        )}
+        <div className="battle-card__heading">
+          {badge}
+          {page ? (
+            <h1 id={questionId} className="battle-card__question">
+              {battle.question}
+            </h1>
+          ) : (
+            <h2 id={questionId} className="battle-card__question">
+              <Link to={path}>{battle.question}</Link>
+            </h2>
+          )}
+        </div>
         {action}
       </div>
 

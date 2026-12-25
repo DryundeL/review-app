@@ -5,6 +5,8 @@ import { BattleCard } from "@/widgets/BattleCard";
 import { backdropStyle } from "./backdropStyle";
 import { FeedAuthor } from "./FeedAuthor";
 import "./Feed.css";
+import "./FeedListItem.css";
+import { tr } from "@/shared/i18n";
 
 type FeedBattleItemProps = {
   battle: FeedBattleSummary;
@@ -26,6 +28,11 @@ export function FeedBattleItem({ battle, viewerId }: FeedBattleItemProps) {
       >
         <BattleCard
           battle={battle}
+          badge={
+            <span className="feed-list__badge feed-list__badge--format">
+              {tr("Битва мнений", "Opinion battle")}
+            </span>
+          }
           action={
             canReport ? (
               <ReportListControl submit={(reason) => reportBattle(battle.id, reason)} />
