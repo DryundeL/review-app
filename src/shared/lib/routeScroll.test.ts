@@ -118,3 +118,28 @@ test("query updates preserve scroll while history navigation restores each entry
     Reflect.deleteProperty(globalThis, "window");
   }
 });
+
+test("restores the position of #root when it scrolls instead of the window", () => {
+  const dom = new JSDOM(
+    '<!doctype html><html data-root-scroll><body><div id="root"></div></body></html>',
+  );
+  const root = dom.window.document.getElementById("root")!;
+  root.scrollTo = ((options: ScrollToOptions) => {
+    root.scrollTop = options.top ?? 0;
+  }) as typeof root.scrollTo;
+  Object.assign(globalThis, { window: dom.window });
+  const restoration = createRouteScrollRestoration();
+  try {
+    restoration.navigate("feed", "POP", "/");
+    root.scrollTop = 720;
+    root.dispatchEvent(new dom.window.Event("scroll"));
+    restoration.navigate("review", "PUSH", "/reviews/1");
+    assert.equal(root.scrollTop, 0);
+    restoration.navigate("feed", "POP", "/");
+    assert.equal(root.scrollTop, 720);
+  } finally {
+    restoration.dispose();
+    dom.window.close();
+    Reflect.deleteProperty(globalThis, "window");
+  }
+});

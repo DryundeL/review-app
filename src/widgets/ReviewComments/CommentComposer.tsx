@@ -10,6 +10,7 @@ import {
   type RemoteComment,
 } from "@/entities/review";
 import { ApiError } from "@/shared/api";
+import { getPageScroller, getScrollRoot } from "@/shared/lib/pageScroll";
 import { Button } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
 
@@ -86,7 +87,7 @@ export function CommentComposer({
           spacer = document.createElement("div");
           spacer.className = "comment-composer-keyboard-space";
           spacer.setAttribute("aria-hidden", "true");
-          document.body.append(spacer);
+          (getScrollRoot() ?? document.body).append(spacer);
         }
         spacer.style.height = `${coveredHeight}px`;
       } else {
@@ -98,7 +99,7 @@ export function CommentComposer({
       const visibleTop = Math.max(top, headerBottom);
       const overflow = bounds.bottom - (top + height) + 12;
       if (overflow > 0) {
-        window.scrollBy({
+        getPageScroller().scrollBy({
           top: Math.min(overflow, Math.max(0, bounds.top - visibleTop - 12)),
           behavior: "instant",
         });

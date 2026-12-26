@@ -50,15 +50,18 @@ function runBootstrap({
   hash = "",
   storage = {},
   blockStorage = false,
+  userAgent = "",
 }: {
   hash?: string;
   storage?: Record<string, string>;
   blockStorage?: boolean;
+  userAgent?: string;
 }) {
   const attributes = new Map<string, string>();
   const scripts: { src?: string; onload?: () => void; onerror?: () => void }[] = [];
   const window: Record<string, unknown> = {
     location: { hash },
+    navigator: { userAgent },
     get sessionStorage() {
       if (blockStorage) throw new Error("blocked");
       return { getItem: (key: string) => storage[key] ?? null };
@@ -80,6 +83,7 @@ function runBootstrap({
   });
   return {
     hidesSsr: attributes.has("data-telegram-startup"),
+    scrollsRoot: attributes.has("data-root-scroll"),
     scripts,
     sdk: window.__reviewTelegramSdk as Promise<void> | undefined,
   };
@@ -115,6 +119,15 @@ test("browsers outside a Mini App never load the Telegram SDK", () => {
     const result = runBootstrap({ storage: { __telegram__initParams: stored } });
     assert.equal(result.scripts.length, 0, stored);
   }
+});
+
+test("only iPhone pages outside a Mini App scroll inside #root", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)";
+  const android = "Mozilla/5.0 (Linux; Android 15; Pixel 9)";
+  assert.equal(runBootstrap({ userAgent: iphone }).scrollsRoot, true);
+  assert.equal(runBootstrap({ userAgent: android }).scrollsRoot, false);
+  const miniApp = runBootstrap({ userAgent: iphone, hash: "#tgWebAppData=query_id" });
+  assert.equal(miniApp.scrollsRoot, false);
 });
 
 test("Mini App launch or reload hides SSR and waits for the SDK", async () => {

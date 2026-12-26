@@ -43,6 +43,11 @@
   if (miniApp || hasToken) {
     document.documentElement.setAttribute("data-telegram-startup", "");
   }
+  // Outside the Mini App iPhone pages scroll inside #root: Telegram's in-app
+  // browser paints the document under its top bar, above the sticky header.
+  if (!miniApp && /iPhone|iPod/.test((window.navigator || {}).userAgent || "")) {
+    document.documentElement.setAttribute("data-root-scroll", "");
+  }
   if (miniApp) {
     // The app reads window.Telegram.WebApp synchronously, so main.tsx waits
     // for this promise. A failed load starts the app as a regular browser.

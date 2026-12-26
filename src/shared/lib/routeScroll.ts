@@ -1,16 +1,19 @@
+import { getPageScroller, getPageScrollY, getScrollRoot } from "./pageScroll.ts";
+
 /** Positions belong to history entries, so revisiting the same URL stays independent. */
 export function createRouteScrollRestoration() {
+  const scroller = getPageScroller();
   const positions = new Map<string, number>();
   const previousRestoration = window.history.scrollRestoration;
   window.history.scrollRestoration = "manual";
   let activeKey: string | undefined;
   let activePath: string | undefined;
-  let lastY = window.scrollY;
+  let lastY = getPageScrollY();
   let stopRestore = () => {};
   const onScroll = () => {
-    lastY = window.scrollY;
+    lastY = getPageScrollY();
   };
-  window.addEventListener("scroll", onScroll, { passive: true });
+  scroller.addEventListener("scroll", onScroll, { passive: true });
 
   return {
     navigate(key: string, type: string, pathname: string) {
@@ -30,8 +33,8 @@ export function createRouteScrollRestoration() {
       let restoring = true;
       const restore = () => {
         if (!restoring) return;
-        window.scrollTo({ top: target, behavior: "instant" });
-        lastY = window.scrollY;
+        scroller.scrollTo({ top: target, behavior: "instant" });
+        lastY = getPageScrollY();
         if (Math.abs(lastY - target) < 1) stopRestore();
       };
       // A cached list may need another layout pass before it reaches its old height.
@@ -46,7 +49,8 @@ export function createRouteScrollRestoration() {
       stopRestore = cancel;
       if (typeof ResizeObserver !== "undefined") {
         observer = new ResizeObserver(restore);
-        observer.observe(window.document.body);
+        // Высота самого #root при внутренней прокрутке постоянна, растёт его содержимое.
+        observer.observe(getScrollRoot()?.firstElementChild ?? window.document.body);
       }
       window.addEventListener("wheel", cancel, { passive: true });
       window.addEventListener("touchstart", cancel, { passive: true });
@@ -55,7 +59,7 @@ export function createRouteScrollRestoration() {
     },
     dispose() {
       stopRestore();
-      window.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("scroll", onScroll);
       window.history.scrollRestoration = previousRestoration;
     },
   };

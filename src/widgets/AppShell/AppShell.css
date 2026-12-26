@@ -23,18 +23,6 @@
   background: var(--color-bg);
 }
 
-/* Встроенный браузер Telegram на iOS рисует страницу и под своей верхней панелью,
-   а sticky держит шапку ниже неё, при этом safe-area равен 0. Продолжаем фон
-   шапки вверх, чтобы лента не проступала над логотипом. */
-.app-shell__header::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 100%;
-  height: 200px;
-  background: inherit;
-  pointer-events: none;
-}
-
 .app-shell__header-row {
   display: flex;
   align-items: center;

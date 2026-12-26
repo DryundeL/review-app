@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { getPageScroller } from "./pageScroll.ts";
 
 type RouteRefresh = {
   /** Exact path or prefix match for bottom-tab / page refresh. */
@@ -52,7 +53,7 @@ export function invalidateQueriesForPath(
 /** Повторный тап на вкладку / явное обновление экрана: invalidate + scroll вверх. */
 export function refreshQueriesForPath(queryClient: QueryClient, pathname: string): void {
   invalidateQueriesForPath(queryClient, pathname);
-  window.scrollTo({
+  getPageScroller().scrollTo({
     top: 0,
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "instant"

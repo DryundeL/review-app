@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from "react";
 import type { GroupKey } from "@/entities/list";
+import { getPageScroller } from "@/shared/lib/pageScroll";
 import { insertionIndex, type Box, type DropTarget } from "./dragDrop";
 
 /** Атрибуты разметки, по которым хук находит цели и плитки. */
@@ -248,7 +249,7 @@ export function useLayoutDrag({ rootRef, disabled, onDrop }: Options) {
         else if (y > window.innerHeight - EDGE)
           step = Math.ceil(((y - (window.innerHeight - EDGE)) / EDGE) * MAX_SCROLL_STEP);
         if (step !== 0) {
-          window.scrollBy(0, step);
+          getPageScroller().scrollBy(0, step);
           moveTo(current.x, current.y);
         }
       }

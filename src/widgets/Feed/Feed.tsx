@@ -6,6 +6,7 @@ import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
 import { setFeedFilterOwner, useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
+import { getScrollRoot } from "@/shared/lib/pageScroll";
 import { AppImage, Button, Modal } from "@/shared/ui";
 import { FeedBattleItem } from "./FeedBattleItem";
 import { FeedListItem } from "./FeedListItem";
@@ -111,7 +112,7 @@ export function Feed() {
         if (!hasNextPage || isFetchingNextPage) return;
         void fetchNextPage();
       },
-      { rootMargin: "200px 0px" },
+      { root: getScrollRoot(), rootMargin: "200px 0px" },
     );
 
     observer.observe(node);
