@@ -42,44 +42,103 @@
   background: color-mix(in srgb, var(--color-surface) 70%, transparent);
 }
 
-.notifications-page .notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* Заголовок и обе кнопки должны помещаться в 360px. */
+@media (max-width: 379px) {
+  .notifications-page__header {
+    gap: var(--space-2);
+  }
+
+  .notifications-page__title {
+    font-size: 1.25rem;
+  }
+
+  .notifications-page__read-all {
+    padding-inline: var(--space-1);
+  }
 }
 
-/* Каждое уведомление — своя стеклянная плашка, как нижнее меню.
-   Лента ограничена 20 элементами, поэтому blur на карточку допустим. */
-.notes__link,
-.notes__link--button {
-  position: relative;
+.notes__day {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.notes > section:first-child .notes__day {
+  margin-top: 0;
+}
+
+.notes__list {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 64px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--glass-border);
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.notes__item {
+  --notes-pad-x: var(--space-4);
+  --notes-pad-y: var(--space-3);
+  --notes-gap: var(--space-3);
+  --notes-face: 48px;
+  --notes-avatar: 40px;
+  --notes-avatar-pair: 30px;
+  --notes-badge: 20px;
+  position: relative;
+  isolation: isolate;
   border-radius: var(--radius-lg);
+}
+
+/* Плашка непрочитанного — отдельным слоем: градиент сам не анимируется, а
+   прозрачность слоя гаснет плавно и не меняет высоту строки. */
+.notes__item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, var(--glass-border));
+  border-radius: inherit;
   /* Подложка цвета фона темы держит контраст текста на ярких фонах магазина. */
-  background: var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-accent) 10%, transparent),
+      color-mix(in srgb, var(--color-accent) 10%, transparent)
+    ),
+    var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
   box-shadow: var(--glass-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-normal) var(--motion-ease),
+    border-color var(--motion-duration-normal) var(--motion-ease);
+}
+
+/* blur только у непрочитанных: длинный список прочитанных не тормозит. */
+.notes__item--unread::before {
+  opacity: 1;
   -webkit-backdrop-filter: blur(8px) saturate(180%);
   backdrop-filter: blur(8px) saturate(180%);
+}
+
+.notes__item--unread:has(.notes__link:hover)::before {
+  border-color: color-mix(in srgb, var(--color-accent) 80%, var(--glass-border));
+}
+
+.notes__link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--notes-gap);
+  width: 100%;
+  padding: var(--notes-pad-y) var(--notes-pad-x);
+  border-radius: inherit;
   color: inherit;
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    border-color var(--motion-duration-normal) var(--motion-ease),
-    box-shadow var(--motion-duration-normal) var(--motion-ease);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease);
 }
 
-.notes__link:hover,
-.notes__link:focus-visible {
-  border-color: var(--glass-border-strong);
-  box-shadow: var(--glass-shadow), var(--glass-hover-glow);
+.notes__item:not(.notes__item--unread) .notes__link:hover {
+  background-color: var(--color-hover);
 }
 
 .notes__link:focus-visible {
@@ -87,59 +146,92 @@
   outline-offset: 2px;
 }
 
-.notes__link--unread {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--glass-border));
-  background:
-    linear-gradient(
-      color-mix(in srgb, var(--color-accent) 10%, transparent),
-      color-mix(in srgb, var(--color-accent) 10%, transparent)
-    ),
-    var(--glass-bg), color-mix(in srgb, var(--color-bg) 45%, transparent);
+.notes__face {
+  flex-shrink: 0;
+  width: var(--notes-face);
 }
 
-.notes__link--unread:hover,
-.notes__link--unread:focus-visible {
-  border-color: color-mix(in srgb, var(--color-accent) 80%, var(--glass-border));
+.notes__people {
+  position: relative;
+  display: block;
+  width: var(--notes-avatar);
+  height: var(--notes-avatar);
+}
+
+.notes__people--pair {
+  width: calc(var(--notes-avatar-pair) + 16px);
+  height: calc(var(--notes-avatar-pair) + 10px);
+}
+
+/* Фон виден, если фото не загрузилось. */
+.notes__avatar {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: var(--notes-avatar);
+  height: var(--notes-avatar);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+}
+
+.notes__avatar .user-avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.notes__people--pair .notes__avatar {
+  width: var(--notes-avatar-pair);
+  height: var(--notes-avatar-pair);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.notes__people--pair .notes__avatar:nth-child(2) {
+  z-index: 0;
+  top: 10px;
+  left: 16px;
+  box-shadow: none;
+}
+
+.notes__badge {
+  position: absolute;
+  z-index: 2;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  width: var(--notes-badge);
+  height: var(--notes-badge);
+  place-items: center;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Иконка 12px не должна сжиматься внутри обводки. */
+.notes__badge svg {
+  flex-shrink: 0;
+}
+
+.notes__badge--gold {
+  background: var(--color-gold);
 }
 
 .notes__icon {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  display: grid;
+  width: var(--notes-avatar);
+  height: var(--notes-avatar);
+  place-items: center;
   border: 1px solid var(--glass-border);
   border-radius: 50%;
   background: var(--glass-tint);
   color: var(--color-muted);
 }
 
-.notes__icon--like {
-  border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
-  background: color-mix(in srgb, var(--color-gold) 16%, transparent);
-  color: var(--color-gold);
-}
-
-.notes__icon--comment,
-.notes__icon--follow {
+.notes__icon--battle {
   border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   color: var(--color-accent);
-}
-
-/* Точка непрочитанного — на иконке, чтобы не сдвигать текст. */
-.notes__link--unread .notes__icon::after {
-  content: "";
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--color-bg);
-  border-radius: 50%;
-  background: var(--color-accent);
 }
 
 .notes__main {
@@ -147,41 +239,160 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--space-1);
   overflow-wrap: anywhere;
 }
 
-/* Дата — в строке заголовка, чтобы текст шёл на всю ширину карточки. */
-.notes__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
+.notes__phrase,
+.notes__excerpt-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
 }
 
-.notes__title {
-  font-size: 0.875rem;
+.notes__phrase {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.notes__phrase strong {
   font-weight: 700;
-  line-height: 1.3;
 }
 
-.notes__body {
+.notes__excerpt {
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
-.notes__link--unread .notes__title,
-.notes__link--unread .notes__body {
+.notes__excerpt-text {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.notes__item--unread .notes__excerpt {
   color: var(--color-text);
 }
 
 .notes__time {
-  flex-shrink: 0;
   color: var(--color-muted);
   font-size: 0.75rem;
-  white-space: nowrap;
+}
+
+/* Место под точку есть и у прочитанных: иначе текст переносился бы иначе. */
+.notes__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  transition: opacity var(--motion-duration-normal) var(--motion-ease);
+}
+
+.notes__item--unread .notes__dot {
+  opacity: 1;
+}
+
+.notes__request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--notes-pad-x) var(--notes-pad-y)
+    calc(var(--notes-pad-x) + var(--notes-face) + var(--notes-gap));
+}
+
+.notes__request-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.notes__request-buttons .ui-button {
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.notes__request-status {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.notes__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.notes__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.notes__skeleton li {
+  display: flex;
+  gap: 20px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.notes__skeleton-face,
+.notes__skeleton-lines > span {
+  background: color-mix(in srgb, var(--color-surface) 70%, var(--color-border));
+  animation: app-image-pulse 1.2s ease-in-out infinite;
+}
+
+.notes__skeleton-face {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.notes__skeleton-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.notes__skeleton-lines > span {
+  height: 12px;
+  border-radius: var(--radius-pill);
+}
+
+.notes__skeleton-lines > span:last-child {
+  width: 40%;
+}
+
+.notifications-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 48px var(--space-4);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.notifications-page__empty h2 {
+  color: var(--color-text);
+  font-size: 1.125rem;
+}
+
+.notifications-page__empty .ui-button {
+  margin-top: var(--space-3);
 }
 
 .notifications-page__prefs-modal {
@@ -190,7 +401,6 @@
   gap: var(--space-3);
 }
 
-.notifications-page__mute-note,
 .notifications-page__muted {
   margin: 0;
   color: var(--color-muted);
@@ -198,14 +408,18 @@
   line-height: 1.4;
 }
 
-.notifications-page__inline-link {
-  color: var(--color-accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.notifications-page__prefs-group {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
+/* Окно открывается в портале, сброс `.screen ul` сюда не доходит. */
 .notifications-page__prefs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
@@ -292,41 +506,32 @@
     font-size: 0.875rem;
   }
 
-  .notifications-page .notes {
+  .notes__list {
     gap: 12px;
   }
 
-  .notes__link,
-  .notes__link--button {
-    gap: 16px;
-    min-height: 80px;
-    padding: 16px 20px;
+  .notes__item {
+    --notes-pad-x: 20px;
+    --notes-pad-y: 16px;
+    --notes-face: 56px;
+    --notes-avatar: 44px;
+    --notes-avatar-pair: 34px;
+    --notes-badge: 22px;
   }
 
-  .notes__icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .notes__main {
-    gap: 6px;
-  }
-
-  .notes__title {
+  .notes__phrase {
     font-size: 1rem;
     line-height: 1.5;
-  }
-
-  .notes__body {
-    font-size: 0.9375rem;
-    line-height: 1.6;
   }
 
   .notes__time {
     font-size: 0.8125rem;
   }
 
-  .notifications-page > .notifications-page__muted,
+  .notes__skeleton li {
+    padding: 16px 20px;
+  }
+
   .notifications-page > .notifications-page__prefs-error {
     padding: 32px 24px;
     border: 1px solid var(--color-border);

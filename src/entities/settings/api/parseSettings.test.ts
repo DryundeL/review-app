@@ -161,3 +161,41 @@ test("parseSettingsText tolerates a missing or unknown theme", () => {
     assert.equal("theme" in settings, false);
   }
 });
+
+test("grouped notifications keep people, subject and targets", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const item = {
+    id,
+    type: "list_like",
+    title: "Лайк топу",
+    body: "@ann и ещё 1 ставят лайк топу «Мой топ»",
+    isRead: false,
+    createdAt: "2026-12-27T14:00:00Z",
+  };
+  const parse = (extra: object) =>
+    parseInboxNotificationsText(JSON.stringify({ items: [{ ...item, ...extra }] }))
+      .items[0]!;
+
+  const full = parse({
+    count: 2,
+    actors: [
+      { id, name: "@ann", username: "ann", photoUrl: "https://example.com/a.jpg" },
+      { id, name: "Макс", username: "", photoUrl: "javascript:alert(1)" },
+    ],
+    subject: "Мой топ",
+    resultId: id,
+  });
+  assert.equal(full.count, 2);
+  assert.deepEqual(full.actors, [
+    { id, name: "@ann", photoUrl: "https://example.com/a.jpg" },
+    { id, name: "Макс" },
+  ]);
+  assert.equal(full.subject, "Мой топ");
+  assert.equal(full.resultId, id);
+
+  const old = parse({});
+  assert.equal(old.count, 1);
+  assert.deepEqual(old.actors, []);
+  for (const key of ["subject", "excerpt", "resultId", "battleId"] as const)
+    assert.equal(old[key], null);
+});

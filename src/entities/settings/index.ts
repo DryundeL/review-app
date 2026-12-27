@@ -2,6 +2,7 @@ export type {
   AppSettings,
   InboxNotification,
   InboxNotificationList,
+  NotificationActor,
   NotificationSettingItem,
   NotificationSettings,
   PatchNotificationSettingsInput,

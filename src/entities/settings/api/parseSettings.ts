@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
+import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { THEME_PREFERENCES } from "../../../shared/theme/theme.ts";
 import type {
   AppSettings,
@@ -29,15 +30,35 @@ const notificationSettingsSchema = z.object({
 
 const uuid = z.string().uuid();
 
+const actorSchema = z
+  .object({ id: uuid, name: z.string().min(1), photoUrl: z.unknown().optional() })
+  .transform(({ id, name, photoUrl: rawPhotoUrl }) => {
+    const photoUrl = displayImageUrl(rawPhotoUrl);
+    return { id, name, ...(photoUrl ? { photoUrl } : {}) };
+  });
+
+// count, actors, subject, excerpt, resultId и battleId старый API не присылает.
 const inboxItemSchema = z.object({
   id: uuid,
   type: z.string().min(1).max(64),
   title: z.string().min(1).max(128),
   body: z.string().min(1).max(1024),
+  count: z.number().int().nonnegative().default(1),
+  actors: z.array(actorSchema).default([]),
+  subject: z
+    .string()
+    .nullish()
+    .transform((value) => value || null),
+  excerpt: z
+    .string()
+    .nullish()
+    .transform((value) => value || null),
   actorId: uuid.nullish().transform((value) => value ?? null),
   reviewId: uuid.nullish().transform((value) => value ?? null),
   commentId: uuid.nullish().transform((value) => value ?? null),
   parentCommentId: uuid.nullish().transform((value) => value ?? null),
+  resultId: uuid.nullish().transform((value) => value ?? null),
+  battleId: uuid.nullish().transform((value) => value ?? null),
   isRead: z.boolean(),
   createdAt: z.string().min(1),
 });

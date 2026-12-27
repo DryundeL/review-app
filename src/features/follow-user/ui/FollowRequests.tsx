@@ -1,37 +1,12 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { listFollowRequests, resolveFollowRequest } from "@/entities/user";
-import { refreshSessionProfile } from "@/features/auth";
-import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
+import { useFollowRequests, useResolveFollowRequest } from "../model/useFollowRequests";
 import "./FollowRequests.css";
 import { tr } from "@/shared/i18n";
 
 export function FollowRequests() {
-  const queryClient = useQueryClient();
-  const requests = useInfiniteQuery({
-    queryKey: ["follow-requests"],
-    initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) => listFollowRequests(pageParam, signal),
-    getNextPageParam: (page, pages) => {
-      const offset = pages.reduce((sum, item) => sum + item.items.length, 0);
-      return page.items.length === 20 && offset <= 10000 ? offset : undefined;
-    },
-  });
-  const resolve = useMutation({
-    mutationFn: async ({ userId, accept }: { userId: string; accept: boolean }) => {
-      try {
-        await resolveFollowRequest(userId, accept);
-      } catch (error) {
-        if (!(error instanceof ApiError && error.status === 404)) throw error;
-      }
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["follow-requests"] });
-      await queryClient.invalidateQueries({ queryKey: ["profile-connections"] });
-      refreshSessionProfile();
-    },
-  });
+  const requests = useFollowRequests();
+  const resolve = useResolveFollowRequest();
   const items = requests.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <section aria-labelledby="follow-requests-heading">
