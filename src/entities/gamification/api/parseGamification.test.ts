@@ -34,6 +34,39 @@ describe("parseGamification", () => {
     assert.equal(catalog.items[0]?.code, "frame_gold");
   });
 
+  it("marks reward items and treats items without the flag as sold", () => {
+    const item = {
+      id: "11111111-1111-4111-8111-111111111111",
+      code: "frame_gold",
+      kind: "avatar_frame",
+      title: "Gold frame",
+      price: 50,
+      sortOrder: 10,
+    };
+    const { items } = parseShopCatalogText(
+      JSON.stringify({
+        items: [
+          item,
+          {
+            ...item,
+            id: "22222222-2222-4222-8222-222222222222",
+            code: "complete_frame",
+            price: 0,
+            sortOrder: 10000,
+            rewardOnly: true,
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(
+      items.map((i) => [i.code, i.price, i.rewardOnly]),
+      [
+        ["frame_gold", 50, false],
+        ["complete_frame", 0, true],
+      ],
+    );
+  });
+
   it("parses me wallet", () => {
     const me = parseGamificationMeText(
       JSON.stringify({

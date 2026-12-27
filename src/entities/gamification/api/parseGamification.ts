@@ -21,6 +21,7 @@ const shopItemSchema = z.object({
   title: z.string().min(1).max(128),
   price: z.number().int().nonnegative(),
   sortOrder: z.number().int(),
+  rewardOnly: z.boolean().default(false),
 });
 
 const catalogSchema = z.object({
@@ -66,6 +67,7 @@ function mapItem(raw: z.infer<typeof shopItemSchema>): ShopItem | null {
     title: raw.title.trim(),
     price: raw.price,
     sortOrder: raw.sortOrder,
+    rewardOnly: raw.rewardOnly,
   };
 }
 

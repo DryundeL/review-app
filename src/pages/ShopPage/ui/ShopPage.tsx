@@ -130,8 +130,8 @@ export function ShopPage() {
           </summary>
           <p className="shop-page__help-text">
             {tr(
-              "Публикуйте обзоры, ставьте лайки другим авторам, получайте лайки и новых подписчиков. За публикацию обзора очки начисляются за каждый блок. Лайки своим обзорам очков не дают.",
-              "Publish reviews, like other authors, and earn likes and new followers. Publishing a review earns points for every block. Liking your own reviews earns nothing.",
+              "Публикуйте обзоры, получайте лайки и новых подписчиков, открывайте достижения. Очки за обзоры начисляются не больше чем за три обзора в сутки. Откройте все достижения — и получите набор, который нельзя купить.",
+              "Publish reviews, get likes and new followers, and unlock achievements. Up to three reviews a day earn points. Unlock every achievement to get a set that cannot be bought.",
             )}
           </p>
         </details>
@@ -184,11 +184,13 @@ export function ShopPage() {
                     <div className="shop-page__meta">
                       <span className="shop-page__title">{item.title}</span>
                       <span className="shop-page__price">
-                        {item.price} {tr("очк.", "pts")}
+                        {item.rewardOnly
+                          ? tr("За все достижения", "For all achievements")
+                          : `${item.price} ${tr("очк.", "pts")}`}
                       </span>
                     </div>
                     <div className="shop-page__actions">
-                      {!isOwned ? (
+                      {!isOwned && item.rewardOnly ? null : !isOwned ? (
                         <Button
                           type="button"
                           className="shop-page__btn"

@@ -8,6 +8,8 @@ export type ShopItem = {
   title: string;
   price: number;
   sortOrder: number;
+  /** Не продаётся: выдаётся за все достижения. */
+  rewardOnly: boolean;
 };
 
 export type ShopCatalog = {
