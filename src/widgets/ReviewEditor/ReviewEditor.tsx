@@ -2,12 +2,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useId } from "react";
-import {
-  MAX_REVIEW_BODY,
-  sanitizeReviewBody,
-  reviewBodyText,
-  unicodeLength,
-} from "@/shared/lib/reviewBody";
+import { MAX_REVIEW_BODY, sanitizeReviewBody } from "@/shared/lib/reviewBody";
 import { Button } from "@/shared/ui";
 import { bodyToEditorDoc, editorDocToBody } from "./serialize";
 import { UnderlineMark } from "./underlineMark";
@@ -22,6 +17,8 @@ type ReviewEditorProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Characters of the text in `value`, counted by the page, which needs the number too. */
+  length: number;
   maxLength?: number;
 };
 
@@ -30,6 +27,7 @@ export function ReviewEditor({
   onChange,
   placeholder,
   disabled = false,
+  length,
   maxLength = MAX_BODY,
 }: ReviewEditorProps) {
   const countId = useId();
@@ -72,7 +70,6 @@ export function ReviewEditor({
     editor?.setEditable(!disabled, false);
   }, [disabled, editor]);
 
-  const length = unicodeLength(reviewBodyText(value));
   const overLimit = length > maxLength;
 
   return (

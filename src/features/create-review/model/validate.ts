@@ -14,11 +14,12 @@ export function toCreatePayload(
   maxBody: number,
 ):
   | { ok: true; payload: CreateReviewInput }
-  | { ok: false; message: string; field: string } {
-  const invalid = (field: string, message: string) => ({
+  | { ok: false; message: string; field: string; reason?: "over_limit" } {
+  const invalid = (field: string, message: string, reason?: "over_limit") => ({
     ok: false as const,
     field,
     message,
+    reason,
   });
   // Сервер проверяет сначала тип, затем id — тот же порядок.
   if (!isMediaType(draft.mediaObjectType))
@@ -64,6 +65,8 @@ export function toCreatePayload(
     return invalid(
       "body",
       tr(`Текст длиннее ${max} символов.`, `The text is longer than ${max} characters.`),
+      // Not the server's "too_long": this message already names the limit and is shown as is.
+      "over_limit",
     );
   }
   if (

@@ -281,13 +281,12 @@ try {
       await cleanup();
     }
   });
-  await test("the editor follows the ultimate limit and keeps a text the server calls too long", async () => {
+  /** A signed-in editor over a stored draft; `api.active = null` breaks the status request. */
+  async function withUltimateEditor(state, run) {
     const { AuthGate } = await vite.ssrLoadModule("/src/features/auth/ui/AuthGate.tsx");
     const tokens = await vite.ssrLoadModule("/src/shared/api/session.ts");
-    const long = "я".repeat(30_000);
-    let active = true;
-    let statusCalls = 0;
-    const writes = [];
+    const stored = { ...draft, ...state.stored };
+    const api = { active: false, statusCalls: 0, writes: [], ...state };
     globalThis.fetch = async (url, options) => {
       const path = new URL(url).pathname;
       if (path === "/v1/profile")
@@ -302,9 +301,10 @@ try {
           needsOnboarding: false,
         });
       if (path === "/v1/billing/ultimate") {
-        statusCalls++;
+        api.statusCalls++;
+        if (api.active === null) return Response.json({}, { status: 500 });
         return Response.json({
-          active,
+          active: api.active,
           paidUntil: null,
           priceStars: 50,
           cardPrice: null,
@@ -313,10 +313,51 @@ try {
         });
       }
       if (path.includes("/media-objects/")) return Response.json(media);
-      if (options.method === "GET") return Response.json(draft);
-      writes.push(path);
-      // The subscription ends while the editor is open.
-      active = false;
+      if (options.method === "GET") return Response.json(stored);
+      api.writes.push(path);
+      if (api.write) return api.write();
+      const sent = options.body ? JSON.parse(options.body) : {};
+      return Response.json({ ...stored, ...sent, revision: 8 });
+    };
+    try {
+      tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
+      await render(() =>
+        React.createElement(AuthGate, null, React.createElement(CreateReviewPage)),
+      );
+      await pause();
+      await pause();
+      await run(api);
+    } finally {
+      await cleanup();
+    }
+  }
+  const long = "я".repeat(30_000);
+  const count = () => document.querySelector(".review-editor__count").textContent;
+  const editorText = () => document.querySelector(".ProseMirror").textContent;
+  const type = async (text) => {
+    await act(async () =>
+      document.querySelector(".ProseMirror").editor.commands.setContent(text, true),
+    );
+    await pause(1100);
+  };
+  const refetchStatus = async () => {
+    await act(() => client.invalidateQueries({ queryKey: ["ultimate"] }));
+    await pause();
+  };
+  const leaveQuestion = async () => {
+    let question;
+    window.confirm = (text) => {
+      question = text;
+      return false;
+    };
+    await act(async () => document.querySelector('a[href="/profile"]').click());
+    return question;
+  };
+
+  await test("the editor follows the ultimate limit and keeps a text the server calls too long", async () => {
+    // The subscription ends while the editor is open.
+    const write = () => {
+      api.active = false;
       return Response.json(
         {
           error: {
@@ -328,81 +369,97 @@ try {
         { status: 422 },
       );
     };
-    try {
-      tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
-      await render(() =>
-        React.createElement(AuthGate, null, React.createElement(CreateReviewPage)),
-      );
-      await pause();
-      await pause();
-      const count = () => document.querySelector(".review-editor__count").textContent;
+    let api;
+    await withUltimateEditor({ active: true, write }, async (state) => {
+      api = state;
       assert.equal(count(), "0/50000");
       assert.equal(document.querySelector('a[href="/ultimate"]'), null);
-      await act(async () =>
-        document.querySelector(".ProseMirror").editor.commands.setContent(long, true),
-      );
-      await pause(3800);
-      assert.equal(writes.length, 1);
-      assert.equal(statusCalls, 2);
+      await type(long);
+      await pause(200);
+      assert.equal(api.writes.length, 1);
+      assert.equal(api.statusCalls, 2);
       assert.equal(count(), "30000/20000");
-      assert.equal(document.querySelector(".ProseMirror").textContent, long);
+      assert.equal(editorText(), long);
       assert.ok(document.querySelector('a[href="/ultimate"]'));
+      assert.ok(button("Скопировать текст"));
       assert.match(document.body.textContent, /20\s000/);
       await pause(2800);
-      assert.equal(writes.length, 1);
+      await type(`${long}ещё`);
+      await pause(2600);
+      assert.equal(api.writes.length, 1);
+      assert.match(document.body.textContent, /Текст длиннее 20\s000 символов/);
+    });
+  });
+  await test("a long unsaved text is saved once when the limit grows", async () => {
+    await withUltimateEditor({}, async (api) => {
+      await type(long);
+      assert.match(document.body.textContent, /Текст длиннее 20\s000 символов/);
+      api.active = true;
+      await refetchStatus();
+      await pause(3000);
+      assert.equal(api.writes.length, 1);
+      assert.equal(count(), "30000/50000");
+      assert.match(document.body.textContent, /Сохранено/);
+      assert.doesNotMatch(document.body.textContent, /Текст длиннее/);
+      assert.equal(button("Скопировать текст"), undefined);
+    });
+  });
+  await test("retry after a length refusal asks the status first", async () => {
+    await withUltimateEditor({}, async (api) => {
+      await type(long);
+      await act(async () => button("Повторить").click());
+      await pause(2800);
+      assert.equal(api.statusCalls, 2);
+      assert.equal(api.writes.length, 0);
+      api.active = true;
+      await act(async () => button("Повторить").click());
+      await pause(3000);
+      assert.equal(api.statusCalls, 3);
+      assert.equal(api.writes.length, 1);
+      assert.match(document.body.textContent, /Сохранено/);
+    });
+  });
+  await test("a text too long to save can be copied, and leaving warns that it will be lost", async () => {
+    const copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text) => void copied.push(text) },
+      configurable: true,
+    });
+    const confirm = window.confirm;
+    try {
+      await withUltimateEditor({}, async () => {
+        await act(async () => button("7").click());
+        assert.match(await leaveQuestion(), /^Есть несохранённые изменения/);
+        assert.equal(button("Скопировать текст"), undefined);
+        await type(long);
+        const question = await leaveQuestion();
+        assert.match(question, /не сохранён/);
+        assert.match(question, /пропадут/);
+        assert.match(question, /скопируйте/i);
+        await act(async () => button("Скопировать текст").click());
+        assert.deepEqual(copied, [`<p>${long}</p>`]);
+        assert.match(document.body.textContent, /Текст скопирован/);
+      });
     } finally {
-      await cleanup();
+      window.confirm = confirm;
+      delete navigator.clipboard;
     }
   });
+  await test("a failed status request lifts an earlier ordinary limit", async () => {
+    await withUltimateEditor({}, async (api) => {
+      assert.equal(count(), "0/20000");
+      api.active = null;
+      await refetchStatus();
+      assert.equal(count(), "0/50000");
+    });
+  });
   await test("a stored long draft is published after the subscription has ended", async () => {
-    const { AuthGate } = await vite.ssrLoadModule("/src/features/auth/ui/AuthGate.tsx");
-    const tokens = await vite.ssrLoadModule("/src/shared/api/session.ts");
-    const stored = { ...draft, rating: 8, body: "я".repeat(30_000) };
-    const writes = [];
-    globalThis.fetch = async (url, options) => {
-      const path = new URL(url).pathname;
-      if (path === "/v1/profile")
-        return Response.json({
-          id: "11111111-1111-4111-8111-111111111111",
-          telegramId: 123,
-          username: "test",
-          firstName: "Test",
-          lastName: "",
-          languageCode: "ru",
-          isPremium: false,
-          needsOnboarding: false,
-        });
-      if (path === "/v1/billing/ultimate")
-        return Response.json({
-          active: false,
-          paidUntil: null,
-          priceStars: 50,
-          cardPrice: null,
-          provider: null,
-          supportUrl: "https://t.me/review_support",
-        });
-      if (path.includes("/media-objects/")) return Response.json(media);
-      if (options.method === "GET") return Response.json(stored);
-      writes.push(path);
-      return Response.json({ ...stored, status: "published" });
-    };
-    try {
-      tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
-      await render(() =>
-        React.createElement(AuthGate, null, React.createElement(CreateReviewPage)),
-      );
-      await pause();
-      await pause();
-      assert.equal(
-        document.querySelector(".review-editor__count").textContent,
-        "30000/20000",
-      );
+    await withUltimateEditor({ stored: { rating: 8, body: long } }, async (api) => {
+      assert.equal(count(), "30000/20000");
       await act(async () => button("Опубликовать").click());
       await pause();
-      assert.deepEqual(writes, [`/v1/reviews/${draft.id}/publish`]);
-    } finally {
-      await cleanup();
-    }
+      assert.deepEqual(api.writes, [`/v1/reviews/${draft.id}/publish`]);
+    });
   });
 } finally {
   await vite.close();

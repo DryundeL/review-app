@@ -40,6 +40,7 @@ test("the text limit comes from the caller and the message names it", () => {
   const ordinary = toCreatePayload(input, "draft", 20_000);
   assert.ok(!ordinary.ok);
   assert.equal(ordinary.field, "body");
+  assert.equal(ordinary.reason, "over_limit");
   assert.match(ordinary.message, /20\s000/);
   assert.equal(toCreatePayload(input, "draft", 50_000).ok, true);
   const tooLong = toCreatePayload(draft("я".repeat(50_001)), "draft", 50_000);
