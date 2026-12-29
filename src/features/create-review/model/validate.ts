@@ -4,13 +4,14 @@ import {
   unicodeLength,
 } from "../../../shared/lib/reviewBody.ts";
 import type { CreateReviewInput, ReviewStatus } from "@/entities/review";
-import { tr } from "../../../shared/i18n/index.ts";
+import { intlLocale, tr } from "../../../shared/i18n/index.ts";
 import { isMediaType } from "../../../shared/types/media.ts";
 
 export type ReviewDraft = CreateReviewInput;
 export function toCreatePayload(
   draft: ReviewDraft,
   status: ReviewStatus,
+  maxBody: number,
 ):
   | { ok: true; payload: CreateReviewInput }
   | { ok: false; message: string; field: string } {
@@ -58,22 +59,24 @@ export function toCreatePayload(
       "rating",
       tr("Оценка должна быть от 1 до 10.", "The rating must be between 1 and 10."),
     );
-  if (unicodeLength(reviewBodyText(draft.body)) > 20_000)
+  if (unicodeLength(reviewBodyText(draft.body)) > maxBody) {
+    const max = maxBody.toLocaleString(intlLocale());
     return invalid(
       "body",
-      tr("Текст длиннее 20 000 символов.", "The text is longer than 20,000 characters."),
+      tr(`Текст длиннее ${max} символов.`, `The text is longer than ${max} characters.`),
     );
+  }
   if (
     new TextEncoder().encode(
       JSON.stringify({ ...draft, revision: Number.MAX_SAFE_INTEGER }),
     ).length >
-    256 * 1024
+    640 * 1024
   )
     return invalid(
       "body",
       tr(
-        "Размер запроса превышает 256 КБ. Упростите форматирование.",
-        "The request exceeds 256 KB. Simplify the formatting.",
+        "Размер запроса превышает 640 КБ. Упростите форматирование.",
+        "The request exceeds 640 KB. Simplify the formatting.",
       ),
     );
   if (status === "published") {

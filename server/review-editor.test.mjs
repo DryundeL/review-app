@@ -281,6 +281,129 @@ try {
       await cleanup();
     }
   });
+  await test("the editor follows the ultimate limit and keeps a text the server calls too long", async () => {
+    const { AuthGate } = await vite.ssrLoadModule("/src/features/auth/ui/AuthGate.tsx");
+    const tokens = await vite.ssrLoadModule("/src/shared/api/session.ts");
+    const long = "я".repeat(30_000);
+    let active = true;
+    let statusCalls = 0;
+    const writes = [];
+    globalThis.fetch = async (url, options) => {
+      const path = new URL(url).pathname;
+      if (path === "/v1/profile")
+        return Response.json({
+          id: "11111111-1111-4111-8111-111111111111",
+          telegramId: 123,
+          username: "test",
+          firstName: "Test",
+          lastName: "",
+          languageCode: "ru",
+          isPremium: false,
+          needsOnboarding: false,
+        });
+      if (path === "/v1/billing/ultimate") {
+        statusCalls++;
+        return Response.json({
+          active,
+          paidUntil: null,
+          priceStars: 50,
+          cardPrice: null,
+          provider: null,
+          supportUrl: "https://t.me/review_support",
+        });
+      }
+      if (path.includes("/media-objects/")) return Response.json(media);
+      if (options.method === "GET") return Response.json(draft);
+      writes.push(path);
+      // The subscription ends while the editor is open.
+      active = false;
+      return Response.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "invalid",
+            details: { field: "body", reason: "too_long" },
+          },
+        },
+        { status: 422 },
+      );
+    };
+    try {
+      tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
+      await render(() =>
+        React.createElement(AuthGate, null, React.createElement(CreateReviewPage)),
+      );
+      await pause();
+      await pause();
+      const count = () => document.querySelector(".review-editor__count").textContent;
+      assert.equal(count(), "0/50000");
+      assert.equal(document.querySelector('a[href="/ultimate"]'), null);
+      await act(async () =>
+        document.querySelector(".ProseMirror").editor.commands.setContent(long, true),
+      );
+      await pause(3800);
+      assert.equal(writes.length, 1);
+      assert.equal(statusCalls, 2);
+      assert.equal(count(), "30000/20000");
+      assert.equal(document.querySelector(".ProseMirror").textContent, long);
+      assert.ok(document.querySelector('a[href="/ultimate"]'));
+      assert.match(document.body.textContent, /20\s000/);
+      await pause(2800);
+      assert.equal(writes.length, 1);
+    } finally {
+      await cleanup();
+    }
+  });
+  await test("a stored long draft is published after the subscription has ended", async () => {
+    const { AuthGate } = await vite.ssrLoadModule("/src/features/auth/ui/AuthGate.tsx");
+    const tokens = await vite.ssrLoadModule("/src/shared/api/session.ts");
+    const stored = { ...draft, rating: 8, body: "я".repeat(30_000) };
+    const writes = [];
+    globalThis.fetch = async (url, options) => {
+      const path = new URL(url).pathname;
+      if (path === "/v1/profile")
+        return Response.json({
+          id: "11111111-1111-4111-8111-111111111111",
+          telegramId: 123,
+          username: "test",
+          firstName: "Test",
+          lastName: "",
+          languageCode: "ru",
+          isPremium: false,
+          needsOnboarding: false,
+        });
+      if (path === "/v1/billing/ultimate")
+        return Response.json({
+          active: false,
+          paidUntil: null,
+          priceStars: 50,
+          cardPrice: null,
+          provider: null,
+          supportUrl: "https://t.me/review_support",
+        });
+      if (path.includes("/media-objects/")) return Response.json(media);
+      if (options.method === "GET") return Response.json(stored);
+      writes.push(path);
+      return Response.json({ ...stored, status: "published" });
+    };
+    try {
+      tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
+      await render(() =>
+        React.createElement(AuthGate, null, React.createElement(CreateReviewPage)),
+      );
+      await pause();
+      await pause();
+      assert.equal(
+        document.querySelector(".review-editor__count").textContent,
+        "30000/20000",
+      );
+      await act(async () => button("Опубликовать").click());
+      await pause();
+      assert.deepEqual(writes, [`/v1/reviews/${draft.id}/publish`]);
+    } finally {
+      await cleanup();
+    }
+  });
 } finally {
   await vite.close();
   dom.window.close();

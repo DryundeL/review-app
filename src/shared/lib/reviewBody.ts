@@ -10,6 +10,7 @@ function parseReviewHtml(value: string): Document {
 }
 
 export const MAX_REVIEW_BODY = 20_000;
+export const MAX_ULTIMATE_REVIEW_BODY = 50_000;
 
 export function unicodeLength(value: string): number {
   return Array.from(value).length;

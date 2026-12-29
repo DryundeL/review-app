@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   createReview,
@@ -13,6 +13,7 @@ import {
   type MediaObjectSummary,
   type ReviewEditorData,
 } from "@/entities/review";
+import { fetchUltimate, reviewBodyLimit, ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
 import { useAuthSession } from "@/features/auth";
 import { DraftSession, toCreatePayload } from "@/features/create-review";
 import { ApiError } from "@/shared/api";
@@ -22,6 +23,11 @@ import { ReviewEditor } from "@/widgets/ReviewEditor";
 import "./CreateReviewPage.css";
 import { tr } from "@/shared/i18n";
 import { mediaObjectKey, type MediaObjectRef } from "@/shared/lib/mediaObject";
+import {
+  MAX_ULTIMATE_REVIEW_BODY,
+  reviewBodyText,
+  unicodeLength,
+} from "@/shared/lib/reviewBody";
 import { isMediaType } from "@/shared/types";
 import { libraryEntryQueryKey } from "@/features/track-library";
 
@@ -185,11 +191,25 @@ function ReviewForm({
   initial: ReviewEditorData | null;
   reload: () => void;
 }) {
+  const { phase } = useAuthSession();
+  const ultimate = useQuery({
+    queryKey: ULTIMATE_QUERY_KEY,
+    queryFn: ({ signal }) => fetchUltimate(signal),
+    enabled: phase === "authenticated",
+    // A subscription bought in another tab must lift the limit without a reload.
+    refetchOnWindowFocus: true,
+  });
+  // A failed refetch keeps the old answer, which may wrongly forbid a long text.
+  const maxBody = reviewBodyLimit(ultimate.isError ? undefined : ultimate.data);
+  const maxBodyRef = useRef(maxBody);
+  useEffect(() => {
+    maxBodyRef.current = maxBody;
+  }, [maxBody]);
   const [session] = useState(
     () =>
       new DraftSession(media, initial, {
         create: async (input) => {
-          const result = toCreatePayload(input, "draft");
+          const result = toCreatePayload(input, "draft", maxBodyRef.current);
           if (!result.ok)
             throw new ApiError(422, "VALIDATION_ERROR", result.message, {
               field: result.field,
@@ -200,6 +220,7 @@ function ReviewForm({
           const result = toCreatePayload(
             { mediaObjectType: media.type, mediaObjectId: media.id, ...input },
             "draft",
+            maxBodyRef.current,
           );
           if (!result.ok)
             throw new ApiError(422, "VALIDATION_ERROR", result.message, {
@@ -234,7 +255,6 @@ function ReviewForm({
       telegram?.offEvent?.("viewportChanged", update);
     };
   }, []);
-  const { phase } = useAuthSession();
   const state = useSyncExternalStore(
     session.subscribe,
     session.snapshot,
@@ -298,6 +318,16 @@ function ReviewForm({
   }, [state.saved, queryClient]);
   const error = localError ?? state.error;
   const field = error instanceof ApiError ? error.details?.field : undefined;
+  const serverTooLong = isBodyTooLong(state.error);
+  // The server disagrees with the known status, most likely the subscription has ended.
+  useEffect(() => {
+    if (isBodyTooLong(state.error))
+      void queryClient.invalidateQueries({ queryKey: ULTIMATE_QUERY_KEY });
+  }, [state.error, queryClient]);
+  const bodyLength = useMemo(
+    () => unicodeLength(reviewBodyText(state.fields.body)),
+    [state.fields.body],
+  );
   const fieldError = (name: string) =>
     field === name ? (
       <p className="create-review__error" role="alert">
@@ -312,6 +342,8 @@ function ReviewForm({
     const result = toCreatePayload(
       { mediaObjectType: media.type, mediaObjectId: media.id, ...state.fields },
       "published",
+      // The server publishes an already stored draft up to the longer limit.
+      state.saved && !state.dirty ? MAX_ULTIMATE_REVIEW_BODY : maxBody,
     );
     if (!result.ok) {
       setLocalError(
@@ -448,8 +480,18 @@ function ReviewForm({
         value={state.fields.body}
         onChange={(body) => change({ body })}
         disabled={publishing || state.conflict}
+        maxLength={maxBody}
       />
       {fieldError("body")}
+      {serverTooLong || bodyLength > maxBody ? (
+        <p className="create-review__limit">
+          {tr(
+            "Без подписки — до 20 000 символов, с review-hub ultimate — до 50 000.",
+            "Up to 20,000 characters without a subscription, 50,000 with review-hub ultimate.",
+          )}{" "}
+          <Link to="/ultimate">{tr("Подробнее", "Learn more")}</Link>
+        </p>
+      ) : null}
       {error && !(field && FORM_FIELDS.has(field)) && !state.conflict ? (
         <p role="alert" className="create-review__error">
           {message(error)}
@@ -502,6 +544,14 @@ function ReviewForm({
 /** Поля с подсказкой под собой; ошибки остальных (mediaObjectType/Id) — общим блоком. */
 const FORM_FIELDS = new Set(["title", "rating", "body"]);
 const MEDIA_FIELDS = new Set(["mediaObjectType", "mediaObjectId"]);
+
+function isBodyTooLong(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.details?.field === "body" &&
+    error.details.reason === "too_long"
+  );
+}
 
 function message(error: unknown): string {
   if (error instanceof ApiError && error.status === 413)
