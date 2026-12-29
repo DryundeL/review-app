@@ -16,6 +16,15 @@ export function readTelegramInitData(): string | null {
   return initData;
 }
 
+/**
+ * True in the Mini App even when its SDK failed to load and the app runs as a regular browser:
+ * public/telegram-bootstrap.js recognises the Mini App before it asks for the SDK.
+ */
+export function isInsideTelegram(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.__reviewTelegramSdk !== undefined || readTelegramInitData() !== null;
+}
+
 /** language_code из Telegram: язык, выбранный пользователем в самом Telegram. */
 export function readTelegramLanguageCode(): string | null {
   if (!readTelegramInitData()) return null;

@@ -37,6 +37,11 @@ const { UltimatePage } = await vite.ssrLoadModule(
   "/src/pages/UltimatePage/ui/UltimatePage.tsx",
 );
 const { PlatformProvider } = await vite.ssrLoadModule("/src/shared/platform/index.ts");
+const auth = await vite.ssrLoadModule("/src/features/auth/index.ts");
+const { acceptAccessToken } = await vite.ssrLoadModule(
+  "/src/features/auth/model/authController.ts",
+);
+const { clearAccessToken } = await vite.ssrLoadModule("/src/shared/api/session.ts");
 const i18n = await vite.ssrLoadModule("/src/shared/i18n/index.ts");
 
 const DAY = 86_400_000;
@@ -83,8 +88,22 @@ const comeBack = async () => {
   await flush();
 };
 
-/** `openInvoice` makes the page run in the Mini App of a client that has it. */
-async function withPage({ initial = none, telegram, openInvoice, fail }, run) {
+const accept = () => click(document.querySelector('input[type="checkbox"]'));
+const signIn = async (api, account) => {
+  api.account = account;
+  await act(async () =>
+    acceptAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln"),
+  );
+  await flush();
+  assert.equal(auth.currentAccountId(), account);
+};
+const LATE = /Подтверждения оплаты пока нет\. Если вы уже оплатили/;
+
+/**
+ * `openInvoice` makes the page run in the Mini App of a client that has it, `sdkFailed` in a
+ * Mini App whose SDK did not load.
+ */
+async function withPage({ initial = none, telegram, openInvoice, sdkFailed, fail }, run) {
   const api = { status: initial, asked: 0, links: [], fail };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
@@ -93,6 +112,17 @@ async function withPage({ initial = none, telegram, openInvoice, fail }, run) {
       api.asked++;
       return Response.json(api.status);
     }
+    if (path === "/v1/profile")
+      return Response.json({
+        id: api.account,
+        telegramId: 123,
+        username: "test",
+        firstName: "Test",
+        lastName: "",
+        languageCode: "ru",
+        isPremium: false,
+        needsOnboarding: false,
+      });
     api.links.push(path);
     assert.equal(options.method, "POST");
     await api.hold;
@@ -115,6 +145,7 @@ async function withPage({ initial = none, telegram, openInvoice, fail }, run) {
         openInvoice,
       },
     };
+  if (sdkFailed) window.__reviewTelegramSdk = Promise.resolve();
   mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.now() });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let root;
@@ -149,6 +180,7 @@ async function withPage({ initial = none, telegram, openInvoice, fail }, run) {
     mock.timers.reset();
     sessionStorage.clear();
     delete window.Telegram;
+    delete window.__reviewTelegramSdk;
     globalThis.fetch = originalFetch;
   }
 }
@@ -182,35 +214,45 @@ try {
     for (const locale of ["ru", "en"]) {
       i18n.setLocaleProvider(() => locale);
       try {
-        for (const initial of states)
-          await withPage(
-            { initial, telegram: true, fail: [503, "UNAVAILABLE"] },
-            async () => {
-              const check = () =>
-                assert.doesNotMatch(
-                  text(),
-                  /₽|RUB|99|карт|СБП|SBP|\bcard|YooKassa|сайт|website/i,
-                );
-              assert.match(text(), locale === "ru" ? /50 ⭐ каждые/ : /50 ⭐ every/);
-              check();
-              if (!stars()) return;
-              await click(document.querySelector('input[type="checkbox"]'));
-              await click(stars());
-              await flush();
-              assert.ok(document.querySelector('[role="alert"]'));
-              check();
-            },
-          );
+        for (const [initial, place] of states.flatMap((state) => [
+          [state, { telegram: true }],
+          [state, { sdkFailed: true }],
+        ]))
+          await withPage({ initial, ...place, fail: [503, "UNAVAILABLE"] }, async () => {
+            const check = () =>
+              assert.doesNotMatch(
+                text(),
+                /₽|RUB|99|карт|СБП|SBP|\bcard|YooKassa|сайт|website/i,
+              );
+            assert.match(text(), locale === "ru" ? /50 ⭐ каждые/ : /50 ⭐ every/);
+            check();
+            if (!stars()) return;
+            await click(document.querySelector('input[type="checkbox"]'));
+            await click(stars());
+            await flush();
+            assert.ok(document.querySelector('[role="alert"]'));
+            check();
+          });
       } finally {
         i18n.setLocaleProvider(() => "ru");
       }
     }
   });
 
+  await test("a Mini App without its SDK sells by a visible Telegram link", async () => {
+    await withPage({ sdkFailed: true }, async () => {
+      await accept();
+      await click(stars());
+      await flush();
+      assert.ok(link());
+      assert.ok(!card());
+    });
+  });
+
   await test("without YooKassa keys the website sells for Stars only", async () => {
     await withPage({ initial: { ...none, cardPrice: null } }, async () => {
       assert.ok(stars());
-      assert.equal(card(), undefined);
+      assert.ok(!card());
       assert.doesNotMatch(text(), /₽|карт/i);
     });
   });
@@ -228,7 +270,7 @@ try {
       assert.deepEqual(api.links, ["/v1/billing/ultimate/invoice"]);
       assert.match(link().textContent, /Открыть в Telegram/);
       assert.equal(link().target, "_blank");
-      assert.equal(document.activeElement, link());
+      assert.ok(document.activeElement === link());
       assert.match(status(), /Счёт готов/);
       await comeBack();
       await tick(6000);
@@ -244,9 +286,9 @@ try {
       const { asked } = api;
       await tick(10_000);
       assert.equal(api.asked, asked, "asking stops after success");
-      assert.equal(stars(), undefined);
-      assert.equal(link(), null);
-      assert.equal(document.activeElement, document.querySelector('[role="status"]'));
+      assert.ok(!stars());
+      assert.ok(!link());
+      assert.ok(document.activeElement === document.querySelector('[role="status"]'));
     });
   });
 
@@ -265,10 +307,10 @@ try {
       assert.equal(api.links.length, 1);
       await act(async () => close("cancelled"));
       await flush();
-      assert.equal(document.activeElement, stars());
+      assert.ok(document.activeElement === stars());
       assert.equal(stars().getAttribute("aria-disabled"), "false");
       assert.equal(status(), "");
-      assert.equal(document.querySelector('[role="alert"]'), null);
+      assert.ok(!document.querySelector('[role="alert"]'));
     });
   });
 
@@ -286,7 +328,7 @@ try {
         await flush();
         assert.deepEqual(opened, [INVOICE]);
         assert.match(status(), /Ждём подтверждение/);
-        assert.equal(link(), null);
+        assert.ok(!link());
         api.status = paid("stars", 30);
         await tick(2000);
         assert.match(status(), /Оплачено до/);
@@ -325,20 +367,29 @@ try {
       await api.open();
       assert.match(status(), /Ждём подтверждение/);
       await tick(61_000);
-      assert.match(status(), /Платёж ещё обрабатывается/);
+      assert.match(status(), LATE);
       let { asked } = api;
       assert.ok(asked >= 28 && asked <= 33, `asked ${asked}`);
       await tick(10_000);
       assert.equal(api.asked, asked, "asking stops after a minute");
       await comeBack();
       assert.equal(api.asked, asked + 1);
+      await api.leave();
+
+      await api.open();
+      assert.match(status(), LATE);
+      await accept();
+      assert.equal(card().getAttribute("aria-disabled"), "false");
+      asked = api.asked;
+      await tick(10_000);
+      assert.equal(api.asked, asked, "a late payment is not asked about by itself");
 
       const again = button(/Проверить ещё раз/);
       again.focus();
       await click(again);
       await flush();
       assert.match(status(), /Ждём подтверждение/);
-      assert.equal(document.activeElement, document.querySelector('[role="status"]'));
+      assert.ok(document.activeElement === document.querySelector('[role="status"]'));
       await api.leave();
       asked = api.asked;
       await tick(10_000);
@@ -354,6 +405,92 @@ try {
       await api.open();
       await tick(6000);
       assert.ok(api.asked <= asked + 1, "the next visit is an ordinary one");
+    });
+  });
+
+  await test("time spent on the payment page does not count as waiting", async () => {
+    await withPage({}, async (api) => {
+      await accept();
+      await click(card());
+      await flush();
+      await api.leave();
+      await tick(180_000);
+      await api.open();
+      assert.match(status(), /Ждём подтверждение/);
+      api.status = paid("yookassa", 30);
+      await tick(2000);
+      assert.match(status(), /Оплачено до/);
+    });
+  });
+
+  await test("an old, broken or foreign mark of a payment means an ordinary page", async () => {
+    const ordinary = async (api) => {
+      await api.open();
+      assert.equal(status(), "");
+      assert.ok(!button(/Проверить ещё раз/));
+      const { asked } = api;
+      await tick(6000);
+      assert.equal(api.asked, asked);
+      await api.leave();
+    };
+    await withPage({}, async (api) => {
+      await signIn(api, "11111111-1111-4111-8111-111111111111");
+      await accept();
+      await click(card());
+      await flush();
+      await api.leave();
+      const [key] = Object.keys(sessionStorage).filter((name) => /ultimate/.test(name));
+      const mark = sessionStorage.getItem(key);
+
+      await signIn(api, "44444444-4444-4444-8444-444444444444");
+      await ordinary(api);
+      await signIn(api, "11111111-1111-4111-8111-111111111111");
+      await api.open();
+      assert.match(status(), /Ждём подтверждение/);
+      await api.leave();
+
+      for (const broken of ["0", "{", "null", '{"paidBefore":0}']) {
+        sessionStorage.setItem(key, broken);
+        await ordinary(api);
+      }
+      sessionStorage.setItem(key, mark);
+      mock.timers.setTime(Date.now() + DAY + 60_000);
+      await ordinary(api);
+      assert.equal(sessionStorage.getItem(key), null);
+      await act(async () => clearAccessToken());
+    });
+  });
+
+  await test("Back from YooKassa to the kept page frees it and checks the status", async () => {
+    const restore = async (persisted) => {
+      const event = new dom.window.Event("pageshow");
+      Object.defineProperty(event, "persisted", { value: persisted });
+      await act(async () => window.dispatchEvent(event));
+      await flush();
+    };
+    await withPage({}, async (api) => {
+      await accept();
+      await click(card());
+      await flush();
+      const { asked } = api;
+      await restore(false);
+      assert.equal(api.asked, asked);
+      assert.equal(card().getAttribute("aria-busy"), "true");
+      await restore(true);
+      assert.equal(api.asked, asked + 1);
+      assert.match(status(), /Ждём подтверждение/);
+      assert.equal(card().getAttribute("aria-busy"), "false");
+      await tick(61_000);
+      assert.match(status(), LATE);
+      await click(card());
+      await flush();
+      assert.equal(api.links.length, 2);
+
+      // Without the mark (storage is blocked) the page must not stay busy forever.
+      sessionStorage.clear();
+      await restore(true);
+      assert.equal(card().getAttribute("aria-busy"), "false");
+      assert.equal(card().getAttribute("aria-disabled"), "false");
     });
   });
 
@@ -377,7 +514,7 @@ try {
   await test("a card renewal is confirmed by a later date, not by the active status", async () => {
     const before = paid("yookassa", 2);
     await withPage({ initial: before }, async (api) => {
-      assert.equal(stars(), undefined);
+      assert.ok(!stars());
       await click(document.querySelector('input[type="checkbox"]'));
       await click(card());
       await flush();
@@ -388,7 +525,7 @@ try {
       api.status = { ...before, paidUntil: inDays(32) };
       await tick(2000);
       assert.doesNotMatch(status(), /Ждём/);
-      assert.equal(card(), undefined);
+      assert.ok(!card());
     });
   });
 
@@ -423,8 +560,18 @@ try {
       api.status = paid("stars", 20);
       await click(stars());
       await flush();
-      assert.equal(document.querySelector('[role="alert"]'), null);
+      assert.ok(!document.querySelector('[role="alert"]'));
       assert.match(status(), /Оплачено до/);
+    });
+    await withPage({ fail: [409, "ALREADY_ACTIVE"] }, async () => {
+      await accept();
+      stars().focus();
+      await click(stars());
+      await flush();
+      assert.ok(!document.querySelector('[role="alert"]'));
+      assert.match(status(), /уже оплачен/);
+      assert.equal(stars().getAttribute("aria-disabled"), "false");
+      assert.ok(document.activeElement === stars());
     });
     for (const [fail, expected] of [
       [[429, "RATE_LIMITED"], /Слишком много/],

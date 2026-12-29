@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { createTelegramAdapter } from "./telegram.ts";
+import { createTelegramAdapter, isInsideTelegram } from "./telegram.ts";
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "window");
@@ -32,4 +32,15 @@ test("invoices open only in a client that supports them", async () => {
     async () => adapter({ openInvoice: broken, isVersionAtLeast })?.openInvoice?.("x"),
     /WebAppInvoiceOpened/,
   );
+});
+
+test("the Mini App is recognised without its SDK", () => {
+  assert.equal(isInsideTelegram(), false);
+  Object.assign(globalThis, { window: {} });
+  assert.equal(isInsideTelegram(), false);
+  Object.assign(globalThis, { window: { __reviewTelegramSdk: Promise.resolve() } });
+  assert.equal(isInsideTelegram(), true);
+  assert.equal(createTelegramAdapter(), null);
+  adapter({});
+  assert.equal(isInsideTelegram(), true);
 });

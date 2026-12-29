@@ -10,12 +10,20 @@ import {
 import { ApiError } from "@/shared/api";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { intlLocale, tr } from "@/shared/i18n";
-import { usePlatform } from "@/shared/platform";
+import { isInsideTelegram, usePlatform } from "@/shared/platform";
 import { Button } from "@/shared/ui";
+import {
+  beginWaiting,
+  forgetPayment,
+  readPayment,
+  rememberPayment,
+  resumePayment,
+  waitLeftMs,
+  type StartedPayment,
+} from "../model/startedPayment";
 import "./UltimatePage.css";
 
 const POLL_MS = 2_000;
-const POLL_LIMIT_MS = 60_000;
 /** The server takes a card payment for the next period at most this early. */
 const PREPAY_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -23,38 +31,36 @@ type Method = "stars" | "card";
 
 export function UltimatePage() {
   const platform = usePlatform();
-  const inTelegram = platform.kind === "telegram";
   const queryClient = useQueryClient();
 
   const [accepted, setAccepted] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [alreadyPaid, setAlreadyPaid] = useState(false);
   const [method, setMethod] = useState<Method | null>(null);
   // State arrives with the next render; the second click of a double click comes earlier.
   const busyRef = useRef(false);
-  // The paid date before the payment we wait for. A later date in the status confirms it:
-  // `active` alone does not, because a renewal is paid while the subscription is active.
-  const [paidBefore, setPaidBefore] = useState(readStartedPayment);
-  const [late, setLate] = useState(false);
+  const [started, setStarted] = useState(resumePayment);
+  const [late, setLate] = useState(() => started !== null && waitLeftMs(started) <= 0);
 
   const statusQuery = useQuery({
     queryKey: ULTIMATE_QUERY_KEY,
     queryFn: ({ signal }) => fetchUltimate(signal),
+    // A status cached before the payment would offer to pay again.
+    refetchOnMount: "always",
     refetchInterval: ({ state }) =>
-      paidBefore !== null && !late && paidUntilMs(state.data) <= paidBefore
-        ? POLL_MS
-        : false,
+      started && !late && !isConfirmed(started, state.data) ? POLL_MS : false,
   });
   const { data: status, refetch } = statusQuery;
   const paidUntil = paidUntilMs(status);
-  const confirmed = paidBefore !== null && paidUntil > paidBefore;
-  const unconfirmed = paidBefore !== null && !confirmed;
+  const confirmed = started !== null && isConfirmed(started, status);
+  const unconfirmed = started !== null && !confirmed;
   const waiting = unconfirmed && !late;
   const showLate = unconfirmed && late;
 
   const now = Date.now();
   const canBuyStars = Boolean(status) && paidUntil <= now;
-  const cardPrice = inTelegram ? null : (status?.cardPrice ?? null);
+  const cardPrice = isInsideTelegram() ? null : (status?.cardPrice ?? null);
   const canBuyCard =
     cardPrice !== null &&
     (canBuyStars || (status?.provider === "yookassa" && paidUntil <= now + PREPAY_MS));
@@ -65,46 +71,54 @@ export function UltimatePage() {
   const invoiceRef = useRef<HTMLAnchorElement>(null);
   useContentReveal(contentRef, Boolean(status));
 
-  function startWaiting(before: number) {
-    rememberStartedPayment(before);
-    setPaidBefore(before);
+  function release() {
+    busyRef.current = false;
+    setMethod(null);
+  }
+
+  function startWaiting(payment: StartedPayment) {
+    setStarted(beginWaiting(payment));
     setLate(false);
     setError(null);
-    setMethod(null);
-    busyRef.current = false;
+    setAlreadyPaid(false);
+    release();
     void refetch({ cancelRefetch: false });
   }
 
   useEffect(() => {
-    if (!waiting) return;
-    const timer = window.setTimeout(() => {
-      forgetStartedPayment();
-      setLate(true);
-    }, POLL_LIMIT_MS);
+    if (!waiting || !started) return;
+    const timer = window.setTimeout(() => setLate(true), waitLeftMs(started));
     return () => window.clearTimeout(timer);
-  }, [waiting]);
+  }, [waiting, started]);
 
   useEffect(() => {
     if (!confirmed) return;
-    forgetStartedPayment();
-    setPaidBefore(null);
+    forgetPayment();
+    setStarted(null);
     setInvoiceUrl(null);
     void queryClient.invalidateQueries({ queryKey: ["gamification-me"] });
   }, [confirmed, queryClient]);
 
   useEffect(() => {
     // Telegram Desktop covers the browser without hiding the tab, a phone hides it without
-    // moving the focus, and "Back" from YooKassa may restore this very page.
+    // moving the focus, and "Back" from YooKassa may restore this very page, still busy.
     const onReturn = () => {
       if (document.visibilityState === "hidden") return;
-      const before = readStartedPayment();
-      if (before !== null && !waiting) startWaiting(before);
+      const payment = readPayment();
+      if (payment?.waitingSince === null) startWaiting(payment);
       else void refetch({ cancelRefetch: false });
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      release();
+      onReturn();
+    };
     window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onReturn);
     return () => {
       window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onReturn);
     };
   });
@@ -126,19 +140,21 @@ export function UltimatePage() {
     busyRef.current = true;
     setMethod(next);
     setError(null);
+    setAlreadyPaid(false);
     try {
       const url = await (next === "card" ? createCardCheckout() : createStarsInvoice());
       // The person has left the page meanwhile: do not pull them into a payment.
       if (!contentRef.current) return;
       if (next === "card") {
-        rememberStartedPayment(paidUntil);
+        rememberPayment(paidUntil);
         window.location.assign(url);
         // Stays busy while the browser is leaving the page.
         return;
       }
       if (platform.openInvoice) {
         const result = await platform.openInvoice(url);
-        if (result === "paid" || result === "pending") return startWaiting(paidUntil);
+        if (result === "paid" || result === "pending")
+          return startWaiting(rememberPayment(paidUntil));
         if (result === "failed")
           setError(
             tr("Платёж не прошёл. Попробуйте ещё раз.", "The payment failed. Try again."),
@@ -148,13 +164,14 @@ export function UltimatePage() {
       }
     } catch (caught) {
       // A refusal often means that the status on the page is out of date.
-      void refetch();
-      if (caught instanceof ApiError && caught.code === "ALREADY_ACTIVE")
+      const refreshed = refetch();
+      if (caught instanceof ApiError && caught.code === "ALREADY_ACTIVE") {
         void queryClient.invalidateQueries({ queryKey: ["gamification-me"] });
-      else setError(payErrorMessage(caught));
+        await refreshed;
+        setAlreadyPaid(true);
+      } else setError(payErrorMessage(caught));
     }
-    busyRef.current = false;
-    setMethod(null);
+    release();
   }
 
   if (!status) {
@@ -234,8 +251,8 @@ export function UltimatePage() {
           ) : showLate ? (
             <p>
               {tr(
-                "Платёж ещё обрабатывается. Если вы уже заплатили, второй раз платить не нужно.",
-                "The payment is still being processed. If you have already paid, do not pay again.",
+                "Подтверждения оплаты пока нет. Если вы уже оплатили, второй раз платить не нужно: подтверждение может прийти позже.",
+                "The payment is not confirmed yet. If you have already paid, do not pay again: the confirmation may come later.",
               )}
             </p>
           ) : canBuyStars && invoiceUrl ? (
@@ -246,9 +263,17 @@ export function UltimatePage() {
               )}
             </p>
           ) : null}
+          {alreadyPaid && canBuy ? (
+            <p>
+              {tr(
+                "Ultimate уже оплачен, платить сейчас не нужно.",
+                "Ultimate is already paid, no need to pay now.",
+              )}
+            </p>
+          ) : null}
         </div>
         {showLate ? (
-          <Button variant="secondary" onClick={() => startWaiting(paidBefore ?? 0)}>
+          <Button variant="secondary" onClick={() => startWaiting(started)}>
             {tr("Проверить ещё раз", "Check again")}
           </Button>
         ) : null}
@@ -278,7 +303,7 @@ export function UltimatePage() {
                 href={invoiceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => rememberStartedPayment(paidUntil)}
+                onClick={() => rememberPayment(paidUntil)}
               >
                 {tr("Открыть в Telegram", "Open in Telegram")}
               </a>
@@ -436,6 +461,11 @@ function paidUntilMs(status: UltimateStatus | undefined): number {
   return status?.paidUntil ? Date.parse(status.paidUntil) : 0;
 }
 
+/** `active` alone proves nothing: a renewal is paid while the subscription is active. */
+function isConfirmed(payment: StartedPayment, status: UltimateStatus | undefined) {
+  return paidUntilMs(status) > payment.paidBefore;
+}
+
 function formatDate(ms: number): string {
   return new Date(ms).toLocaleDateString(intlLocale(), { day: "numeric", month: "long" });
 }
@@ -459,35 +489,4 @@ function payErrorMessage(error: unknown): string {
     "Не удалось начать оплату. Попробуйте ещё раз чуть позже.",
     "Could not start the payment. Try again a little later.",
   );
-}
-
-/**
- * YooKassa returns to a plain /ultimate, so the tab itself remembers that a payment was started
- * and what was paid before it.
- */
-const STARTED_KEY = "review.ultimate.started";
-
-function rememberStartedPayment(paidBefore: number): void {
-  try {
-    sessionStorage.setItem(STARTED_KEY, String(paidBefore));
-  } catch {
-    // Without storage the page still shows the status, it just does not wait by itself.
-  }
-}
-
-function readStartedPayment(): number | null {
-  try {
-    const value = sessionStorage.getItem(STARTED_KEY);
-    return value === null ? null : Number(value) || 0;
-  } catch {
-    return null;
-  }
-}
-
-function forgetStartedPayment(): void {
-  try {
-    sessionStorage.removeItem(STARTED_KEY);
-  } catch {
-    // Nothing was stored either.
-  }
 }

@@ -46,10 +46,6 @@
   position: absolute;
 }
 
-.ultimate-page__status:focus {
-  outline: none;
-}
-
 .ultimate-page__until {
   font-size: 1.0625rem;
   font-weight: 650;
