@@ -49,6 +49,8 @@ const authorSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  nameplate: z.string().nullish(),
+  badge: z.string().nullish(),
 });
 
 /**

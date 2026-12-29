@@ -100,6 +100,8 @@ export type RemoteReviewAuthor = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  nameplate?: string;
+  badge?: string;
 };
 
 /** Элемент списка: без body, с флагом спойлеров и вложенным mediaObject. */

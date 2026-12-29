@@ -8,4 +8,5 @@ export { MediaPoster } from "./MediaPoster";
 export { Modal } from "./Modal";
 export { SpoilerText } from "./SpoilerText";
 export { UserAvatar } from "./UserAvatar";
+export { UserName } from "./UserName";
 export { CommentsIcon, DislikeIcon, LikeIcon, ViewsIcon, VoteCounts } from "./VoteIcons";

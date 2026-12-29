@@ -59,6 +59,11 @@
   white-space: nowrap;
 }
 
+.user-header__name .app-image.user-name__badge {
+  width: 20px;
+  height: 20px;
+}
+
 .user-header__note {
   color: var(--color-muted);
   font-size: 0.75rem;

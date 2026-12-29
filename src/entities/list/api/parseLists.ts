@@ -2,6 +2,7 @@ import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
+import { storageImageUrl } from "../../../shared/lib/storageImageUrl.ts";
 import type { ListPage, ListReport, Result, Template } from "../model/types.ts";
 
 /**
@@ -19,6 +20,11 @@ const photoUrlSchema = z
   .optional()
   .transform((value) => safeHttpsUrl(value));
 
+const cosmeticUrlSchema = z
+  .unknown()
+  .optional()
+  .transform((value) => storageImageUrl(value));
+
 const formatSchema = z.enum(["tiers", "ranked", "collection"]);
 const idSchema = z.string().min(1);
 
@@ -26,6 +32,9 @@ const authorSchema = z.object({
   id: idSchema,
   username: z.string(),
   photoUrl: photoUrlSchema,
+  avatarFrame: cosmeticUrlSchema,
+  nameplate: cosmeticUrlSchema,
+  badge: cosmeticUrlSchema,
 });
 
 const tierSchema = z.object({

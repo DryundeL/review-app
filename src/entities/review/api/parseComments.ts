@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiError, unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
+import { storageImageUrl } from "../../../shared/lib/storageImageUrl.ts";
 import { tr } from "../../../shared/i18n/index.ts";
 
 const commentSchema = z.object({
@@ -13,6 +14,9 @@ const commentSchema = z.object({
     id: z.string().uuid(),
     username: z.string(),
     photoUrl: z.string().nullish().transform(safeHttpsUrl),
+    avatarFrame: z.string().nullish().transform(storageImageUrl),
+    nameplate: z.string().nullish().transform(storageImageUrl),
+    badge: z.string().nullish().transform(storageImageUrl),
   }),
   body: z.string(),
   createdAt: z.string().datetime({ offset: true }),

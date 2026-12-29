@@ -6,6 +6,7 @@ import {
   fetchGamificationMe,
   fetchShopCatalog,
   purchaseShopItem,
+  type EquippedCosmetics,
   type ShopItem,
   type ShopItemKind,
 } from "@/entities/gamification";
@@ -23,10 +24,20 @@ function kindLabel(kind: ShopItemKind): string {
       return tr("Фоны", "Backgrounds");
     case "backdrop":
       return tr("Подложки", "Backdrops");
+    case "nameplate":
+      return tr("Плашки", "Nameplates");
+    case "badge":
+      return tr("Значки", "Badges");
   }
 }
 
-const KIND_ORDER: ShopItemKind[] = ["avatar_frame", "background", "backdrop"];
+const KIND_ORDER: ShopItemKind[] = [
+  "avatar_frame",
+  "background",
+  "backdrop",
+  "nameplate",
+  "badge",
+];
 
 export function ShopPage() {
   const queryClient = useQueryClient();
@@ -160,7 +171,7 @@ export function ShopPage() {
                 const preview = item.url;
                 const isOwned = owned.has(item.code);
                 const isEquipped = Boolean(
-                  item.url && equippedUrl(me.equipped, kind) === item.url,
+                  item.url && me.equipped[equipKey(kind)] === item.url,
                 );
                 return (
                   <li
@@ -177,7 +188,11 @@ export function ShopPage() {
                         <AppImage
                           src={preview}
                           alt=""
-                          objectFit={kind === "avatar_frame" ? "contain" : "cover"}
+                          objectFit={
+                            kind === "background" || kind === "backdrop"
+                              ? "cover"
+                              : "contain"
+                          }
                         />
                       ) : null}
                     </div>
@@ -250,23 +265,8 @@ export function ShopPage() {
   );
 }
 
-function equipKey(kind: ShopItemKind): "avatarFrame" | "background" | "backdrop" {
-  if (kind === "avatar_frame") return "avatarFrame";
-  if (kind === "background") return "background";
-  return "backdrop";
-}
-
-function equippedUrl(
-  equipped: {
-    background: string | null;
-    avatarFrame: string | null;
-    backdrop: string | null;
-  },
-  kind: ShopItemKind,
-): string | null {
-  if (kind === "avatar_frame") return equipped.avatarFrame;
-  if (kind === "background") return equipped.background;
-  return equipped.backdrop;
+function equipKey(kind: ShopItemKind): keyof EquippedCosmetics {
+  return kind === "avatar_frame" ? "avatarFrame" : kind;
 }
 
 function messageFromError(

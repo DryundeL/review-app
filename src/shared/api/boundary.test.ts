@@ -224,11 +224,13 @@ test("session profile preserves direct cosmetic URLs without catalog codes", () 
       avatarFrame: "/storage/gemification/frame.webp",
       backdrop: "/storage/gemification/list.webp",
       background: "/storage/gemification/bg.webp",
+      badge: "/storage/gamification/badge_movie.webp",
     }),
   );
   assert.equal(value.avatarFrame, "/storage/gemification/frame.webp");
   assert.equal(value.backdrop, "/storage/gemification/list.webp");
   assert.equal(value.background, "/storage/gemification/bg.webp");
+  assert.equal(value.badge, "/storage/gamification/badge_movie.webp");
 });
 
 test("own profile requires explicit boolean onboarding state", () => {

@@ -29,6 +29,7 @@ const publicProfileSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  badge: z.string().nullish(),
 });
 
 const followConnectionSchema = z.object({
@@ -38,6 +39,8 @@ const followConnectionSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  nameplate: z.string().nullish(),
+  badge: z.string().nullish(),
 
   isFollowing: z.boolean(),
   createdAt: z.string().min(1),
@@ -63,13 +66,14 @@ export function parsePublicProfileText(text: string): PublicProfile {
     background,
     avatarFrame,
     backdrop,
+    badge,
     photoUrl: rawPhotoUrl,
     ...rest
   } = parsed.data;
   const photoUrl = safeHttpsUrl(rawPhotoUrl ?? undefined);
   return {
     ...rest,
-    ...cosmeticImageUrls({ background, avatarFrame, backdrop }),
+    ...cosmeticImageUrls({ background, avatarFrame, backdrop, badge }),
     ...(rest.isMe && telegramId !== undefined ? { telegramId: String(telegramId) } : {}),
     ...(photoUrl ? { photoUrl } : {}),
   };

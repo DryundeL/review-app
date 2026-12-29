@@ -19,6 +19,7 @@ export type SessionProfile = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  badge?: string;
   /** Свой профиль. Нет поля — почта не привязана. */
   email?: string;
 };
@@ -45,6 +46,7 @@ export type PublicProfile = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  badge?: string;
 };
 
 export type User = {
@@ -56,6 +58,7 @@ export type User = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  badge?: string;
   popularityScore: number;
   followersCount: number;
   followingCount: number;
@@ -72,6 +75,8 @@ export type FollowConnection = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  nameplate?: string;
+  badge?: string;
 };
 
 export type FollowConnectionList = {

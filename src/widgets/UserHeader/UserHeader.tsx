@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { User } from "@/entities/user";
-import { UserAvatar } from "@/shared/ui";
+import { UserAvatar, UserName } from "@/shared/ui";
 import "./UserHeader.css";
 import { plural, tr } from "@/shared/i18n";
 
@@ -32,7 +32,9 @@ export function UserHeader({
         <div className="user-header__info">
           <div className="user-header__title-row">
             <h1 className="user-header__name">
-              {user.username ? `@${user.username}` : user.displayName}
+              <UserName badge={user.badge}>
+                {user.username ? `@${user.username}` : user.displayName}
+              </UserName>
             </h1>
             {note ? <span className="user-header__note">{note}</span> : null}
           </div>

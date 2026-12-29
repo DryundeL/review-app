@@ -35,7 +35,7 @@ import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
-import { Button, Modal, UserAvatar, useImagePhase } from "@/shared/ui";
+import { Button, Modal, UserAvatar, UserName, useImagePhase } from "@/shared/ui";
 import { AchievementsStrip } from "@/widgets/AchievementsStrip";
 import { RemoteReviewCard } from "@/widgets/RemoteReviewCard";
 import { UserHeader } from "@/widgets/UserHeader";
@@ -525,7 +525,13 @@ function FollowConnectionRow({
           photoUrl={item.photoUrl}
           frameUrl={item.avatarFrame}
         />
-        <span className="profile-page__follow-name">{label}</span>
+        <UserName
+          className="profile-page__follow-name"
+          nameplate={item.nameplate}
+          badge={item.badge}
+        >
+          {label}
+        </UserName>
       </Link>
       {!isMe ? <FollowButton userId={item.userId} /> : null}
     </div>
@@ -873,6 +879,7 @@ function toUser(profile: SessionProfile | PublicProfile): User {
     displayName: displayName(profile),
     ...(profile.photoUrl ? { photoUrl: profile.photoUrl } : {}),
     ...(profile.avatarFrame ? { avatarFrame: profile.avatarFrame } : {}),
+    ...(profile.badge ? { badge: profile.badge } : {}),
     popularityScore: 0,
     followersCount: profile.followersCount,
     followingCount: profile.followingCount,

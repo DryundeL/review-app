@@ -117,6 +117,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.review-comment__author > .user-avatar-frame {
+  overflow: visible;
+}
 .review-comment__avatar {
   width: 28px;
   height: 28px;

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { listTypeLabel, type Card } from "@/entities/list";
 import { formatLabel } from "./formatLabels";
-import { MediaPoster, UserAvatar } from "@/shared/ui";
+import { MediaPoster, UserAvatar, UserName } from "@/shared/ui";
 import "./ListCard.css";
 import { tr } from "@/shared/i18n";
 
@@ -60,8 +60,11 @@ export function ListCard({ card, href, kind }: ListCardProps) {
               className="list-card__avatar"
               label={card.author.username}
               photoUrl={card.author.photoUrl}
+              frameUrl={card.author.avatarFrame}
             />
-            <span>{card.author.username}</span>
+            <UserName nameplate={card.author.nameplate} badge={card.author.badge}>
+              {card.author.username}
+            </UserName>
           </span>
         </span>
       </Link>

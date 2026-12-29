@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
+import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { isMediaType } from "../../../shared/types/media.ts";
@@ -31,6 +32,9 @@ const battleSchema = battlePollSchema.extend({
     id: uuid,
     username: z.string().nullish(),
     photoUrl: z.unknown().optional(),
+    avatarFrame: z.unknown().optional(),
+    nameplate: z.unknown().optional(),
+    badge: z.unknown().optional(),
   }),
   moderation: z.string().nullish(),
   createdAt: z.string(),
@@ -72,6 +76,7 @@ function toBattle(raw: z.infer<typeof battleSchema>): Battle {
       id: raw.author.id,
       username: raw.author.username ?? "",
       ...(photoUrl ? { photoUrl } : {}),
+      ...cosmeticImageUrls(raw.author),
     },
     ...toBattlePoll(raw),
     ...(raw.moderation === "hidden" ? { moderation: "hidden" as const } : {}),

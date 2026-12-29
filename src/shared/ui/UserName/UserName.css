@@ -1,0 +1,40 @@
+.user-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.user-name__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 640x96 image: 100px ornaments keep their shape, only the middle stretches. */
+.user-name__text--plate {
+  --plate-height: 1.75em;
+
+  box-sizing: border-box;
+  height: var(--plate-height);
+  border: solid transparent;
+  border-width: 0 calc(var(--plate-height) * 100 / 96);
+  border-image-slice: 0 100 fill;
+  color: #fff;
+  line-height: var(--plate-height);
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 90%),
+    0 0 3px rgb(0 0 0 / 70%);
+}
+
+span.app-image.user-name__badge {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.user-name__badge .app-image__loader {
+  display: none;
+}

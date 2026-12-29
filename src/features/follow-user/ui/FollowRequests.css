@@ -1,5 +1,6 @@
 .follow-requests__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   list-style: none;
   margin: var(--space-3) 0;
@@ -16,6 +17,7 @@
 }
 .follow-requests__row > a {
   flex: 1 0 100%;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -32,7 +34,6 @@
 
   .follow-requests__row > a {
     flex: 1 1 160px;
-    min-width: 0;
     min-height: 44px;
     display: flex;
     align-items: center;

@@ -1,6 +1,13 @@
 import type { MediaType } from "../../../shared/types/media.ts";
 
-export type BattleAuthor = { id: string; username: string; photoUrl?: string };
+export type BattleAuthor = {
+  id: string;
+  username: string;
+  photoUrl?: string;
+  avatarFrame?: string;
+  nameplate?: string;
+  badge?: string;
+};
 
 export type BattleOption = {
   id: string;

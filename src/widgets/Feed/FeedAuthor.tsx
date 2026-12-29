@@ -1,7 +1,7 @@
 import { FollowButton } from "@/features/follow-user";
 import { Link } from "react-router-dom";
 import type { RemoteReviewAuthor } from "@/entities/review";
-import { UserAvatar } from "@/shared/ui";
+import { UserAvatar, UserName } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
 
 type FeedAuthorProps = {
@@ -25,7 +25,13 @@ export function FeedAuthor({ authorId, author, viewerId }: FeedAuthorProps) {
           photoUrl={author?.photoUrl}
           frameUrl={author?.avatarFrame}
         />
-        <span className="feed-item__author-name">{authorLabel}</span>
+        <UserName
+          className="feed-item__author-name"
+          nameplate={author?.nameplate}
+          badge={author?.badge}
+        >
+          {authorLabel}
+        </UserName>
       </Link>
       {!isMe ? <FollowButton userId={authorId} /> : null}
     </div>

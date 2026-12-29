@@ -138,8 +138,15 @@
   background-color: color-mix(in srgb, var(--color-surface) 70%, #000);
 }
 
-.shop-page__preview--background {
+.shop-page__preview--background,
+.shop-page__preview--nameplate {
   aspect-ratio: 16 / 7;
+}
+
+.shop-page__preview--badge .app-image {
+  inset: 25%;
+  width: 50%;
+  height: 50%;
 }
 
 .shop-page__preview--backdrop {

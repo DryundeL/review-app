@@ -1,4 +1,5 @@
-export type ShopItemKind = "background" | "avatar_frame" | "backdrop";
+export type ShopItemKind =
+  "background" | "avatar_frame" | "backdrop" | "nameplate" | "badge";
 
 export type ShopItem = {
   id: string;
@@ -10,6 +11,8 @@ export type ShopItem = {
   sortOrder: number;
   /** Не продаётся: выдаётся за все достижения. */
   rewardOnly: boolean;
+  /** Доступен только с подпиской Ultimate. */
+  ultimateOnly: boolean;
 };
 
 export type ShopCatalog = {
@@ -21,6 +24,8 @@ export type EquippedCosmetics = {
   background: string | null;
   avatarFrame: string | null;
   backdrop: string | null;
+  nameplate: string | null;
+  badge: string | null;
 };
 
 export type GamificationMe = {
@@ -34,4 +39,6 @@ export type EquipCosmeticsInput = {
   background?: string | null;
   avatarFrame?: string | null;
   backdrop?: string | null;
+  nameplate?: string | null;
+  badge?: string | null;
 };

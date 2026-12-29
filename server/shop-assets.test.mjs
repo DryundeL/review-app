@@ -30,6 +30,34 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
     assert.ok(!render("frame_gold").includes("user-avatar-frame__ring"));
     assert.ok(!render("//evil.test/a.webp").includes("user-avatar-frame__ring"));
     assert.equal(client.getQueryData(["shop-catalog"]), undefined);
+
+    const { UserName } = await vite.ssrLoadModule("/src/shared/ui/UserName/UserName.tsx");
+    const renderName = (props) =>
+      renderToString(
+        createElement(UserName, { className: "row__name", ...props }, "@ann"),
+      );
+    const plain = '<span class="row__name">@ann</span>';
+    assert.equal(renderName({}), plain);
+    assert.equal(
+      renderName({ nameplate: "//evil.test/a.webp", badge: "badge_movie" }),
+      plain,
+    );
+    const styled = renderName({
+      nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+      badge: "/storage/gamification/badge_movie.webp",
+    });
+    assert.ok(styled.includes("@ann"));
+    assert.ok(styled.includes("row__name"));
+    assert.ok(
+      styled.includes(
+        "url(&quot;/storage/gamification/ultimate_emerald_nameplate.webp&quot;)",
+      ),
+    );
+    const images = styled.match(/<img[^>]*>/g);
+    assert.equal(images.length, 1);
+    assert.ok(images[0].includes('src="/storage/gamification/badge_movie.webp"'));
+    assert.ok(images[0].includes('alt=""'));
+    assert.ok(images[0].includes('aria-hidden="true"'));
     const { ShopPage } = await vite.ssrLoadModule("/src/pages/ShopPage/ui/ShopPage.tsx");
     client.setQueryData(["shop-catalog"], {
       items: [
@@ -42,6 +70,24 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
           price: 100,
           sortOrder: 10,
         },
+        {
+          id: "b0000001-0001-4000-8000-000000000002",
+          code: "plain_nameplate",
+          url: "/storage/gamification/plain_nameplate.webp",
+          kind: "nameplate",
+          title: "Plain",
+          price: 100,
+          sortOrder: 20,
+        },
+        {
+          id: "b0000001-0001-4000-8000-000000000003",
+          code: "badge_movie",
+          url: "/storage/gamification/badge_movie.webp",
+          kind: "badge",
+          title: "Movie",
+          price: 100,
+          sortOrder: 30,
+        },
       ],
     });
     client.setQueryData(["gamification-me"], {
@@ -53,19 +99,25 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
       createElement(QueryClientProvider, { client }, createElement(ShopPage)),
     );
     assert.ok(shop.includes("/storage/gemification/catalog-custom.webp"));
+    assert.ok(shop.includes("Плашки"));
+    assert.ok(shop.includes("/storage/gamification/plain_nameplate.webp"));
+    assert.ok(shop.includes("Значки"));
+    assert.ok(shop.includes("/storage/gamification/badge_movie.webp"));
     client.setQueryData(["gamification-me"], {
       pointsBalance: 100,
-      ownedCodes: ["frame_gold"],
+      ownedCodes: ["frame_gold", "plain_nameplate", "badge_movie"],
       equipped: {
         background: null,
         avatarFrame: "/storage/gemification/catalog-custom.webp",
         backdrop: null,
+        nameplate: "/storage/gamification/plain_nameplate.webp",
+        badge: "/storage/gamification/badge_movie.webp",
       },
     });
     const equippedShop = renderToString(
       createElement(QueryClientProvider, { client }, createElement(ShopPage)),
     );
-    assert.ok(equippedShop.includes("Снять"));
+    assert.equal(equippedShop.match(/Снять/g).length, 3);
     assert.ok(!equippedShop.includes("Надеть"));
     const { equipCosmetics } = await vite.ssrLoadModule(
       "/src/entities/gamification/api/gamificationApi.ts",
@@ -83,6 +135,8 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
       const result = await equipCosmetics({ avatarFrame: "frame_gold" });
       assert.deepEqual(requestBody, { avatarFrame: "frame_gold" });
       assert.equal(result.avatarFrame, "/storage/gemification/frame_gold.webp");
+      await equipCosmetics({ nameplate: "plain_nameplate", badge: null });
+      assert.deepEqual(requestBody, { nameplate: "plain_nameplate", badge: null });
     } finally {
       globalThis.fetch = originalFetch;
     }

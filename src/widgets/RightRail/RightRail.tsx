@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { fetchSearchTrends, type SearchTrendsTab } from "@/entities/search";
 import { useAuthSession } from "@/features/auth";
 import { mediaTypeLabel } from "@/shared/types";
-import { MediaPoster, UserAvatar } from "@/shared/ui";
+import { MediaPoster, UserAvatar, UserName } from "@/shared/ui";
 import "./RightRail.css";
 import { plural, tr } from "@/shared/i18n";
 import { mediaObjectKey, mediaObjectPath } from "@/shared/lib/mediaObject";
@@ -113,7 +113,13 @@ function SuggestedAuthors() {
                   frameUrl={item.avatarFrame}
                 />
                 <span className="right-rail__body">
-                  <span className="right-rail__name">{display}</span>
+                  <UserName
+                    className="right-rail__name"
+                    nameplate={item.nameplate}
+                    badge={item.badge}
+                  >
+                    {display}
+                  </UserName>
                   <span className="right-rail__meta">
                     {item.username ? `@${item.username} · ` : null}
                     {item.followersCount}{" "}

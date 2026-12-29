@@ -17,7 +17,7 @@ import { ReportListControl } from "@/features/report-list";
 import { ApiError } from "@/shared/api";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
-import { UserAvatar } from "@/shared/ui";
+import { UserAvatar, UserName } from "@/shared/ui";
 import { formatLabel } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
 import "./ListTemplatePage.css";
@@ -98,8 +98,11 @@ export function ListTemplatePage() {
               className="list-page__avatar"
               label={template.author.username}
               photoUrl={template.author.photoUrl}
+              frameUrl={template.author.avatarFrame}
             />
-            <span>{template.author.username}</span>
+            <UserName nameplate={template.author.nameplate} badge={template.author.badge}>
+              {template.author.username}
+            </UserName>
           </Link>
           {!owner ? (
             <ReportListControl

@@ -244,3 +244,45 @@ test("result commentsCount is optional and sanitized", () => {
   assert.equal(parse(-1), undefined);
   assert.equal(parseResultText(JSON.stringify(baseResult)).commentsCount, undefined);
 });
+
+const cosmetics = {
+  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
+  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+  badge: "/storage/gamification/badge_movie.webp",
+};
+const unsafeCosmetics = {
+  avatarFrame: "//evil.test/a.webp",
+  nameplate: "//evil.test/a.webp",
+  badge: "//evil.test/a.webp",
+};
+const pickCosmetics = (author?: {
+  avatarFrame?: string;
+  nameplate?: string;
+  badge?: string;
+}) => ({
+  avatarFrame: author?.avatarFrame,
+  nameplate: author?.nameplate,
+  badge: author?.badge,
+});
+const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
+
+test("author cosmetics keep storage images and drop foreign ones", () => {
+  const authors = (extra: object) => {
+    const styled = { ...author, ...extra };
+    return [
+      parseTemplateText(JSON.stringify({ ...baseTemplate, author: styled })).author,
+      parseResultText(JSON.stringify({ ...baseResult, author: styled })).author,
+      parseListPageText(
+        JSON.stringify({
+          items: [
+            { id: ID, title: "t", typeCode: "movie", format: "ranked", author: styled },
+          ],
+        }),
+      ).items[0]?.author,
+    ];
+  };
+  for (const parsed of authors(cosmetics))
+    assert.deepEqual(pickCosmetics(parsed), cosmetics);
+  for (const parsed of authors(unsafeCosmetics))
+    assert.deepEqual(pickCosmetics(parsed), noCosmetics);
+});

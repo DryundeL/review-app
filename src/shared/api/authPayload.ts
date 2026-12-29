@@ -50,6 +50,7 @@ const profileSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  badge: z.string().nullish(),
   email: z.string().nullish(),
 });
 
@@ -81,6 +82,7 @@ export type AuthProfile = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  badge?: string;
   /** Свой профиль. Нет поля — почта не привязана. */
   email?: string;
 };

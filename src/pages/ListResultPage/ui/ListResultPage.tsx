@@ -27,6 +27,7 @@ import {
   DislikeIcon,
   LikeIcon,
   UserAvatar,
+  UserName,
   VoteCounts,
   type SheetAction,
 } from "@/shared/ui";
@@ -174,8 +175,11 @@ export function ListResultPage() {
               className="result-page__avatar"
               label={result.author.username}
               photoUrl={result.author.photoUrl}
+              frameUrl={result.author.avatarFrame}
             />
-            <span>{result.author.username}</span>
+            <UserName nameplate={result.author.nameplate} badge={result.author.badge}>
+              {result.author.username}
+            </UserName>
           </Link>
           {!owner ? (
             <ActionSheet title={tr("Ещё", "More")} actions={moreActions} />

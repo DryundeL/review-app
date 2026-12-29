@@ -68,6 +68,10 @@
   text-decoration: none;
 }
 
+.result-page__author:has(.user-name) {
+  min-width: 0;
+}
+
 .result-page__avatar {
   width: 28px;
   height: 28px;

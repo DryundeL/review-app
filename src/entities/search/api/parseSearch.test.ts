@@ -130,3 +130,66 @@ test("search preserves direct nested and flat cosmetic URLs without codes", () =
     assert.equal(result?.backdrop, item.backdrop);
   }
 });
+
+const cosmetics = {
+  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
+  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+  badge: "/storage/gamification/badge_movie.webp",
+};
+const unsafeCosmetics = {
+  avatarFrame: "//evil.test/a.webp",
+  nameplate: "//evil.test/a.webp",
+  badge: "//evil.test/a.webp",
+};
+const pickCosmetics = (author?: {
+  avatarFrame?: string;
+  nameplate?: string;
+  badge?: string;
+}) => ({
+  avatarFrame: author?.avatarFrame,
+  nameplate: author?.nameplate,
+  badge: author?.badge,
+});
+const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
+
+test("authors and reviews keep storage cosmetics and drop foreign ones", () => {
+  const hits = (extra: object) => {
+    const user = {
+      id: "11111111-1111-4111-8111-111111111111",
+      username: "ann",
+      ...extra,
+    };
+    const review = {
+      id: "22222222-2222-4222-8222-222222222222",
+      authorId: user.id,
+      title: "Review",
+      rating: 8,
+      mediaObject: {
+        id: "33333333-3333-4333-8333-333333333333",
+        title: "Movie",
+        type: "movie",
+      },
+    };
+    const result = parseSearchText(
+      JSON.stringify({
+        users: [user],
+        reviews: [
+          { ...review, ...extra },
+          { ...review, author: { username: "ann", ...extra } },
+        ],
+      }),
+    );
+    const trends = parseSearchTrendsText(
+      JSON.stringify({ tab: "authors", items: [user] }),
+    );
+    return [
+      ...result.users,
+      ...result.reviews,
+      ...(trends.tab === "authors" ? trends.items : []),
+    ];
+  };
+  assert.equal(hits(cosmetics).length, 4);
+  for (const hit of hits(cosmetics)) assert.deepEqual(pickCosmetics(hit), cosmetics);
+  for (const hit of hits(unsafeCosmetics))
+    assert.deepEqual(pickCosmetics(hit), noCosmetics);
+});

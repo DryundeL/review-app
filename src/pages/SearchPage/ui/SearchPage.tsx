@@ -19,7 +19,7 @@ import { useAuthSession } from "@/features/auth";
 import { useFilterFeedStore } from "@/features/filter-feed";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { useDebouncedValue } from "@/shared/hooks";
-import { Button, Input, MediaPoster, UserAvatar } from "@/shared/ui";
+import { Button, Input, MediaPoster, UserAvatar, UserName } from "@/shared/ui";
 import "./SearchPage.css";
 import { plural, tr } from "@/shared/i18n";
 import {
@@ -371,7 +371,13 @@ function AuthorRow({
           frameUrl={item.avatarFrame}
         />
         <span className="search-page__row-body">
-          <span className="search-page__row-title">{display}</span>
+          <UserName
+            className="search-page__row-title"
+            nameplate={item.nameplate}
+            badge={item.badge}
+          >
+            {display}
+          </UserName>
           <span className="search-page__row-meta">
             {item.username ? `@${item.username} · ` : null}
             {item.followersCount}{" "}
@@ -515,7 +521,10 @@ function ReviewRow({ item }: { item: SearchReviewHit }) {
           {item.title || item.mediaObject.title}
         </span>
         <span className="search-page__row-meta">
-          {authorLabel} · {item.mediaObject.title} · ★{item.rating} · {item.likesCount} ♥
+          <UserName nameplate={item.nameplate} badge={item.badge}>
+            {authorLabel}
+          </UserName>{" "}
+          · {item.mediaObject.title} · ★{item.rating} · {item.likesCount} ♥
         </span>
       </span>
     </Link>

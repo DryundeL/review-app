@@ -25,7 +25,13 @@ function assertUuid(value: string): string {
 function normalizeEquipBody(input: EquipCosmeticsInput): Record<string, string | null> {
   const body: Record<string, string | null> = {};
 
-  for (const key of ["background", "avatarFrame", "backdrop"] as const) {
+  for (const key of [
+    "background",
+    "avatarFrame",
+    "backdrop",
+    "nameplate",
+    "badge",
+  ] as const) {
     if (!(key in input)) continue;
     const value = input[key];
     if (value === null || value === "") {

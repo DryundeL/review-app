@@ -67,6 +67,30 @@ describe("parseGamification", () => {
     );
   });
 
+  it("accepts nameplates and badges and marks Ultimate items", () => {
+    const item = {
+      id: "11111111-1111-4111-8111-111111111111",
+      title: "Item",
+      price: 0,
+      sortOrder: 1,
+    };
+    const { items } = parseShopCatalogText(
+      JSON.stringify({
+        items: [
+          { ...item, code: "badge_movie", kind: "badge", ultimateOnly: true },
+          { ...item, code: "plain_nameplate", kind: "nameplate" },
+        ],
+      }),
+    );
+    assert.deepEqual(
+      items.map((i) => [i.code, i.kind, i.ultimateOnly]),
+      [
+        ["badge_movie", "badge", true],
+        ["plain_nameplate", "nameplate", false],
+      ],
+    );
+  });
+
   it("parses me wallet", () => {
     const me = parseGamificationMeText(
       JSON.stringify({
@@ -119,12 +143,16 @@ it("equipment responses contain URLs, reject codes and keep empty slots null", (
         background: "/storage/gemification/background_blue.webp",
         avatarFrame: "/storage/gemification/frame_gold.webp",
         backdrop: null,
+        nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+        badge: "/storage/gamification/badge_movie.webp",
       }),
     ),
     {
       background: "/storage/gemification/background_blue.webp",
       avatarFrame: "/storage/gemification/frame_gold.webp",
       backdrop: null,
+      nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+      badge: "/storage/gamification/badge_movie.webp",
     },
   );
   assert.deepEqual(
@@ -133,8 +161,9 @@ it("equipment responses contain URLs, reject codes and keep empty slots null", (
         background: "bg_blue",
         avatarFrame: "//evil.test/a.webp",
         backdrop: "/storage/../private.webp",
+        nameplate: "//evil.test/a.webp",
       }),
     ),
-    { background: null, avatarFrame: null, backdrop: null },
+    { background: null, avatarFrame: null, backdrop: null, nameplate: null, badge: null },
   );
 });

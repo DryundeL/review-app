@@ -16,7 +16,7 @@ import {
 } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { ApiError } from "@/shared/api";
-import { Button, UserAvatar } from "@/shared/ui";
+import { Button, UserAvatar, UserName } from "@/shared/ui";
 import { intlLocale, tr } from "@/shared/i18n";
 
 // TipTap и ProseMirror — самая тяжёлая часть клиента, поэтому редактор
@@ -316,13 +316,14 @@ function CommentItem(props: ItemProps) {
           <UserAvatar
             label={comment.author.username || tr("Автор", "Author")}
             photoUrl={comment.author.photoUrl}
+            frameUrl={comment.author.avatarFrame}
             className="review-comment__avatar"
           />
-          <span>
+          <UserName nameplate={comment.author.nameplate} badge={comment.author.badge}>
             {comment.author.username
               ? `@${comment.author.username}`
               : tr("Автор", "Author")}
-          </span>
+          </UserName>
         </Link>
         <span className="review-comment__meta">
           <time dateTime={comment.createdAt}>

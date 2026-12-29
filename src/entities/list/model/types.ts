@@ -6,6 +6,9 @@ export interface Author {
   id: string;
   username: string;
   photoUrl?: string;
+  avatarFrame?: string;
+  nameplate?: string;
+  badge?: string;
 }
 
 /** color: "#rrggbb" */

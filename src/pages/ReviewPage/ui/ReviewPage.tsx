@@ -26,6 +26,7 @@ import {
   MediaPoster,
   SpoilerText,
   UserAvatar,
+  UserName,
   VoteCounts,
 } from "@/shared/ui";
 import { ReviewComments } from "@/widgets/ReviewComments/ReviewComments";
@@ -201,7 +202,13 @@ export function ReviewPage() {
             photoUrl={review.author.photoUrl}
             frameUrl={review.author.avatarFrame}
           />
-          <span className="review-page__author-name">{authorLabel}</span>
+          <UserName
+            className="review-page__author-name"
+            nameplate={review.author.nameplate}
+            badge={review.author.badge}
+          >
+            {authorLabel}
+          </UserName>
         </Link>
         {!isOwn ? (
           <div className="review-page__author-actions">

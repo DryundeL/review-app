@@ -13,6 +13,8 @@ export type SearchAuthorHit = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  nameplate?: string;
+  badge?: string;
 };
 
 export type SearchMediaTrend = {
@@ -44,6 +46,8 @@ export type SearchReviewHit = {
   background?: string;
   avatarFrame?: string;
   backdrop?: string;
+  nameplate?: string;
+  badge?: string;
   mediaObject: {
     id: string;
     title: string;

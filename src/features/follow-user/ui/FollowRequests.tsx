@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/shared/ui";
+import { Button, UserName } from "@/shared/ui";
 import { useFollowRequests, useResolveFollowRequest } from "../model/useFollowRequests";
 import "./FollowRequests.css";
 import { tr } from "@/shared/i18n";
@@ -29,7 +29,9 @@ export function FollowRequests() {
         {items.map((item) => (
           <li className="follow-requests__row" key={item.userId}>
             <Link to={`/profiles/${item.userId}`}>
-              {item.username ? `@${item.username}` : tr("Пользователь", "User")}
+              <UserName nameplate={item.nameplate} badge={item.badge}>
+                {item.username ? `@${item.username}` : tr("Пользователь", "User")}
+              </UserName>
             </Link>
             <Button
               disabled={resolve.isPending}

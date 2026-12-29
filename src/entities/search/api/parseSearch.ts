@@ -37,6 +37,8 @@ const authorHitSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  nameplate: z.string().nullish(),
+  badge: z.string().nullish(),
 });
 
 const mediaTrendSchema = z.object({
@@ -63,6 +65,8 @@ const reviewAuthorSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  nameplate: z.string().nullish(),
+  badge: z.string().nullish(),
 });
 
 const reviewHitSchema = z.object({
@@ -77,6 +81,8 @@ const reviewHitSchema = z.object({
   background: z.string().nullish(),
   avatarFrame: z.string().nullish(),
   backdrop: z.string().nullish(),
+  nameplate: z.string().nullish(),
+  badge: z.string().nullish(),
 
   author: reviewAuthorSchema.optional(),
   mediaObject: z.object({

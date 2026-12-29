@@ -11,7 +11,13 @@ import type {
 } from "../model/types.ts";
 
 const uuid = z.string().uuid();
-const kindSchema = z.enum(["background", "avatar_frame", "backdrop"]);
+const kindSchema = z.enum([
+  "background",
+  "avatar_frame",
+  "backdrop",
+  "nameplate",
+  "badge",
+]);
 
 const shopItemSchema = z.object({
   id: uuid,
@@ -22,6 +28,7 @@ const shopItemSchema = z.object({
   price: z.number().int().nonnegative(),
   sortOrder: z.number().int(),
   rewardOnly: z.boolean().default(false),
+  ultimateOnly: z.boolean().default(false),
 });
 
 const catalogSchema = z.object({
@@ -32,6 +39,8 @@ const equippedSchema = z.object({
   background: z.string().nullable().optional(),
   avatarFrame: z.string().nullable().optional(),
   backdrop: z.string().nullable().optional(),
+  nameplate: z.string().nullable().optional(),
+  badge: z.string().nullable().optional(),
 });
 
 const meSchema = z.object({
@@ -53,6 +62,8 @@ function mapEquipped(raw: z.infer<typeof equippedSchema>): EquippedCosmetics {
     background: storageImageUrl(raw.background) ?? null,
     avatarFrame: storageImageUrl(raw.avatarFrame) ?? null,
     backdrop: storageImageUrl(raw.backdrop) ?? null,
+    nameplate: storageImageUrl(raw.nameplate) ?? null,
+    badge: storageImageUrl(raw.badge) ?? null,
   };
 }
 
@@ -68,6 +79,7 @@ function mapItem(raw: z.infer<typeof shopItemSchema>): ShopItem | null {
     price: raw.price,
     sortOrder: raw.sortOrder,
     rewardOnly: raw.rewardOnly,
+    ultimateOnly: raw.ultimateOnly,
   };
 }
 

@@ -537,3 +537,34 @@ test("parseFeedText reads battles: question from title, results only when presen
 
   assert.throws(() => parse({ ...feedBattle, battle: undefined }));
 });
+
+const cosmetics = {
+  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
+  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
+  badge: "/storage/gamification/badge_movie.webp",
+};
+const unsafeCosmetics = {
+  avatarFrame: "//evil.test/a.webp",
+  nameplate: "//evil.test/a.webp",
+  badge: "//evil.test/a.webp",
+};
+const pickCosmetics = (author?: {
+  avatarFrame?: string;
+  nameplate?: string;
+  badge?: string;
+}) => ({
+  avatarFrame: author?.avatarFrame,
+  nameplate: author?.nameplate,
+  badge: author?.badge,
+});
+const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
+
+test("author nameplate and badge keep storage images and drop foreign ones", () => {
+  const author = (extra: object) =>
+    parseRemoteReview({
+      ...detailBase,
+      author: { id: authorId, username: "ann", ...extra },
+    }).author;
+  assert.deepEqual(pickCosmetics(author(cosmetics)), cosmetics);
+  assert.deepEqual(pickCosmetics(author(unsafeCosmetics)), noCosmetics);
+});
