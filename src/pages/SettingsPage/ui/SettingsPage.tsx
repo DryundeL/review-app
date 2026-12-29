@@ -1,6 +1,7 @@
 import { ContentPreferencesSettings } from "@/features/content-preferences/ContentPreferences";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   fetchSettings,
   patchSettings,
@@ -221,6 +222,17 @@ export function SettingsPage() {
             >
               <span className="ui-switch__thumb" aria-hidden />
             </button>
+          </li>
+          <li className="settings-page__row">
+            <div className="settings-page__copy">
+              <span className="settings-page__label">review-hub ultimate</span>
+              <span className="settings-page__hint">
+                {tr("Подписка и её возможности", "The subscription and its perks")}
+              </span>
+            </div>
+            <Button asChild variant="secondary">
+              <Link to="/ultimate">{tr("Открыть", "Open")}</Link>
+            </Button>
           </li>
         </ul>
       ) : null}

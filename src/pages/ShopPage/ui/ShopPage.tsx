@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import {
   equipCosmetics,
   fetchGamificationMe,
@@ -10,6 +11,7 @@ import {
   type ShopItem,
   type ShopItemKind,
 } from "@/entities/gamification";
+import { fetchUltimate, ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
 import { refreshSessionProfile } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import { AppImage, Button } from "@/shared/ui";
@@ -52,6 +54,11 @@ export function ShopPage() {
     queryFn: ({ signal }) => fetchGamificationMe(signal),
   });
 
+  const ultimateQuery = useQuery({
+    queryKey: ULTIMATE_QUERY_KEY,
+    queryFn: ({ signal }) => fetchUltimate(signal),
+  });
+
   const purchaseMutation = useMutation({
     mutationFn: (itemId: string) => purchaseShopItem(itemId),
     onSuccess: async () => {
@@ -64,6 +71,11 @@ export function ShopPage() {
       equipCosmetics({
         [equipKey(item.kind)]: item.code,
       }),
+    onError: (_error, item) => {
+      // The subscription has probably ended while the shop was open.
+      if (item.ultimateOnly)
+        void queryClient.invalidateQueries({ queryKey: ULTIMATE_QUERY_KEY });
+    },
     onSuccess: async (equipped) => {
       queryClient.setQueryData(["gamification-me"], (prev: unknown) => {
         if (!prev || typeof prev !== "object") return prev;
@@ -150,7 +162,7 @@ export function ShopPage() {
 
       {actionError ? (
         <p className="shop-page__error" role="alert">
-          {messageFromError(actionError)}
+          {messageFromError(actionError, equipMutation.variables?.ultimateOnly)}
         </p>
       ) : null}
 
@@ -169,10 +181,13 @@ export function ShopPage() {
             <ul className="shop-page__grid">
               {items.map((item) => {
                 const preview = item.url;
-                const isOwned = owned.has(item.code);
                 const isEquipped = Boolean(
                   item.url && me.equipped[equipKey(kind)] === item.url,
                 );
+                // An equipped Ultimate item can be taken off without a subscription too.
+                const isOwned = item.ultimateOnly
+                  ? ultimateQuery.data?.active || isEquipped
+                  : owned.has(item.code);
                 return (
                   <li
                     key={item.id}
@@ -201,11 +216,18 @@ export function ShopPage() {
                       <span className="shop-page__price">
                         {item.rewardOnly
                           ? tr("За все достижения", "For all achievements")
-                          : `${item.price} ${tr("очк.", "pts")}`}
+                          : item.ultimateOnly
+                            ? "Ultimate"
+                            : `${item.price} ${tr("очк.", "pts")}`}
                       </span>
                     </div>
                     <div className="shop-page__actions">
-                      {!isOwned && item.rewardOnly ? null : !isOwned ? (
+                      {!isOwned && item.rewardOnly ? null : !isOwned &&
+                        item.ultimateOnly ? (
+                        <Button asChild className="shop-page__btn" variant="secondary">
+                          <Link to="/ultimate">{tr("Подробнее", "Learn more")}</Link>
+                        </Button>
+                      ) : !isOwned ? (
                         <Button
                           type="button"
                           className="shop-page__btn"
@@ -269,18 +291,17 @@ function equipKey(kind: ShopItemKind): keyof EquippedCosmetics {
   return kind === "avatar_frame" ? "avatarFrame" : kind;
 }
 
-function messageFromError(
-  error: unknown,
-  fallback = tr("Не удалось выполнить запрос.", "The request failed."),
-): string {
+function messageFromError(error: unknown, ultimateOnly = false): string {
   if (error instanceof ApiError) {
     if (error.code === "INSUFFICIENT_POINTS")
       return tr("Недостаточно очков.", "Not enough points.");
     if (error.code === "CONFLICT") return tr("Уже куплено.", "Already purchased.");
     if (error.code === "NOT_OWNED")
-      return tr("Сначала купите предмет.", "Buy the item first.");
+      return ultimateOnly
+        ? tr("Для этого нужна подписка Ultimate.", "This needs an Ultimate subscription.")
+        : tr("Сначала купите предмет.", "Buy the item first.");
     return error.message;
   }
   if (error instanceof Error && error.message) return error.message;
-  return fallback;
+  return tr("Не удалось выполнить запрос.", "The request failed.");
 }

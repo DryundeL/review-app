@@ -124,6 +124,9 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
               {tr("Магазин очков", "Points shop")}
             </Link>
           </Button>
+          <Button asChild variant="ghost" className="profile-page__shop-btn">
+            <Link to="/ultimate">Ultimate</Link>
+          </Button>
           <Button asChild variant="ghost" className="profile-page__settings-btn">
             <Link to="/settings" aria-label={tr("Настройки", "Settings")}>
               <SettingsGearIcon />

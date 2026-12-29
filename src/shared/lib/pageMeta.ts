@@ -233,6 +233,7 @@ function routeFallbackTitle(pathname: string): string {
     return tr("Редактор обзора", "Review editor");
   if (pathname === "/notifications") return tr("Уведомления", "Notifications");
   if (pathname === "/settings") return tr("Настройки", "Settings");
+  if (pathname === "/ultimate") return "review-hub ultimate";
   if (pathname === "/achievements") return tr("Достижения", "Achievements");
   if (pathname === "/profile") return tr("Мой профиль", "My profile");
   return SITE_NAME;

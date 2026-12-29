@@ -33,7 +33,11 @@ const ROUTE_REFRESHES: readonly RouteRefresh[] = [
   { match: (p) => p.startsWith("/battles/"), queryKeys: [["battle"]] },
   { match: (p) => p.startsWith("/reviews/"), queryKeys: [["review"]] },
   { match: (p) => p === "/settings", queryKeys: [["settings"]] },
-  { match: (p) => p === "/shop", queryKeys: [["shop-catalog"], ["gamification-me"]] },
+  {
+    match: (p) => p === "/shop",
+    queryKeys: [["shop-catalog"], ["gamification-me"], ["ultimate"]],
+  },
+  { match: (p) => p === "/ultimate", queryKeys: [["ultimate"]] },
   { match: (p) => p === "/create", queryKeys: [["media-objects"]] },
 ];
 

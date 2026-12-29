@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { createTelegramAdapter } from "./telegram.ts";
+
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, "window");
+});
+
+function adapter(webApp: object) {
+  Object.assign(globalThis, {
+    window: { Telegram: { WebApp: { initData: "test", ...webApp } } },
+  });
+  return createTelegramAdapter();
+}
+
+test("invoices open only in a client that supports them", async () => {
+  const openInvoice = (url: string, done: (status: string) => void) => done(url);
+  // The SDK always has the method and throws in clients older than 6.1.
+  const old = adapter({ openInvoice, isVersionAtLeast: () => false });
+  assert.equal(old?.openInvoice, undefined);
+  assert.equal(adapter({})?.openInvoice, undefined);
+
+  const isVersionAtLeast = (version: string) => version === "6.1";
+  assert.equal(
+    await adapter({ openInvoice, isVersionAtLeast })?.openInvoice?.("paid"),
+    "paid",
+  );
+  const broken = () => {
+    throw new Error("WebAppInvoiceOpened");
+  };
+  await assert.rejects(
+    async () => adapter({ openInvoice: broken, isVersionAtLeast })?.openInvoice?.("x"),
+    /WebAppInvoiceOpened/,
+  );
+});

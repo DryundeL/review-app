@@ -140,6 +140,10 @@ export function createTelegramAdapter(): PlatformAdapter | null {
         webApp.themeParams?.button_text_color ?? defaultTheme.buttonTextColor,
     }),
     openLink: (url) => webApp.openLink(url),
+    // The SDK has the method in every client and throws in those older than 6.1.
+    openInvoice: webApp.isVersionAtLeast?.("6.1")
+      ? (url) => new Promise((resolve) => webApp.openInvoice?.(url, resolve))
+      : undefined,
     hapticImpact: (style = "light") => {
       webApp.HapticFeedback?.impactOccurred(style);
     },

@@ -47,6 +47,18 @@ function accountOptions(): readonly LiquidMenuOption[] {
       ),
     },
     {
+      to: "/ultimate",
+      tone: "gold",
+      title: "Ultimate",
+      text: tr("Подписка и её возможности", "The subscription and its perks"),
+      icon: (
+        <MenuIcon>
+          <path d="M7 4h10l4 6-9 10L3 10l4-6Z" />
+          <path d="M3 10h18M12 20 8.5 10 11 4M12 20l3.5-10L13 4" />
+        </MenuIcon>
+      ),
+    },
+    {
       to: "/settings",
       tone: "plain",
       title: tr("Настройки", "Settings"),

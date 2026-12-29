@@ -33,6 +33,9 @@ const AchievementsPage = lazyPage(() =>
   import("@/pages/AchievementsPage").then((m) => m.AchievementsPage),
 );
 const ShopPage = lazyPage(() => import("@/pages/ShopPage").then((m) => m.ShopPage));
+const UltimatePage = lazyPage(() =>
+  import("@/pages/UltimatePage").then((m) => m.UltimatePage),
+);
 const SettingsPage = lazyPage(() =>
   import("@/pages/SettingsPage").then((m) => m.SettingsPage),
 );
@@ -95,6 +98,7 @@ export function AppRoutes() {
           <Route path="profiles/:userId" element={<ProfilePage />} />
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="shop" element={<ShopPage />} />
+          <Route path="ultimate" element={<UltimatePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="reviews/:reviewId/edit" element={<CreateReviewPage />} />
           <Route path="reviews/:reviewId" element={<ReviewPage />} />

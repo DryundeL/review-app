@@ -3,6 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 
 test("cosmetic URLs render directly without catalog lookup or changes to photos", async () => {
@@ -95,9 +96,15 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
       ownedCodes: [],
       equipped: { background: null, avatarFrame: null, backdrop: null },
     });
-    const shop = renderToString(
-      createElement(QueryClientProvider, { client }, createElement(ShopPage)),
-    );
+    const renderShop = () =>
+      renderToString(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MemoryRouter, null, createElement(ShopPage)),
+        ),
+      );
+    const shop = renderShop();
     assert.ok(shop.includes("/storage/gemification/catalog-custom.webp"));
     assert.ok(shop.includes("Плашки"));
     assert.ok(shop.includes("/storage/gamification/plain_nameplate.webp"));
@@ -114,11 +121,46 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
         badge: "/storage/gamification/badge_movie.webp",
       },
     });
-    const equippedShop = renderToString(
-      createElement(QueryClientProvider, { client }, createElement(ShopPage)),
-    );
+    const equippedShop = renderShop();
     assert.equal(equippedShop.match(/Снять/g).length, 3);
     assert.ok(!equippedShop.includes("Надеть"));
+
+    const ultimateFrame = "/storage/gamification/ultimate_emerald_frame.webp";
+    client.setQueryData(["shop-catalog"], {
+      items: [
+        {
+          id: "c0000001-0001-4000-8000-000000000001",
+          code: "ultimate_emerald_frame",
+          url: ultimateFrame,
+          kind: "avatar_frame",
+          title: "Emerald",
+          price: 0,
+          sortOrder: 9000,
+          rewardOnly: false,
+          ultimateOnly: true,
+        },
+      ],
+    });
+    const renderUltimate = (active, avatarFrame = null) => {
+      client.setQueryData(["gamification-me"], {
+        pointsBalance: 100,
+        ownedCodes: [],
+        equipped: { background: null, avatarFrame, backdrop: null },
+      });
+      client.setQueryData(["ultimate"], { active });
+      return renderShop();
+    };
+    const locked = renderUltimate(false);
+    assert.match(locked, /shop-page__price">Ultimate</);
+    assert.match(locked, /<a[^>]*href="\/ultimate"/);
+    assert.doesNotMatch(locked, /Надеть|Купить|0 очк/);
+    const unlocked = renderUltimate(true);
+    assert.match(unlocked, /shop-page__price">Ultimate</);
+    assert.match(unlocked, /Надеть/);
+    assert.doesNotMatch(unlocked, /href="\/ultimate"/);
+    // Equipped before the subscription ended: it can still be taken off.
+    assert.match(renderUltimate(false, ultimateFrame), /Снять/);
+
     const { equipCosmetics } = await vite.ssrLoadModule(
       "/src/entities/gamification/api/gamificationApi.ts",
     );

@@ -24,6 +24,7 @@ test("only guest-readable pages are public", () => {
   for (const path of [
     "/profile",
     "/settings",
+    "/ultimate",
     "/notifications",
     "/reviews/id/edit",
     "/profiles/id/followers",
@@ -52,6 +53,7 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/create",
     "/achievements",
     "/shop",
+    "/ultimate",
     "/reviews/id/edit",
     "/my-lists",
     "/list-templates/x/edit",
@@ -59,6 +61,6 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/battles/new",
   ])
     assert.equal(isClientOnlyPath(path), true);
-  for (const path of ["/", "/unknown", "/reviews/id", "/profiles/id", "/lists", "/list-templates/id", "/battles", "/battles/id"])
+  for (const path of ["/", "/unknown", "/ultimate/extra", "/reviews/id", "/profiles/id", "/lists", "/list-templates/id", "/battles", "/battles/id"])
     assert.equal(isClientOnlyPath(path), false);
 });

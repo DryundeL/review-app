@@ -439,6 +439,8 @@ try {
         await act(async () => button("Скопировать текст").click());
         assert.deepEqual(copied, [`<p>${long}</p>`]);
         assert.match(document.body.textContent, /Текст скопирован/);
+        await type(`${long}ещё`);
+        assert.doesNotMatch(document.body.textContent, /Текст скопирован/);
       });
     } finally {
       window.confirm = confirm;

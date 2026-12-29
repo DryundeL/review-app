@@ -65,6 +65,11 @@ type TelegramWebApp = {
   onEvent?: (eventType: TelegramWebAppEvent, callback: () => void) => void;
   offEvent?: (eventType: TelegramWebAppEvent, callback: () => void) => void;
   openLink: (url: string) => void;
+  isVersionAtLeast?: (version: string) => boolean;
+  openInvoice?: (
+    url: string,
+    callback: (status: "paid" | "cancelled" | "failed" | "pending") => void,
+  ) => void;
   HapticFeedback?: {
     impactOccurred: (style: "light" | "medium" | "heavy") => void;
   };

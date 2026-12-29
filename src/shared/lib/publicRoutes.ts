@@ -14,7 +14,7 @@ export function isPublicPath(pathname: string): boolean {
 }
 
 export function isClientOnlyPath(pathname: string): boolean {
-  return /^\/(profile|settings|notifications|create|achievements|shop|my-lists|battles\/new)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
+  return /^\/(profile|settings|notifications|create|achievements|shop|ultimate|my-lists|battles\/new)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
     pathname,
   );
 }

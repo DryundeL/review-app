@@ -555,7 +555,8 @@ const FORM_FIELDS = new Set(["title", "rating", "body"]);
 const MEDIA_FIELDS = new Set(["mediaObjectType", "mediaObjectId"]);
 
 function CopyText({ text }: { text: string }) {
-  const [status, setStatus] = useState("");
+  const [result, setResult] = useState({ text, status: "" });
+  const setStatus = (status: string) => setResult({ text, status });
   const failed = () =>
     setStatus(
       tr("Выделите и скопируйте текст вручную.", "Select and copy the text by hand."),
@@ -572,7 +573,7 @@ function CopyText({ text }: { text: string }) {
       >
         {tr("Скопировать текст", "Copy text")}
       </Button>
-      <p role="status">{status}</p>
+      <p role="status">{result.text === text ? result.status : ""}</p>
     </>
   );
 }

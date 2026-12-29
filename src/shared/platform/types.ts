@@ -23,5 +23,7 @@ export type PlatformAdapter = {
   getUser: () => PlatformUser | null;
   getTheme: () => PlatformTheme;
   openLink: (url: string) => void;
+  /** Set only when the Telegram client can show an invoice over the Mini App. */
+  openInvoice?: (url: string) => Promise<"paid" | "cancelled" | "failed" | "pending">;
   hapticImpact: (style?: "light" | "medium" | "heavy") => void;
 };

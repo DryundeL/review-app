@@ -149,6 +149,10 @@
   font-weight: 650;
 }
 
+.profile-page__shop-btn + .profile-page__shop-btn {
+  margin-right: auto;
+}
+
 .profile-page__hero--has-bg .profile-page__shop-btn {
   border-color: rgb(255 255 255 / 28%);
   background: rgb(0 0 0 / 35%);
