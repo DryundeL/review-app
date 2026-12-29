@@ -655,9 +655,27 @@ try {
         const alert = document.querySelector('[role="alert"]').textContent;
         assert.match(alert, expected);
         assert.doesNotMatch(alert, /server text/);
+        // One limit of payment links passes in an hour, the general one per address in a minute.
+        assert.doesNotMatch(alert, /час|минут/);
         assert.equal(api.links.length, 1);
         assert.equal(card().getAttribute("aria-disabled"), "false");
       });
+  });
+
+  await test("the rate limit message names no time in English either", async () => {
+    i18n.setLocaleProvider(() => "en");
+    try {
+      await withPage({ fail: [429, "RATE_LIMITED"] }, async () => {
+        await accept();
+        await click(stars());
+        await flush();
+        const alert = document.querySelector('[role="alert"]').textContent;
+        assert.match(alert, /Too many attempts/);
+        assert.doesNotMatch(alert, /hour|minute/);
+      });
+    } finally {
+      i18n.setLocaleProvider(() => "ru");
+    }
   });
 } finally {
   await vite.close();

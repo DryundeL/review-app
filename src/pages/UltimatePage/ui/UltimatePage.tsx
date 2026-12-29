@@ -488,8 +488,8 @@ function formatPrice({ amount, currency }: { amount: number; currency: string })
 function payErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 429)
     return tr(
-      "Слишком много попыток оплаты. Попробуйте через час.",
-      "Too many payment attempts. Try again in an hour.",
+      "Слишком много попыток. Попробуйте ещё раз позже.",
+      "Too many attempts. Try again later.",
     );
   return tr(
     "Не удалось начать оплату. Попробуйте ещё раз чуть позже.",
