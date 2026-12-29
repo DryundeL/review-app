@@ -105,8 +105,14 @@ export function UltimatePage() {
     const onReturn = () => {
       if (document.visibilityState === "hidden") return;
       const payment = readPayment();
-      if (payment?.waitingSince === null) startWaiting(payment);
-      else void refetch({ cancelRefetch: false });
+      if (payment?.waitingSince === null) return startWaiting(payment);
+      if (payment) {
+        // The return address opens a new document; "Back" from it restores this one, which
+        // does not know yet that the waiting has begun.
+        setStarted(payment);
+        setLate(waitLeftMs(payment) <= 0);
+      }
+      void refetch({ cancelRefetch: false });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

@@ -44,3 +44,17 @@ test("the Mini App is recognised without its SDK", () => {
   adapter({});
   assert.equal(isInsideTelegram(), true);
 });
+
+test("the Mini App is recognised by the flag of its tab", () => {
+  const open = (getItem: (key: string) => string | null) =>
+    Object.assign(globalThis, { window: { sessionStorage: { getItem } } });
+  open((key) => (key === "review.telegram.miniapp" ? "1" : null));
+  assert.equal(isInsideTelegram(), true);
+  assert.equal(createTelegramAdapter(), null);
+  open(() => null);
+  assert.equal(isInsideTelegram(), false);
+  open(() => {
+    throw new Error("blocked");
+  });
+  assert.equal(isInsideTelegram(), false);
+});

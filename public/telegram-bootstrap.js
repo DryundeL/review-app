@@ -49,6 +49,13 @@
     document.documentElement.setAttribute("data-root-scroll", "");
   }
   if (miniApp) {
+    // The router drops the launch hash and only a loaded SDK saves its params, so after
+    // a failed load a reload would look like a browser. Read by isInsideTelegram().
+    try {
+      window.sessionStorage.setItem("review.telegram.miniapp", "1");
+    } catch (_error) {
+      // Storage can be blocked or full; this document still knows from the promise.
+    }
     // The app reads window.Telegram.WebApp synchronously, so main.tsx waits
     // for this promise. A failed load starts the app as a regular browser.
     window.__reviewTelegramSdk = new Promise(function (resolve) {

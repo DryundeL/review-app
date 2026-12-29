@@ -50,11 +50,13 @@ function runBootstrap({
   hash = "",
   storage = {},
   blockStorage = false,
+  fullStorage = false,
   userAgent = "",
 }: {
   hash?: string;
   storage?: Record<string, string>;
   blockStorage?: boolean;
+  fullStorage?: boolean;
   userAgent?: string;
 }) {
   const attributes = new Map<string, string>();
@@ -64,7 +66,13 @@ function runBootstrap({
     navigator: { userAgent },
     get sessionStorage() {
       if (blockStorage) throw new Error("blocked");
-      return { getItem: (key: string) => storage[key] ?? null };
+      return {
+        getItem: (key: string) => storage[key] ?? null,
+        setItem: (key: string, value: string) => {
+          if (fullStorage) throw new Error("full");
+          storage[key] = value;
+        },
+      };
     },
   };
   runInNewContext(bootstrapScript, {
@@ -146,6 +154,30 @@ test("Mini App launch or reload hides SSR and waits for the SDK", async () => {
     assert.ok(result.sdk);
     result.scripts[0].onerror?.();
     await result.sdk;
+  }
+});
+
+test("the tab remembers a Mini App by a flag that changes nothing at startup", () => {
+  const storage: Record<string, string> = {};
+  runBootstrap({ hash: "#tgWebAppData=query_id%3Dtest", storage });
+  assert.deepEqual(storage, { "review.telegram.miniapp": "1" });
+
+  const userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)";
+  const reload = runBootstrap({ storage, userAgent });
+  assert.equal(reload.hidesSsr, false);
+  assert.equal(reload.scrollsRoot, true);
+  assert.equal(reload.scripts.length, 0);
+  assert.equal(reload.sdk, undefined);
+
+  const browser: Record<string, string> = { "review.auth.token": "stored-token" };
+  runBootstrap({ hash: "#comments", storage: browser });
+  assert.deepEqual(Object.keys(browser), ["review.auth.token"]);
+
+  for (const broken of [{ blockStorage: true }, { fullStorage: true }]) {
+    const result = runBootstrap({ hash: "#tgWebAppData=query_id%3Dtest", ...broken });
+    assert.equal(result.hidesSsr, true);
+    assert.equal(result.scripts.length, 1);
+    assert.ok(result.sdk);
   }
 });
 

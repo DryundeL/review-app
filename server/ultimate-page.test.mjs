@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test, { mock } from "node:test";
+import { runInNewContext } from "node:vm";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { createServer } from "vite";
 import React, { act } from "react";
@@ -98,6 +100,27 @@ const signIn = async (api, account) => {
   assert.equal(auth.currentAccountId(), account);
 };
 const LATE = /Подтверждения оплаты пока нет\. Если вы уже оплатили/;
+
+const restore = async (persisted) => {
+  const event = new dom.window.Event("pageshow");
+  Object.defineProperty(event, "persisted", { value: persisted });
+  await act(async () => window.dispatchEvent(event));
+  await flush();
+};
+const bootstrapScript = readFileSync(
+  new URL("../public/telegram-bootstrap.js", import.meta.url),
+  "utf8",
+);
+/** Runs the real start script of a document opened with this hash; its SDK never loads. */
+const bootstrap = (hash) =>
+  runInNewContext(bootstrapScript, {
+    window: { location: { hash }, sessionStorage },
+    document: {
+      documentElement: { setAttribute() {} },
+      createElement: () => ({}),
+      head: { appendChild() {} },
+    },
+  });
 
 /**
  * `openInvoice` makes the page run in the Mini App of a client that has it, `sdkFailed` in a
@@ -247,6 +270,24 @@ try {
       assert.ok(link());
       assert.ok(!card());
     });
+  });
+
+  await test("a reload without the launch hash and the SDK is still the Mini App", async () => {
+    for (const locale of ["ru", "en"]) {
+      i18n.setLocaleProvider(() => locale);
+      try {
+        bootstrap("#tgWebAppData=query_id%3Dtest");
+        bootstrap("");
+        await withPage({}, async () => {
+          assert.ok(stars());
+          assert.doesNotMatch(text(), /₽|99|карт|СБП|SBP|\bcard/i);
+        });
+        bootstrap("");
+        await withPage({}, async () => assert.match(text(), /₽/));
+      } finally {
+        i18n.setLocaleProvider(() => "ru");
+      }
+    }
   });
 
   await test("without YooKassa keys the website sells for Stars only", async () => {
@@ -462,12 +503,6 @@ try {
   });
 
   await test("Back from YooKassa to the kept page frees it and checks the status", async () => {
-    const restore = async (persisted) => {
-      const event = new dom.window.Event("pageshow");
-      Object.defineProperty(event, "persisted", { value: persisted });
-      await act(async () => window.dispatchEvent(event));
-      await flush();
-    };
     await withPage({}, async (api) => {
       await accept();
       await click(card());
@@ -492,6 +527,41 @@ try {
       assert.equal(card().getAttribute("aria-busy"), "false");
       assert.equal(card().getAttribute("aria-disabled"), "false");
     });
+  });
+
+  await test("the page kept from before the payment learns that another one waited for it", async () => {
+    for (const waited of [10_000, 61_000])
+      await withPage({}, async (api) => {
+        await accept();
+        await click(card());
+        await flush();
+        // The return address opens a new document, which begins the waiting.
+        const [key] = Object.keys(sessionStorage).filter((name) => /ultimate/.test(name));
+        const mark = JSON.parse(sessionStorage.getItem(key));
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ ...mark, waitingSince: Date.now() }),
+        );
+        await tick(waited);
+        await restore(true);
+
+        if (waited < 60_000) {
+          assert.match(status(), /Ждём подтверждение/);
+          assert.equal(card().getAttribute("aria-disabled"), "true");
+          await tick(48_000);
+          assert.match(status(), /Ждём подтверждение/);
+          await tick(3000);
+        }
+        assert.match(status(), LATE);
+        assert.ok(button(/Проверить ещё раз/));
+        const { asked } = api;
+        await tick(6000);
+        assert.equal(api.asked, asked);
+        api.status = paid("yookassa", 30);
+        await restore(true);
+        assert.match(status(), /Оплачено до/);
+        assert.equal(sessionStorage.getItem(key), null);
+      });
   });
 
   await test("a link that comes after the page is left opens nothing", async () => {
