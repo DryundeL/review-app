@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  cosmetics,
+  noCosmetics,
+  pickCosmetics,
+  unsafeCosmetics,
+} from "../../../shared/lib/cosmeticFixtures.ts";
+import {
   parseCommentText,
   parseCommentsText,
   normalizeCommentBody,
@@ -71,27 +77,6 @@ test("replaceComment swaps an item by id and keeps order", () => {
   const edited = { ...first, body: "Новый текст", editedAt: "2026-12-06T10:15:00Z" };
   assert.deepEqual(replaceComment([first, next], edited), [edited, next]);
 });
-
-const cosmetics = {
-  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
-  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
-  badge: "/storage/gamification/badge_movie.webp",
-};
-const unsafeCosmetics = {
-  avatarFrame: "//evil.test/a.webp",
-  nameplate: "//evil.test/a.webp",
-  badge: "//evil.test/a.webp",
-};
-const pickCosmetics = (author?: {
-  avatarFrame?: string;
-  nameplate?: string;
-  badge?: string;
-}) => ({
-  avatarFrame: author?.avatarFrame,
-  nameplate: author?.nameplate,
-  badge: author?.badge,
-});
-const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
 
 test("comment author cosmetics keep storage images and drop foreign ones", () => {
   const author = (extra: object) =>

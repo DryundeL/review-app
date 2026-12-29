@@ -59,6 +59,20 @@
   white-space: nowrap;
 }
 
+/* The profile is where a long name can be read in full, so here it wraps. */
+.user-header__name :is(.user-name, .user-name__text) {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Kept weaker than AppImage's error rule, which hides a broken badge. */
+.user-header__name .user-name__badge {
+  display: inline-grid;
+  margin-left: 4px;
+  vertical-align: -0.15em;
+}
+
 .user-header__name .app-image.user-name__badge {
   width: 20px;
   height: 20px;

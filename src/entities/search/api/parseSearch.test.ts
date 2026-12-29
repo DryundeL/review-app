@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  cosmetics,
+  noCosmetics,
+  pickCosmetics,
+  unsafeCosmetics,
+} from "../../../shared/lib/cosmeticFixtures.ts";
 import { parseSearchText, parseSearchTrendsText } from "./parseSearch.ts";
 
 test("parses media trends and strips unsafe poster urls", () => {
@@ -130,27 +136,6 @@ test("search preserves direct nested and flat cosmetic URLs without codes", () =
     assert.equal(result?.backdrop, item.backdrop);
   }
 });
-
-const cosmetics = {
-  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
-  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
-  badge: "/storage/gamification/badge_movie.webp",
-};
-const unsafeCosmetics = {
-  avatarFrame: "//evil.test/a.webp",
-  nameplate: "//evil.test/a.webp",
-  badge: "//evil.test/a.webp",
-};
-const pickCosmetics = (author?: {
-  avatarFrame?: string;
-  nameplate?: string;
-  badge?: string;
-}) => ({
-  avatarFrame: author?.avatarFrame,
-  nameplate: author?.nameplate,
-  badge: author?.badge,
-});
-const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
 
 test("authors and reviews keep storage cosmetics and drop foreign ones", () => {
   const hits = (extra: object) => {

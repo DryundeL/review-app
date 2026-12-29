@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  cosmetics,
+  noCosmetics,
+  pickCosmetics,
+  unsafeCosmetics,
+} from "../../../shared/lib/cosmeticFixtures.ts";
 import { parseFollowStateText } from "./parseProfile.ts";
 
 test("follow status validates all three states", () => {
@@ -65,27 +71,6 @@ test("profile accepts direct cosmetic URLs and rejects unsafe paths", async () =
   assert.equal(result.avatarFrame, undefined);
   assert.equal(result.backdrop, undefined);
 });
-
-const cosmetics = {
-  avatarFrame: "/storage/gamification/ultimate_emerald_frame.webp",
-  nameplate: "/storage/gamification/ultimate_emerald_nameplate.webp",
-  badge: "/storage/gamification/badge_movie.webp",
-};
-const unsafeCosmetics = {
-  avatarFrame: "//evil.test/a.webp",
-  nameplate: "//evil.test/a.webp",
-  badge: "//evil.test/a.webp",
-};
-const pickCosmetics = (author?: {
-  avatarFrame?: string;
-  nameplate?: string;
-  badge?: string;
-}) => ({
-  avatarFrame: author?.avatarFrame,
-  nameplate: author?.nameplate,
-  badge: author?.badge,
-});
-const noCosmetics = { avatarFrame: undefined, nameplate: undefined, badge: undefined };
 
 test("follow lists keep storage cosmetics and drop foreign ones", async () => {
   const { parseFollowConnectionListText } = await import("./parseProfile.ts");

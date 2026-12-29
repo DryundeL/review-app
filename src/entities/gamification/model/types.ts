@@ -11,7 +11,7 @@ export type ShopItem = {
   sortOrder: number;
   /** Не продаётся: выдаётся за все достижения. */
   rewardOnly: boolean;
-  /** Доступен только с подпиской Ultimate. */
+  /** Comes only with an Ultimate subscription. */
   ultimateOnly: boolean;
 };
 
