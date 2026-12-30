@@ -17,6 +17,7 @@ import {
 } from "@/entities/search";
 import { useAuthSession } from "@/features/auth";
 import { useFilterFeedStore } from "@/features/filter-feed";
+import { UltimateStrip } from "@/features/promote-ultimate";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, UserAvatar, UserName } from "@/shared/ui";
@@ -114,6 +115,7 @@ export function SearchPage() {
 
       {!searching ? (
         <>
+          <UltimateStrip />
           <div
             className="search-page__tabs"
             role="tablist"

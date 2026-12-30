@@ -151,11 +151,11 @@ test("cosmetic URLs render directly without catalog lookup or changes to photos"
       return renderShop();
     };
     const locked = renderUltimate(false);
-    assert.match(locked, /shop-page__price">Ultimate</);
+    assert.match(locked, /shop-page__price"><svg[^]*?<\/svg>По подписке</);
     assert.match(locked, /<a[^>]*href="\/ultimate"/);
     assert.doesNotMatch(locked, /Надеть|Купить|0 очк/);
     const unlocked = renderUltimate(true);
-    assert.match(unlocked, /shop-page__price">Ultimate</);
+    assert.match(unlocked, /shop-page__price"><svg[^]*?<\/svg>По подписке</);
     assert.match(unlocked, /Надеть/);
     assert.doesNotMatch(unlocked, /href="\/ultimate"/);
     // Equipped before the subscription ended: it can still be taken off.

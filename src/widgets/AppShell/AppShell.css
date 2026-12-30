@@ -24,6 +24,7 @@
 }
 
 .app-shell__header-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,6 +46,11 @@
   height: 33px;
   width: auto;
   aspect-ratio: 3 / 1;
+}
+
+.app-shell__promo {
+  position: absolute;
+  right: var(--space-3);
 }
 
 .app-shell__main {

@@ -23,6 +23,7 @@ Object.assign(globalThis, {
   document: dom.window.document,
   sessionStorage: dom.window.sessionStorage,
   HTMLElement: dom.window.HTMLElement,
+  Image: dom.window.Image,
   Element: dom.window.Element,
   Node: dom.window.Node,
   MutationObserver: dom.window.MutationObserver,
@@ -31,6 +32,8 @@ Object.assign(globalThis, {
 // On import react-query decides by `window` whether it is on a server, where it does not poll.
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 window.matchMedia = () => ({ matches: true });
+
+window.Element.prototype.scrollIntoView = () => {};
 const vite = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   appType: "custom",
@@ -68,7 +71,7 @@ const text = () => document.body.textContent;
 const status = () => document.querySelector('[role="status"]').textContent;
 const button = (label) =>
   [...document.querySelectorAll("button")].find((node) => label.test(node.textContent));
-const stars = () => button(/50 ⭐/);
+const stars = () => button(/^(Подписаться|Subscribe)$/);
 const card = () => button(/99\s₽/);
 const link = () => document.querySelector(`a[href="${INVOICE}"]`);
 const click = (node) => act(async () => node.click());
@@ -212,7 +215,7 @@ try {
   await test("the website sells for Stars and by card, only after the terms are accepted", async () => {
     await withPage({}, async (api) => {
       assert.match(text(), /50 ⭐ каждые 30 дней/);
-      assert.match(text(), /Обзоры до 50\s000 символов/);
+      assert.match(text(), /50\s000 символов/);
       assert.match(text(), /99\s₽ один раз за 30 дней/);
       assert.match(text(), /в течение 7 дней/);
       assert.equal(stars().disabled, true);
@@ -247,7 +250,10 @@ try {
                 text(),
                 /₽|RUB|99|карт|СБП|SBP|\bcard|YooKassa|сайт|website/i,
               );
-            assert.match(text(), locale === "ru" ? /50 ⭐ каждые/ : /50 ⭐ every/);
+            assert.match(
+              text(),
+              locale === "ru" ? /50 (⭐|Stars) каждые/ : /50 (⭐|Stars) every/,
+            );
             check();
             if (!stars()) return;
             await click(document.querySelector('input[type="checkbox"]'));

@@ -1,0 +1,127 @@
+.ultimate-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-gold) 10%, transparent);
+  color: var(--color-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* The touch area is 44px high, the mark itself is smaller. */
+.ultimate-pill::after {
+  position: absolute;
+  inset: -8px 0;
+  content: "";
+}
+
+.ultimate-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  background-image:
+    linear-gradient(90deg, rgb(10 12 11 / 90%), rgb(10 12 11 / 55%)),
+    var(--ultimate-banner);
+  background-position: center 20%;
+  background-size: cover;
+}
+
+.ultimate-banner__avatar.user-avatar-frame {
+  width: 52px;
+  height: 52px;
+  margin-left: 6px;
+}
+
+.ultimate-banner__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ultimate-banner__name {
+  padding-right: 28px;
+  font-weight: 700;
+}
+
+.ultimate-banner p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.ultimate-banner__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-gold);
+  color: var(--color-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ultimate-banner__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.ultimate-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-gold) 8%, transparent);
+  color: var(--color-gold);
+}
+
+.ultimate-strip > svg {
+  flex-shrink: 0;
+}
+
+.ultimate-strip__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.ultimate-strip strong {
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+
+.ultimate-pill:focus-visible,
+.ultimate-strip:focus-visible,
+.ultimate-banner__link:focus-visible,
+.ultimate-banner__close:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}

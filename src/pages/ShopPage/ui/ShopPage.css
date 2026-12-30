@@ -172,6 +172,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.shop-page__price:has(svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-gold);
+  font-weight: 700;
+}
+
 .shop-page__actions {
   margin-top: auto;
 }

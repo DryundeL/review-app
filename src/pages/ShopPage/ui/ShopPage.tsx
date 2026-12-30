@@ -11,8 +11,9 @@ import {
   type ShopItem,
   type ShopItemKind,
 } from "@/entities/gamification";
-import { fetchUltimate, ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
+import { fetchUltimate, GemIcon, ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
 import { refreshSessionProfile } from "@/features/auth";
+import { UltimateShopBanner } from "@/features/promote-ultimate";
 import { ApiError } from "@/shared/api";
 import { AppImage, Button } from "@/shared/ui";
 import "./ShopPage.css";
@@ -160,6 +161,10 @@ export function ShopPage() {
         </details>
       </header>
 
+      <UltimateShopBanner
+        count={catalogQuery.data.items.filter((item) => item.ultimateOnly).length}
+      />
+
       {actionError ? (
         <p className="shop-page__error" role="alert">
           {messageFromError(actionError, equipMutation.variables?.ultimateOnly)}
@@ -214,11 +219,16 @@ export function ShopPage() {
                     <div className="shop-page__meta">
                       <span className="shop-page__title">{item.title}</span>
                       <span className="shop-page__price">
-                        {item.rewardOnly
-                          ? tr("За все достижения", "For all achievements")
-                          : item.ultimateOnly
-                            ? "Ultimate"
-                            : `${item.price} ${tr("очк.", "pts")}`}
+                        {item.rewardOnly ? (
+                          tr("За все достижения", "For all achievements")
+                        ) : item.ultimateOnly ? (
+                          <>
+                            <GemIcon size={14} />
+                            {tr("По подписке", "Subscription")}
+                          </>
+                        ) : (
+                          `${item.price} ${tr("очк.", "pts")}`
+                        )}
                       </span>
                     </div>
                     <div className="shop-page__actions">

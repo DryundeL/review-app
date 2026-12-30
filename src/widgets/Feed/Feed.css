@@ -173,6 +173,17 @@
   padding: 0;
 }
 
+.feed__promo:empty {
+  display: none;
+}
+
+/* The right column shows the same card, see .app-shell--rail. */
+@media (min-width: 1280px) {
+  .feed__promo {
+    display: none;
+  }
+}
+
 .feed-item {
   display: flex;
   flex-direction: column;

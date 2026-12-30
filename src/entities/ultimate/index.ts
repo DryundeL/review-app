@@ -1,6 +1,13 @@
 export type { UltimateStatus } from "./model/types";
 export { reviewBodyLimit } from "./model/reviewLimit";
 export {
+  ULTIMATE_BADGE_TYPES,
+  ultimateBadgeImage,
+  ultimateSetImages,
+  type UltimateSet,
+} from "./model/cosmetics";
+export { GemIcon } from "./ui/GemIcon";
+export {
   createCardCheckout,
   createStarsInvoice,
   fetchUltimate,

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { fetchSearchTrends, type SearchTrendsTab } from "@/entities/search";
 import { useAuthSession } from "@/features/auth";
+import { UltimateCard } from "@/features/promote-ultimate";
 import { mediaTypeLabel } from "@/shared/types";
 import { MediaPoster, UserAvatar, UserName } from "@/shared/ui";
 import "./RightRail.css";
@@ -29,6 +30,7 @@ function useTrends<T extends SearchTrendsTab>(tab: T, limit = 10) {
 export function RightRail() {
   return (
     <aside className="right-rail" aria-label={tr("Рекомендации", "Recommendations")}>
+      <UltimateCard />
       <PopularMedia />
       <SuggestedAuthors />
     </aside>

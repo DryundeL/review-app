@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import {
   createCardCheckout,
   createStarsInvoice,
@@ -21,6 +22,7 @@ import {
   waitLeftMs,
   type StartedPayment,
 } from "../model/startedPayment";
+import { Perks, TryOn } from "./UltimateShowcase";
 import "./UltimatePage.css";
 
 const POLL_MS = 2_000;
@@ -133,6 +135,12 @@ export function UltimatePage() {
     if (invoiceUrl) invoiceRef.current?.focus();
   }, [invoiceUrl]);
 
+  // The page is long, and the buttons are at its bottom: the answer to them must be seen.
+  const answered = waiting || showLate || alreadyPaid;
+  useEffect(() => {
+    if (answered) statusRef.current?.scrollIntoView({ block: "center" });
+  }, [answered]);
+
   // The focused button may disappear together with its block.
   useEffect(() => {
     if (canBuy) return () => rescueFocus(statusRef);
@@ -216,81 +224,106 @@ export function UltimatePage() {
 
   return (
     <section ref={contentRef} className="ultimate-page screen">
-      <header className="ultimate-page__head">
-        <h1>review-hub ultimate</h1>
-        <p className="ultimate-page__price">
-          {tr(`${price} каждые 30 дней`, `${price} every 30 days`)}
-        </p>
-      </header>
+      <TryOn>
+        <header className="ultimate-page__head">
+          <h1>review-hub ultimate</h1>
+          <p className="ultimate-page__muted">
+            {tr(
+              "Выделите свой профиль и обзоры",
+              "Make your profile and reviews stand out",
+            )}
+          </p>
+        </header>
 
-      <ul className="ultimate-page__perks">
-        {perks().map((perk) => (
-          <li key={perk}>
-            <CheckIcon />
-            {perk}
-          </li>
-        ))}
-      </ul>
-
-      <div className="ultimate-page__state">
-        <div
-          ref={statusRef}
-          className="ultimate-page__status"
-          role="status"
-          tabIndex={-1}
-        >
+        <div className="ultimate-page__state">
+          <div
+            ref={statusRef}
+            className="ultimate-page__status"
+            role="status"
+            tabIndex={-1}
+          >
+            {status.active ? (
+              <p className="ultimate-page__until">
+                {canBuyStars
+                  ? tr(
+                      `Оплаченный срок закончился ${formatDate(paidUntil)}`,
+                      `The paid period ended on ${formatDate(paidUntil)}`,
+                    )
+                  : tr(
+                      `Оплачено до ${formatDate(paidUntil)}`,
+                      `Paid until ${formatDate(paidUntil)}`,
+                    )}
+              </p>
+            ) : null}
+            {waiting ? (
+              <p>{tr("Ждём подтверждение оплаты…", "Waiting for the payment…")}</p>
+            ) : showLate ? (
+              <p>
+                {tr(
+                  "Подтверждения оплаты пока нет. Если вы уже оплатили, второй раз платить не нужно: подтверждение может прийти позже.",
+                  "The payment is not confirmed yet. If you have already paid, do not pay again: the confirmation may come later.",
+                )}
+              </p>
+            ) : canBuyStars && invoiceUrl ? (
+              <p>
+                {tr(
+                  "Счёт готов. Откройте его в Telegram, а после оплаты вернитесь на эту страницу.",
+                  "The invoice is ready. Open it in Telegram and come back to this page after you pay.",
+                )}
+              </p>
+            ) : null}
+            {alreadyPaid && canBuy ? (
+              <p>
+                {tr(
+                  "Ultimate уже оплачен, платить сейчас не нужно.",
+                  "Ultimate is already paid, no need to pay now.",
+                )}
+              </p>
+            ) : null}
+          </div>
+          {showLate ? (
+            <Button variant="secondary" onClick={() => startWaiting(started)}>
+              {tr("Проверить ещё раз", "Check again")}
+            </Button>
+          ) : null}
           {status.active ? (
-            <p className="ultimate-page__until">
-              {canBuyStars
-                ? tr(
-                    `Оплаченный срок закончился ${formatDate(paidUntil)}`,
-                    `The paid period ended on ${formatDate(paidUntil)}`,
-                  )
-                : tr(
-                    `Оплачено до ${formatDate(paidUntil)}`,
-                    `Paid until ${formatDate(paidUntil)}`,
-                  )}
+            <p className="ultimate-page__muted">
+              {activeHint(status, canBuyStars, cardPrice !== null)}
             </p>
           ) : null}
-          {waiting ? (
-            <p>{tr("Ждём подтверждение оплаты…", "Waiting for the payment…")}</p>
-          ) : showLate ? (
-            <p>
-              {tr(
-                "Подтверждения оплаты пока нет. Если вы уже оплатили, второй раз платить не нужно: подтверждение может прийти позже.",
-                "The payment is not confirmed yet. If you have already paid, do not pay again: the confirmation may come later.",
-              )}
-            </p>
-          ) : canBuyStars && invoiceUrl ? (
-            <p>
-              {tr(
-                "Счёт готов. Откройте его в Telegram, а после оплаты вернитесь на эту страницу.",
-                "The invoice is ready. Open it in Telegram and come back to this page after you pay.",
-              )}
-            </p>
-          ) : null}
-          {alreadyPaid && canBuy ? (
-            <p>
-              {tr(
-                "Ultimate уже оплачен, платить сейчас не нужно.",
-                "Ultimate is already paid, no need to pay now.",
-              )}
-            </p>
+          {status.active ? (
+            <Button asChild variant="secondary">
+              <Link to="/shop">{tr("Надеть в магазине", "Put it on in the shop")}</Link>
+            </Button>
           ) : null}
         </div>
-        {showLate ? (
-          <Button variant="secondary" onClick={() => startWaiting(started)}>
-            {tr("Проверить ещё раз", "Check again")}
-          </Button>
-        ) : null}
-        {status.active ? (
-          <p className="ultimate-page__muted">
-            {activeHint(status, canBuyStars, cardPrice !== null)}
-          </p>
-        ) : null}
-      </div>
+      </TryOn>
 
-      <Terms status={status} cardPrice={cardPrice} />
+      <Perks />
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Вопросы", "Questions")}</h2>
+        <details className="ultimate-page__terms">
+          <summary>{tr("Как отменить подписку?", "How do I cancel?")}</summary>
+          <p>{cancelTerm()}</p>
+          {cardPrice ? <p>{cardTerm(cardPrice)}</p> : null}
+        </details>
+        <details className="ultimate-page__terms">
+          <summary>
+            {tr("Что будет, когда она закончится?", "What happens when it ends?")}
+          </summary>
+          <p>{endTerm()}</p>
+        </details>
+        <Terms status={status} cardPrice={cardPrice} />
+        <a
+          className="ultimate-page__support"
+          href={status.supportUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {tr("Поддержка", "Support")}
+        </a>
+      </section>
 
       {canBuy ? (
         <div className="ultimate-page__buy">
@@ -302,23 +335,33 @@ export function UltimatePage() {
             />
             {tr("Принимаю условия подписки", "I have read and accept the terms")}
           </label>
-          {!canBuyStars ? null : accepted && invoiceUrl ? (
-            <Button asChild className="ultimate-page__pay">
-              <a
-                ref={invoiceRef}
-                href={invoiceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => rememberPayment(paidUntil)}
-              >
-                {tr("Открыть в Telegram", "Open in Telegram")}
-              </a>
-            </Button>
-          ) : (
-            <Button {...buttonProps("stars")}>
-              {tr(`Подписаться за ${price}`, `Subscribe for ${price}`)}
-            </Button>
-          )}
+          {canBuyStars ? (
+            <div className="ultimate-page__stars">
+              <p className="ultimate-page__price">
+                <strong>{price}</strong> {tr("каждые 30 дней", "every 30 days")}
+              </p>
+              {accepted && invoiceUrl ? (
+                <Button asChild className="ultimate-page__pay ultimate-page__pay--main">
+                  <a
+                    ref={invoiceRef}
+                    href={invoiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => rememberPayment(paidUntil)}
+                  >
+                    {tr("Открыть в Telegram", "Open in Telegram")}
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  {...buttonProps("stars")}
+                  className="ultimate-page__pay ultimate-page__pay--main"
+                >
+                  {tr("Подписаться", "Subscribe")}
+                </Button>
+              )}
+            </div>
+          ) : null}
           {canBuyCard && cardPrice ? (
             <Button {...buttonProps("card")} variant="secondary">
               {tr(
@@ -327,33 +370,42 @@ export function UltimatePage() {
               )}
             </Button>
           ) : null}
+          {error ? <PayError>{error}</PayError> : null}
         </div>
+      ) : error ? (
+        <PayError>{error}</PayError>
       ) : null}
-      {error ? (
-        <p className="ultimate-page__error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <a
-        className="ultimate-page__support"
-        href={status.supportUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {tr("Поддержка", "Support")}
-      </a>
     </section>
   );
 }
 
-function perks(): string[] {
-  return [
-    tr("Рамки, фоны и подложки Ultimate", "Ultimate frames, backgrounds and backdrops"),
-    tr("Плашка за ником", "A nameplate behind your nickname"),
-    tr("Значок: один из 14", "A badge: one of 14"),
-    tr("Обзоры до 50 000 символов", "Reviews up to 50,000 characters"),
-  ];
+function PayError({ children }: { children: string }) {
+  return (
+    <p className="ultimate-page__error" role="alert">
+      {children}
+    </p>
+  );
+}
+
+function cancelTerm(): string {
+  return tr(
+    "Отмена в Telegram: Настройки → Мои звёзды → подписка. Доступ сохраняется до конца оплаченного периода.",
+    "Cancelling in Telegram: Settings → My Stars → the subscription. Access stays until the end of the paid period.",
+  );
+}
+
+function cardTerm(cardPrice: NonNullable<UltimateStatus["cardPrice"]>): string {
+  return tr(
+    `Картой или через СБП: ${formatPrice(cardPrice)} один раз за 30 дней. Такая оплата не продлевается сама, отменять её не нужно.`,
+    `By card or SBP: ${formatPrice(cardPrice)} once for 30 days. This payment does not renew itself, there is nothing to cancel.`,
+  );
+}
+
+function endTerm(): string {
+  return tr(
+    "После окончания: оформление Ultimate скрывается и вернётся после новой оплаты. Опубликованные длинные обзоры остаются, но сохранить их правку можно только в пределах 20 000 символов.",
+    "After it ends: Ultimate cosmetics are hidden and come back after a new payment. Published long reviews stay, but an edit can only be saved within 20,000 characters.",
+  );
 }
 
 function activeHint(status: UltimateStatus, ended: boolean, byCard: boolean): string {
@@ -393,7 +445,7 @@ function Terms({
 }) {
   return (
     <details className="ultimate-page__terms">
-      <summary>{tr("Условия", "Terms")}</summary>
+      <summary>{tr("Условия подписки", "Subscription terms")}</summary>
       <p>
         {tr(
           "Что входит: особые фоны, рамки и подложки, плашка за ником, значок и обзоры до 50 000 символов.",
@@ -406,26 +458,9 @@ function Terms({
           `Price: ${status.priceStars} Stars every 30 days until you cancel.`,
         )}
       </p>
-      <p>
-        {tr(
-          "Отмена в Telegram: Настройки → Мои звёзды → подписка. Доступ сохраняется до конца оплаченного периода.",
-          "Cancelling in Telegram: Settings → My Stars → the subscription. Access stays until the end of the paid period.",
-        )}
-      </p>
-      {cardPrice ? (
-        <p>
-          {tr(
-            `Картой или через СБП: ${formatPrice(cardPrice)} один раз за 30 дней. Такая оплата не продлевается сама, отменять её не нужно.`,
-            `By card or SBP: ${formatPrice(cardPrice)} once for 30 days. This payment does not renew itself, there is nothing to cancel.`,
-          )}
-        </p>
-      ) : null}
-      <p>
-        {tr(
-          "После окончания: оформление Ultimate скрывается и вернётся после новой оплаты. Опубликованные длинные обзоры остаются, но сохранить их правку можно только в пределах 20 000 символов.",
-          "After it ends: Ultimate cosmetics are hidden and come back after a new payment. Published long reviews stay, but an edit can only be saved within 20,000 characters.",
-        )}
-      </p>
+      <p>{cancelTerm()}</p>
+      {cardPrice ? <p>{cardTerm(cardPrice)}</p> : null}
+      <p>{endTerm()}</p>
       <p>
         {tr(
           "Возврат: по запросу в течение 7 дней после оплаты.",
@@ -439,21 +474,6 @@ function Terms({
         </a>
       </p>
     </details>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="m5 12.5 4.5 4.5L19 7.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

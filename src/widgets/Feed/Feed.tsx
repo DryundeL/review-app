@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { listFeed, type FeedItem, type FeedSort } from "@/entities/review";
 import { fetchReviewTypes, type ReviewType } from "@/entities/settings";
 import { useAuthSession } from "@/features/auth";
 import { setFeedFilterOwner, useFilterFeedStore } from "@/features/filter-feed";
+import { UltimateCard } from "@/features/promote-ultimate";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { getScrollRoot } from "@/shared/lib/pageScroll";
 import { AppImage, Button, Modal } from "@/shared/ui";
@@ -15,6 +16,9 @@ import "./Feed.css";
 import { tr } from "@/shared/i18n";
 
 const PAGE_SIZE = 20;
+
+/** The Ultimate offer follows this many posts. */
+const POSTS_BEFORE_PROMO = 3;
 
 const SORT_OPTIONS: { value: FeedSort; label: () => string }[] = [
   { value: "new", label: () => tr("Новые", "Newest") },
@@ -326,12 +330,19 @@ export function Feed() {
 
       {items.length > 0 ? (
         <ul className="feed__list">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const id = feedItemId(item);
             return (
-              <li key={id} data-reveal-id={id}>
-                <FeedCard item={item} viewerId={profile?.id ?? null} />
-              </li>
+              <Fragment key={id}>
+                <li data-reveal-id={id}>
+                  <FeedCard item={item} viewerId={profile?.id ?? null} />
+                </li>
+                {index === Math.min(POSTS_BEFORE_PROMO, items.length) - 1 ? (
+                  <li className="feed__promo">
+                    <UltimateCard />
+                  </li>
+                ) : null}
+              </Fragment>
             );
           })}
         </ul>

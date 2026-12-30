@@ -1,0 +1,197 @@
+import { useState, type ReactNode } from "react";
+import {
+  ULTIMATE_BADGE_TYPES,
+  ultimateBadgeImage,
+  ultimateSetImages,
+  type UltimateSet,
+} from "@/entities/ultimate";
+import type { RemoteReviewAuthor, RemoteReviewSummary } from "@/entities/review";
+import { useAuthSession } from "@/features/auth";
+import { intlLocale, tr } from "@/shared/i18n";
+import { MAX_REVIEW_BODY, MAX_ULTIMATE_REVIEW_BODY } from "@/shared/lib/reviewBody";
+import { mediaTypeLabel } from "@/shared/types";
+import { AppImage, UserAvatar, UserName } from "@/shared/ui";
+import { FeedReviewItem } from "@/widgets/Feed";
+import "./UltimateShowcase.css";
+
+const SETS = [
+  "emerald",
+  "sapphire",
+  "amethyst",
+] as const satisfies readonly UltimateSet[];
+const SET_BADGE = { emerald: "book", sapphire: "movie", amethyst: "game" } as const;
+
+function setName(set: UltimateSet): string {
+  switch (set) {
+    case "emerald":
+      return tr("Изумруд", "Emerald");
+    case "sapphire":
+      return tr("Сапфир", "Sapphire");
+    case "amethyst":
+      return tr("Аметист", "Amethyst");
+  }
+}
+
+/** The person's own name, avatar and review in a chosen set; `children` go between the two. */
+export function TryOn({ children }: { children: ReactNode }) {
+  const { profile } = useAuthSession();
+  const [set, setSet] = useState<UltimateSet>("sapphire");
+  const images = ultimateSetImages(set);
+  const badge = ultimateBadgeImage(SET_BADGE[set]);
+  const username = profile?.username || profile?.firstName || "review-hub";
+  const label = profile?.username ? `@${username}` : username;
+  const author: RemoteReviewAuthor = {
+    id: profile?.id ?? "",
+    username,
+    isFollowing: false,
+    photoUrl: profile?.photoUrl,
+  };
+
+  return (
+    <>
+      <div
+        className="ultimate-hero"
+        // The pictures are dark in both themes.
+        data-theme="dark"
+        style={{ ["--ultimate-hero" as string]: `url("${images.background}")` }}
+      >
+        <UserAvatar
+          className="ultimate-hero__avatar"
+          label={username}
+          photoUrl={profile?.photoUrl}
+          frameUrl={images.avatarFrame}
+        />
+        <UserName
+          className="ultimate-hero__name"
+          nameplate={images.nameplate}
+          badge={badge}
+        >
+          {label}
+        </UserName>
+        <fieldset className="ultimate-hero__sets">
+          <legend>{tr("Примерка на вашем профиле", "Try it on your profile")}</legend>
+          {SETS.map((name) => (
+            <label
+              key={name}
+              className={`ultimate-hero__set ultimate-hero__set--${name}`}
+            >
+              <input
+                type="radio"
+                name="ultimate-set"
+                checked={set === name}
+                onChange={() => setSet(name)}
+              />
+              <span className="sr-only">{setName(name)}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+
+      {children}
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Ваши обзоры в ленте", "Your reviews in the feed")}</h2>
+        <h3>{tr("Без подписки", "Without a subscription")}</h3>
+        <SampleReview author={author} />
+        <h3 className="ultimate-page__gold">{tr("С Ultimate", "With Ultimate")}</h3>
+        <SampleReview author={{ ...author, ...images, badge }} />
+      </section>
+    </>
+  );
+}
+
+/** A picture of a feed post: the review does not exist, so nothing in it can be pressed. */
+function SampleReview({ author }: { author: RemoteReviewAuthor }) {
+  const review: RemoteReviewSummary = {
+    id: "sample",
+    authorId: author.id,
+    author,
+    mediaObject: { id: "sample", title: tr("Матрица", "The Matrix"), type: "movie" },
+    title: tr("Почему стоит посмотреть", "Why it is worth watching"),
+    rating: 9,
+    status: "published",
+    hasSpoilers: false,
+    likesCount: 24,
+    dislikesCount: 1,
+    viewsCount: 180,
+    commentsCount: 6,
+  };
+  return (
+    <div inert>
+      <FeedReviewItem review={review} viewerId={author.id} />
+    </div>
+  );
+}
+
+export function Perks() {
+  return (
+    <>
+      <section className="ultimate-page__section">
+        <h2>
+          {tr(
+            "Три набора: рамка, фон, подложка, плашка",
+            "Three sets: frame, background, backdrop, nameplate",
+          )}
+        </h2>
+        <ul className="ultimate-sets">
+          {SETS.map((set) => {
+            const { backdrop, avatarFrame } = ultimateSetImages(set);
+            return (
+              <li
+                key={set}
+                data-theme="dark"
+                style={{ backgroundImage: `url("${backdrop}")` }}
+              >
+                <AppImage src={avatarFrame} alt="" loading="lazy" objectFit="contain" />
+                {setName(set)}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Значок у ника: один из 14", "A badge by your name: one of 14")}</h2>
+        <ul className="ultimate-badges">
+          {ULTIMATE_BADGE_TYPES.map((type) => (
+            <li key={type}>
+              <AppImage
+                src={ultimateBadgeImage(type)}
+                alt={mediaTypeLabel(type)}
+                title={mediaTypeLabel(type)}
+                loading="lazy"
+                objectFit="contain"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Обзоры в 2,5 раза длиннее", "Reviews 2.5 times longer")}</h2>
+        <dl className="ultimate-length">
+          <LengthRow label={tr("Без подписки", "Without")} characters={MAX_REVIEW_BODY} />
+          <LengthRow label="Ultimate" characters={MAX_ULTIMATE_REVIEW_BODY} />
+        </dl>
+      </section>
+    </>
+  );
+}
+
+function LengthRow({ label, characters }: { label: string; characters: number }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <span
+          className="ultimate-length__bar"
+          style={{ width: `${(characters / MAX_ULTIMATE_REVIEW_BODY) * 100}%` }}
+          aria-hidden
+        />
+        <span>
+          {characters.toLocaleString(intlLocale())} {tr("символов", "characters")}
+        </span>
+      </dd>
+    </div>
+  );
+}

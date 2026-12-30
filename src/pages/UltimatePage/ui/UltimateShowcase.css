@@ -1,0 +1,158 @@
+.ultimate-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 92px var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg);
+  background-image:
+    linear-gradient(transparent 100px, rgb(10 12 11 / 85%) 215px), var(--ultimate-hero);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: auto max(100%, 320px);
+}
+
+.ultimate-hero__avatar.user-avatar-frame {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+}
+
+.ultimate-hero__avatar .user-avatar--fallback {
+  font-size: 2.25rem;
+}
+
+.ultimate-hero__name {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.ultimate-hero__name .app-image.user-name__badge {
+  width: 24px;
+  height: 24px;
+}
+
+.ultimate-hero__sets {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ultimate-hero__sets legend {
+  width: 100%;
+  padding: 0;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.ultimate-hero__set {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+}
+
+.ultimate-hero__set input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  background: var(--set-color);
+  transform: rotate(45deg);
+  cursor: pointer;
+  appearance: none;
+}
+
+.ultimate-hero__set input:checked {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.ultimate-hero__set input:focus-visible {
+  box-shadow: 0 0 0 9px rgb(255 255 255 / 30%);
+}
+
+.ultimate-hero__set--emerald {
+  --set-color: #1d8f62;
+}
+
+.ultimate-hero__set--sapphire {
+  --set-color: #2b6fd4;
+}
+
+.ultimate-hero__set--amethyst {
+  --set-color: #8a3cc0;
+}
+
+.ultimate-sets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ultimate-sets li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  background-size: cover;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ultimate-sets .app-image {
+  width: min(100%, 96px);
+  aspect-ratio: 1;
+  background: transparent;
+}
+
+.ultimate-badges {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ultimate-badges .app-image {
+  width: 100%;
+  max-width: 56px;
+  aspect-ratio: 1;
+  background: transparent;
+}
+
+.ultimate-length {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ultimate-length dt {
+  color: var(--color-muted);
+}
+
+.ultimate-length dd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.ultimate-length__bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-muted);
+  order: 1;
+}
+
+.ultimate-length div:last-child .ultimate-length__bar {
+  background: var(--color-gold);
+}
