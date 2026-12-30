@@ -99,7 +99,8 @@
   color: var(--color-accent);
 }
 
-.remote-review__spoiler-flag {
+.remote-review__spoiler-flag,
+.remote-review__unpublished {
   color: var(--color-gold);
   font-size: 0.7rem;
   font-weight: 600;

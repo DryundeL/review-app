@@ -103,7 +103,7 @@ export function RemoteReviewCard({
             </span>
 
             {review.hasUnpublishedChanges ? (
-              <span className="remote-review__status">
+              <span className="remote-review__unpublished">
                 {tr("Есть неопубликованные правки", "Has unpublished changes")}
               </span>
             ) : null}
