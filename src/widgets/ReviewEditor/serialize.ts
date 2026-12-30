@@ -22,8 +22,14 @@ const tags: Record<string, string> = {
   strike: "s",
 };
 
+/** The same entities as review-api writes: a difference would reload the text and move the cursor. */
 function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&#34;")
+    .replace(/'/g, "&#39;");
 }
 
 export function editorDocToBody(doc: JSONContent | null | undefined): string {

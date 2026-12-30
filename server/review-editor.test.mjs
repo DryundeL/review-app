@@ -348,7 +348,11 @@ try {
       api.writes.push(path);
       if (api.write) return api.write();
       const sent = options.body ? JSON.parse(options.body) : {};
-      return Response.json({ ...stored, ...sent, revision: 8 });
+      // review-api stores quotes in the text as entities.
+      const body = sent.body?.replace(/(?<=>)[^<]+/g, (part) =>
+        part.replaceAll('"', "&#34;").replaceAll("'", "&#39;"),
+      );
+      return Response.json({ ...stored, ...sent, ...(body && { body }), revision: 8 });
     };
     try {
       tokens.setAccessToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln");
@@ -607,6 +611,21 @@ try {
         delete globalThis.createImageBitmap;
       },
     );
+  });
+  await test("saving a text with quotes leaves the cursor where the person writes", async () => {
+    await withUltimateEditor({ active: true }, async (api) => {
+      const { editor } = document.querySelector(".ProseMirror");
+      // The cursor stands in the first paragraph before the autosave answers.
+      await act(async () => {
+        editor.commands.setContent(`<p>Don't "stop"</p><p>end</p>`, true);
+        editor.commands.setTextSelection(4);
+      });
+      await pause(2800);
+      assert.equal(api.writes.length, 1);
+      assert.match(document.body.textContent, /Сохранено/);
+      assert.equal(editor.state.selection.from, 4);
+      assert.equal(editorText(), `Don't "stop"end`);
+    });
   });
   await test("a photo refusal keeps the text and saves it once the subscription is back", async () => {
     const write = refuse("ultimate_required");
