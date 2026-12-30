@@ -8,6 +8,7 @@ import {
   ULTIMATE_QUERY_KEY,
   type UltimateStatus,
 } from "@/entities/ultimate";
+import { SIGN_IN_HERE, useAuthSession } from "@/features/auth";
 import { ApiError } from "@/shared/api";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { intlLocale, tr } from "@/shared/i18n";
@@ -32,6 +33,12 @@ const PREPAY_MS = 3 * 24 * 60 * 60 * 1000;
 type Method = "stars" | "card";
 
 export function UltimatePage() {
+  const account = useAuthSession().profile?.id;
+  // A started payment and an invoice belong to one account.
+  return <Offer key={account ?? "guest"} guest={!account} />;
+}
+
+function Offer({ guest }: { guest: boolean }) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
 
@@ -46,7 +53,8 @@ export function UltimatePage() {
   const [late, setLate] = useState(() => started !== null && waitLeftMs(started) <= 0);
 
   const statusQuery = useQuery({
-    queryKey: ULTIMATE_QUERY_KEY,
+    // The answer to a guest must not greet the subscriber who signs in.
+    queryKey: guest ? [...ULTIMATE_QUERY_KEY, "guest"] : ULTIMATE_QUERY_KEY,
     queryFn: ({ signal }) => fetchUltimate(signal),
     // A status cached before the payment would offer to pay again.
     refetchOnMount: "always",
@@ -61,9 +69,10 @@ export function UltimatePage() {
   const showLate = unconfirmed && late;
 
   const now = Date.now();
-  const canBuyStars = Boolean(status) && paidUntil <= now;
+  const canBuyStars = !guest && Boolean(status) && paidUntil <= now;
   const cardPrice = isInsideTelegram() ? null : (status?.cardPrice ?? null);
   const canBuyCard =
+    !guest &&
     cardPrice !== null &&
     (canBuyStars || (status?.provider === "yookassa" && paidUntil <= now + PREPAY_MS));
   const canBuy = canBuyStars || canBuyCard;
@@ -325,7 +334,27 @@ export function UltimatePage() {
         </a>
       </section>
 
-      {canBuy ? (
+      {guest ? (
+        <div className="ultimate-page__buy">
+          <div className="ultimate-page__stars">
+            <p className="ultimate-page__price">
+              <strong>{price}</strong> {tr("каждые 30 дней", "every 30 days")}
+              {cardPrice ? (
+                <>
+                  <br />
+                  {cardOffer(cardPrice)}
+                </>
+              ) : null}
+            </p>
+            <Button asChild className="ultimate-page__pay ultimate-page__pay--main">
+              {/* A link to the same address replaces the entry by default, and Back would skip the page. */}
+              <Link to="/ultimate" state={SIGN_IN_HERE} replace={false}>
+                {tr("Войти, чтобы подписаться", "Sign in to subscribe")}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      ) : canBuy ? (
         <div className="ultimate-page__buy">
           <label className="ultimate-page__accept">
             <input
@@ -364,10 +393,7 @@ export function UltimatePage() {
           ) : null}
           {canBuyCard && cardPrice ? (
             <Button {...buttonProps("card")} variant="secondary">
-              {tr(
-                `${formatPrice(cardPrice)} за 30 дней: карта или СБП`,
-                `${formatPrice(cardPrice)} for 30 days: card or SBP`,
-              )}
+              {cardOffer(cardPrice)}
             </Button>
           ) : null}
           {error ? <PayError>{error}</PayError> : null}
@@ -391,6 +417,13 @@ function cancelTerm(): string {
   return tr(
     "Отмена в Telegram: Настройки → Мои звёзды → подписка. Доступ сохраняется до конца оплаченного периода.",
     "Cancelling in Telegram: Settings → My Stars → the subscription. Access stays until the end of the paid period.",
+  );
+}
+
+function cardOffer(cardPrice: NonNullable<UltimateStatus["cardPrice"]>): string {
+  return tr(
+    `${formatPrice(cardPrice)} за 30 дней: карта или СБП`,
+    `${formatPrice(cardPrice)} for 30 days: card or SBP`,
   );
 }
 

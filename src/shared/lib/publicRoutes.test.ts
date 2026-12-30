@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isClientOnlyPath, isPublicPath } from "./publicRoutes.ts";
+import { isClientOnlyPath, isPublicPath, requiresLogin } from "./publicRoutes.ts";
 
 test("only guest-readable pages are public", () => {
   for (const path of [
@@ -61,6 +61,24 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/battles/new",
   ])
     assert.equal(isClientOnlyPath(path), true);
-  for (const path of ["/", "/unknown", "/ultimate/extra", "/reviews/id", "/profiles/id", "/lists", "/list-templates/id", "/battles", "/battles/id"])
+  for (const path of [
+    "/",
+    "/unknown",
+    "/ultimate/extra",
+    "/reviews/id",
+    "/profiles/id",
+    "/lists",
+    "/list-templates/id",
+    "/battles",
+    "/battles/id",
+  ])
     assert.equal(isClientOnlyPath(path), false);
+});
+
+test("a guest reads about the subscription without signing in", () => {
+  assert.equal(requiresLogin("/ultimate"), false);
+  for (const path of ["/profile", "/shop", "/create", "/battles/new", "/my-lists"])
+    assert.equal(requiresLogin(path), true, path);
+  for (const path of ["/", "/search", "/unknown"])
+    assert.equal(requiresLogin(path), false, path);
 });

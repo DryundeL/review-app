@@ -70,7 +70,11 @@ export function TryOn({ children }: { children: ReactNode }) {
           {label}
         </UserName>
         <fieldset className="ultimate-hero__sets">
-          <legend>{tr("Примерка на вашем профиле", "Try it on your profile")}</legend>
+          <legend>
+            {profile
+              ? tr("Примерка на вашем профиле", "Try it on your profile")
+              : tr("Примерка", "Try it on")}
+          </legend>
           {SETS.map((name) => (
             <label
               key={name}

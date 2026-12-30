@@ -143,6 +143,7 @@
   width: 100%;
   padding-block: var(--space-2);
   text-decoration: none;
+  text-align: center;
 }
 
 .ultimate-page__stars .ultimate-page__pay--main {

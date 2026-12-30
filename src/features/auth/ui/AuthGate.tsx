@@ -1,10 +1,11 @@
-import { isClientOnlyPath } from "@/shared/lib/publicRoutes";
+import { requiresLogin } from "@/shared/lib/publicRoutes";
 import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { bootstrapAuth } from "../model/authController";
 import { useAuthSession } from "../model/useAuthSession";
 import { authScreen } from "../model/authScreen";
+import { SIGN_IN_HERE } from "../model/signInHere";
 import { nextCacheAccount } from "../model/cacheAccount";
 import { AuthLoadingScreen } from "./AuthLoadingScreen";
 import { LoginScreen } from "./LoginScreen";
@@ -15,7 +16,7 @@ type AuthGateProps = {
 
 export function AuthGate({ children }: AuthGateProps) {
   const session = useAuthSession();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const editorPath =
     pathname === "/create" ||
     pathname === "/battles/new" ||
@@ -27,7 +28,7 @@ export function AuthGate({ children }: AuthGateProps) {
     else if (session.phase === "authenticated" && session.profile)
       setEditorOwner(session.profile.id);
   }, [editorPath, session.phase, session.profile]);
-  const requiresLogin = isClientOnlyPath(pathname);
+  const signInHere = (state as typeof SIGN_IN_HERE | null)?.signIn === true;
   const queryClient = useQueryClient();
   const cacheAccount = useRef<string | null>(
     session.phase === "authenticated" ? (session.profile?.id ?? null) : null,
@@ -51,7 +52,7 @@ export function AuthGate({ children }: AuthGateProps) {
   const screen = authScreen(
     session.phase,
     session.isMiniApp,
-    requiresLogin,
+    signInHere || requiresLogin(pathname),
     session.hasToken,
   );
   // Keep unsaved editor state mounted through reauthentication, isolated by account.

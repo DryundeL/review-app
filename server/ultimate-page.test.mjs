@@ -43,10 +43,11 @@ const { UltimatePage } = await vite.ssrLoadModule(
 );
 const { PlatformProvider } = await vite.ssrLoadModule("/src/shared/platform/index.ts");
 const auth = await vite.ssrLoadModule("/src/features/auth/index.ts");
-const { acceptAccessToken } = await vite.ssrLoadModule(
+const { acceptAccessToken, bootstrapAuth } = await vite.ssrLoadModule(
   "/src/features/auth/model/authController.ts",
 );
 const { clearAccessToken } = await vite.ssrLoadModule("/src/shared/api/session.ts");
+bootstrapAuth();
 const i18n = await vite.ssrLoadModule("/src/shared/i18n/index.ts");
 
 const DAY = 86_400_000;
@@ -129,7 +130,11 @@ const bootstrap = (hash) =>
  * `openInvoice` makes the page run in the Mini App of a client that has it, `sdkFailed` in a
  * Mini App whose SDK did not load.
  */
-async function withPage({ initial = none, telegram, openInvoice, sdkFailed, fail }, run) {
+async function withPage(
+  { initial = none, guest, telegram, openInvoice, sdkFailed, fail },
+  run,
+) {
+  left = 0;
   const api = { status: initial, asked: 0, links: [], fail };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
@@ -186,7 +191,11 @@ async function withPage({ initial = none, telegram, openInvoice, sdkFailed, fail
           React.createElement(
             PlatformProvider,
             null,
-            React.createElement(MemoryRouter, null, React.createElement(UltimatePage)),
+            React.createElement(
+              MemoryRouter,
+              { initialEntries: ["/ultimate"] },
+              React.createElement(auth.AuthGate, null, React.createElement(UltimatePage)),
+            ),
           ),
         ),
       ),
@@ -198,6 +207,7 @@ async function withPage({ initial = none, telegram, openInvoice, sdkFailed, fail
     root = undefined;
   };
   try {
+    if (!guest) await signIn(api, "00000000-0000-4000-8000-000000000001");
     await api.open();
     await run(api);
   } finally {
@@ -207,6 +217,7 @@ async function withPage({ initial = none, telegram, openInvoice, sdkFailed, fail
     sessionStorage.clear();
     delete window.Telegram;
     delete window.__reviewTelegramSdk;
+    await act(async () => clearAccessToken());
     globalThis.fetch = originalFetch;
   }
 }
@@ -231,6 +242,57 @@ try {
       assert.equal(status(), "");
       await tick(10_000);
       assert.equal(api.asked, 1);
+    });
+  });
+
+  await test("a guest reads everything and signs in to buy on the same page", async () => {
+    await withPage({ guest: true }, async (api) => {
+      assert.match(text(), /50 ⭐ каждые 30 дней/);
+      assert.match(text(), /99\s₽ за 30 дней/);
+      assert.match(text(), /Своя аватарка/);
+      assert.match(text(), /в течение 7 дней/);
+      assert.doesNotMatch(text(), /на вашем профиле/);
+      assert.ok(document.querySelector(`a[href="${none.supportUrl}"]`));
+      assert.equal(document.querySelector('input[type="checkbox"]'), null);
+      assert.ok(!stars() && !card());
+
+      const enter = [...document.querySelectorAll("a")].find((node) =>
+        /Войти, чтобы подписаться/.test(node.textContent),
+      );
+      await click(enter);
+      assert.ok(button(/Войти через Telegram/));
+      assert.ok(button(/Войти по почте/));
+      await signIn(api, "11111111-1111-4111-8111-111111111111");
+      assert.ok(stars());
+      assert.match(text(), /на вашем профиле/);
+    });
+  });
+
+  await test("a subscriber who signs in is never offered to pay by the guest's answer", async () => {
+    await withPage({ guest: true }, async (api) => {
+      api.status = paid("stars", 20);
+      let offered = false;
+      const observer = new MutationObserver(() => (offered ||= Boolean(stars())));
+      observer.observe(document.body, { childList: true, subtree: true });
+      await signIn(api, "11111111-1111-4111-8111-111111111111");
+      observer.disconnect();
+      assert.equal(offered, false);
+      assert.match(status(), /Оплачено до/);
+    });
+  });
+
+  await test("signing out hides the payment of the account", async () => {
+    await withPage({}, async (api) => {
+      await accept();
+      await click(card());
+      await flush();
+      await restore(true);
+      assert.match(status(), /Ждём подтверждение/);
+      api.status = none;
+      await act(async () => clearAccessToken());
+      await flush();
+      assert.equal(status(), "");
+      assert.match(text(), /Войти, чтобы подписаться/);
     });
   });
 

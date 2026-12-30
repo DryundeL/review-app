@@ -27,8 +27,7 @@ function isListViewPath(pathname: string): boolean {
 
 /** Куда вести «Назад», если в истории некуда (страницу открыли по ссылке). */
 function backFallback(pathname: string): string {
-  if (pathname === "/settings" || pathname === "/shop" || pathname === "/ultimate")
-    return "/profile";
+  if (pathname === "/settings" || pathname === "/shop") return "/profile";
   if (pathname === "/my-lists" || isListViewPath(pathname)) return "/lists";
   if (pathname.startsWith("/battles/")) return "/battles";
   return "/";
