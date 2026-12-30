@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { itemTypeLabel } from "@/entities/list";
-import { uploadImage, validateImageFile } from "@/features/upload-media";
-import { ApiError, isAbortError } from "@/shared/api";
+import {
+  compressImage,
+  MAX_IMAGE_BYTES,
+  uploadErrorMessage,
+  uploadImage,
+} from "@/features/upload-media";
+import { isAbortError } from "@/shared/api";
 import { Button, Input, MediaPoster } from "@/shared/ui";
 import { LIMITS, moveEntry, type DraftItem } from "../model/templateDraft";
 import { FieldError } from "./FieldError";
@@ -20,12 +25,6 @@ type ItemsEditorProps = {
   onRefresh: (item: DraftItem) => void;
   refreshingId: string | null;
 };
-
-function uploadErrorText(error: unknown): string {
-  return error instanceof ApiError
-    ? error.message
-    : tr("Не удалось загрузить картинку.", "Could not upload the image.");
-}
 
 export function ItemsEditor({
   items,
@@ -73,16 +72,14 @@ export function ItemsEditor({
     event.target.value = "";
     const target = uploadTarget.current;
     if (!file || pending.has(target)) return;
-    const invalid = validateImageFile(file);
-    if (invalid) {
-      setUploadError(invalid);
-      return;
-    }
     const controller = new AbortController();
     controllers.current.add(controller);
     setPending((set) => new Set(set).add(target));
     try {
-      const image = await uploadImage(file, controller.signal);
+      const image = await uploadImage(
+        await compressImage(file, MAX_IMAGE_BYTES),
+        controller.signal,
+      );
       if (target === NEW_ITEM) {
         onUpdate((list) =>
           list.length >= ITEMS_MAX
@@ -101,7 +98,7 @@ export function ItemsEditor({
         patch(target, { imageId: image.id, imageUrl: image.url });
       }
     } catch (error) {
-      if (!isAbortError(error)) setUploadError(uploadErrorText(error));
+      if (!isAbortError(error)) setUploadError(uploadErrorMessage(error));
     } finally {
       controllers.current.delete(controller);
       if (!controller.signal.aborted) {
