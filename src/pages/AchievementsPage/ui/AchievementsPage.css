@@ -8,8 +8,6 @@
 @media (min-width: 768px) {
   .achievements-page {
     width: 100%;
-    max-width: 800px;
-    margin-inline: 0;
     padding: 16px 0 40px;
     gap: 24px;
   }

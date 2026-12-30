@@ -178,7 +178,7 @@
 }
 
 /* The right column shows the same card, see .app-shell--rail. */
-@media (min-width: 1280px) {
+@media (min-width: 1088px) {
   .feed__promo {
     display: none;
   }
@@ -304,8 +304,6 @@
 @media (min-width: 768px) {
   .feed {
     width: 100%;
-    max-width: 720px;
-    margin-inline: 0;
     gap: 24px;
   }
 

@@ -67,7 +67,7 @@ function showRightRail(pathname: string): boolean {
 }
 
 /** Совпадает с брейкпоинтом .app-shell--rail в AppShell.css. */
-const RAIL_QUERY = "(min-width: 1280px)";
+const RAIL_QUERY = "(min-width: 1088px)";
 
 /** React Router кладёт idx в history.state — надёжнее, чем history.length. */
 function canNavigateBack(): boolean {

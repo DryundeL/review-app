@@ -59,10 +59,3 @@
   background: color-mix(in srgb, var(--color-danger) 85%, #000);
   color: #fff;
 }
-
-@media (min-width: 768px) {
-  .battle-page {
-    width: 100%;
-    max-width: 720px;
-  }
-}

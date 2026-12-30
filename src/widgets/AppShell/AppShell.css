@@ -107,23 +107,43 @@
     align-items: stretch;
     min-width: 0;
     width: 100%;
-    max-width: 848px;
-    justify-self: center;
-    padding: 0 16px 32px;
+    padding: 0 0 32px;
   }
 
-  /* Страницы уже колонки стоят по центру под шапкой. */
-  .app-shell__main > * {
-    width: 100%;
+  /*
+   * Страницы — по ширине шапки. Уже — только длинный текст, формы и ленты,
+   * где строка или картинка во всю ширину неудобна.
+   */
+  .app-shell__main:has(
+    > :is(
+      .feed,
+      .notifications-page,
+      .review-page,
+      .media-page,
+      .battle-page,
+      .settings-page
+    )
+  ) {
+    --page-width: 720px;
   }
 
-  /* Два класса: стили страниц грузятся позже и сбрасывают margin-inline в 0. */
+  .app-shell__main:has(
+    > :is(.create-review, .battle-editor, .template-editor, .result-editor)
+  ) {
+    --page-width: 800px;
+  }
+
+  /* «Назад» — той же ширины, что и страница. Два класса: стили страниц грузятся позже. */
   .app-shell .app-shell__main > * {
+    width: 100%;
+    max-width: var(--page-width, none);
     margin-inline: auto;
   }
 
-  .app-shell__main > .screen:not(.review-page--backdrop) {
+  /* Поля по бокам уже даёт каркас: край страницы совпадает с краем шапки. */
+  .app-shell .app-shell__main > .screen:not(.review-page--backdrop) {
     padding-top: 0;
+    padding-inline: 0;
   }
 
   .app-shell__back-row {
@@ -150,15 +170,11 @@
   display: none;
 }
 
-/* Широкий ПК на главной и в уведомлениях: вторая колонка с рекомендациями. */
-@media (min-width: 1280px) {
+/* Главная и уведомления: вторая колонка с рекомендациями, как только шапка в полную ширину. */
+@media (min-width: 1088px) {
   .app-shell--rail {
     grid-template-columns: minmax(0, 1fr) 320px;
     column-gap: 24px;
-  }
-
-  .app-shell--rail .app-shell__main {
-    padding-left: 0;
   }
 
   .app-shell__rail {

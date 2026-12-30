@@ -199,9 +199,7 @@
 @media (min-width: 768px) {
   .create-review {
     width: 100%;
-    max-width: 800px;
     min-width: 0;
-    margin-inline: 0;
     padding: 16px 0 40px;
     gap: 24px;
   }

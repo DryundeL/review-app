@@ -22,10 +22,3 @@
   padding: 0 var(--space-3);
   font-size: 0.875rem;
 }
-
-@media (min-width: 768px) {
-  .battles-page {
-    width: 100%;
-    max-width: 720px;
-  }
-}

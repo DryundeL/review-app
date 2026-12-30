@@ -310,7 +310,7 @@ function Offer({ guest }: { guest: boolean }) {
 
       <Perks />
 
-      <section className="ultimate-page__section">
+      <section className="ultimate-page__section ultimate-page__questions">
         <h2>{tr("Вопросы", "Questions")}</h2>
         <details className="ultimate-page__terms">
           <summary>{tr("Как отменить подписку?", "How do I cancel?")}</summary>

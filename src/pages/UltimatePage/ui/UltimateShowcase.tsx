@@ -94,7 +94,7 @@ export function TryOn({ children }: { children: ReactNode }) {
 
       {children}
 
-      <section className="ultimate-page__section">
+      <section className="ultimate-page__section ultimate-compare">
         <h2>{tr("Ваши обзоры в ленте", "Your reviews in the feed")}</h2>
         <h3>{tr("Без подписки", "Without a subscription")}</h3>
         <SampleReview author={author} />
@@ -161,7 +161,7 @@ function SampleBattle() {
 export function Perks() {
   const sample = ultimateSetImages("sapphire").background;
   return (
-    <>
+    <div className="ultimate-perks">
       <section className="ultimate-page__section">
         <h2>{tr("Своя аватарка", "Your own avatar")}</h2>
         <div className="ultimate-avatars" aria-hidden>
@@ -200,7 +200,7 @@ export function Perks() {
         </p>
       </section>
 
-      <section className="ultimate-page__section">
+      <section className="ultimate-page__section ultimate-perks__tall">
         <h2>{tr("Битвы и тир-листы", "Battles and tier lists")}</h2>
         <SampleBattle />
         <ul className="ultimate-battles">
@@ -282,7 +282,7 @@ export function Perks() {
           <LengthRow label="Ultimate" characters={MAX_ULTIMATE_REVIEW_BODY} />
         </dl>
       </section>
-    </>
+    </div>
   );
 }
 

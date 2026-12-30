@@ -484,8 +484,6 @@
 @media (min-width: 768px) {
   .profile-page {
     width: 100%;
-    max-width: 760px;
-    margin-inline: 0;
     padding: 16px 0 40px;
     gap: 24px;
     min-width: 0;
@@ -780,4 +778,13 @@
 
 .profile-page__library-meta time {
   white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .profile-page__list,
+  .profile-page__library-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
 }

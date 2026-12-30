@@ -198,3 +198,50 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* На телефоне преимущества идут обычными секциями страницы. */
+.ultimate-perks {
+  display: contents;
+}
+
+@media (min-width: 768px) {
+  .ultimate-hero {
+    background-size: cover;
+  }
+
+  .ultimate-perks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .ultimate-perks > section {
+    padding: 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .ultimate-page .ultimate-perks h2 {
+    margin-top: 0;
+  }
+
+  /* Карточка битвы высокая: рядом с ней встают две обычные. */
+  .ultimate-perks__tall {
+    grid-row: span 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Два класса: раскладку секции задаёт UltimatePage.css, он грузится позже. */
+  .ultimate-page__section.ultimate-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    column-gap: 24px;
+  }
+
+  .ultimate-compare h2 {
+    grid-column: 1 / -1;
+  }
+}

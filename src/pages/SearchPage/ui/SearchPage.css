@@ -316,8 +316,6 @@ a.search-page__row {
 @media (min-width: 768px) {
   .search-page {
     width: 100%;
-    max-width: 720px;
-    margin-inline: 0;
     gap: 24px;
   }
 
@@ -467,5 +465,12 @@ a.search-page__row {
   :is(a, button).search-page__row:hover,
   .search-page__author-link:hover {
     background-color: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  }
+}
+
+@media (min-width: 1024px) {
+  .search-page__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
