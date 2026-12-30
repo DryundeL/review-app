@@ -193,3 +193,8 @@
   font-size: 0.875rem;
   font-weight: 700;
 }
+
+.ultimate-battles {
+  display: grid;
+  gap: var(--space-2);
+}

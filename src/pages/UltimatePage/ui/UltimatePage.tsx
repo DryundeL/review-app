@@ -403,8 +403,8 @@ function cardTerm(cardPrice: NonNullable<UltimateStatus["cardPrice"]>): string {
 
 function endTerm(): string {
   return tr(
-    "После окончания: своя аватарка и оформление Ultimate скрываются и вернутся после новой оплаты. Опубликованные длинные обзоры и фото в них остаются, но сохранить правку можно только в пределах 20 000 символов и без новых фото.",
-    "After it ends: your own avatar and Ultimate cosmetics are hidden and come back after a new payment. Published long reviews and their photos stay, but an edit can only be saved within 20,000 characters and without new photos.",
+    "После окончания: своя аватарка и оформление Ultimate скрываются и вернутся после новой оплаты. Опубликованные длинные обзоры и фото в них остаются, но сохранить правку можно только в пределах 20 000 символов и без новых фото. Битвы и шаблоны остаются. Большой шаблон можно менять, но не увеличить и не скопировать. Общий рейтинг скрывается до новой оплаты.",
+    "After it ends: your own avatar and Ultimate cosmetics are hidden and come back after a new payment. Published long reviews and their photos stay, but an edit can only be saved within 20,000 characters and without new photos. Battles and templates stay. A big template can be edited but not enlarged or copied. The common rating is hidden until a new payment.",
   );
 }
 
@@ -448,8 +448,8 @@ function Terms({
       <summary>{tr("Условия подписки", "Subscription terms")}</summary>
       <p>
         {tr(
-          "Что входит: своя аватарка, фото в обзорах, особые фоны, рамки и подложки, плашка за ником, значок и обзоры до 50 000 символов.",
-          "Included: your own avatar, photos in reviews, exclusive backgrounds, avatar frames and backdrops, a nameplate, a badge and reviews up to 50,000 characters.",
+          "Что входит: своя аватарка, фото в обзорах, особые фоны, рамки и подложки, плашка за ником, значок и обзоры до 50 000 символов. Битвы до 8 вариантов с окончанием через 1, 3 или 7 дней. Тир-листы и топы до 100 элементов и 20 тиров с общим рейтингом.",
+          "Included: your own avatar, photos in reviews, exclusive backgrounds, avatar frames and backdrops, a nameplate, a badge and reviews up to 50,000 characters. Battles of up to 8 options that end in 1, 3 or 7 days. Tier lists and tops of up to 100 items and 20 tiers with a common rating.",
         )}
       </p>
       <p>

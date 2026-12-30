@@ -11,6 +11,7 @@ import { intlLocale, tr } from "@/shared/i18n";
 import { MAX_REVIEW_BODY, MAX_ULTIMATE_REVIEW_BODY } from "@/shared/lib/reviewBody";
 import { mediaTypeLabel } from "@/shared/types";
 import { AppImage, UserAvatar, UserName } from "@/shared/ui";
+import { BattleCard } from "@/widgets/BattleCard";
 import { FeedReviewItem } from "@/widgets/Feed";
 import "./UltimateShowcase.css";
 
@@ -123,6 +124,36 @@ function SampleReview({ author }: { author: RemoteReviewAuthor }) {
   );
 }
 
+const SAMPLE_VOTES = [
+  ["game", 41],
+  ["series", 27],
+  ["movie", 18],
+  ["book", 9],
+  ["manga", 5],
+] as const;
+
+/** Like the sample review: a picture of a finished battle that does not exist. */
+function SampleBattle() {
+  return (
+    <div inert>
+      <BattleCard
+        battle={{
+          id: "sample",
+          question: tr("Что выбрать на выходные?", "What to pick for the weekend?"),
+          votesCount: SAMPLE_VOTES.reduce((sum, [, votes]) => sum + votes, 0),
+          ended: true,
+          options: SAMPLE_VOTES.map(([type, votesCount]) => ({
+            id: type,
+            title: mediaTypeLabel(type),
+            imageUrl: ultimateBadgeImage(type),
+            votesCount,
+          })),
+        }}
+      />
+    </div>
+  );
+}
+
 export function Perks() {
   const sample = ultimateSetImages("sapphire").background;
   return (
@@ -163,6 +194,31 @@ export function Perks() {
             "Up to 10 photos between paragraphs. Any of them can be hidden as a spoiler.",
           )}
         </p>
+      </section>
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Битвы и тир-листы", "Battles and tier lists")}</h2>
+        <SampleBattle />
+        <ul className="ultimate-battles">
+          <li>
+            {tr(
+              "Битвы до 8 вариантов. Голосование закончится через 1, 3 или 7 дней, и все увидят победителя.",
+              "Battles of up to 8 options. Voting ends in 1, 3 or 7 days, and everyone sees the winner.",
+            )}
+          </li>
+          <li>
+            {tr(
+              "Шаблоны до 100 элементов и 20 тиров.",
+              "Templates of up to 100 items and 20 tiers.",
+            )}
+          </li>
+          <li>
+            {tr(
+              "По топам всех, кто взял ваш шаблон, складывается общий рейтинг.",
+              "The tops of everyone who uses your template make a common rating.",
+            )}
+          </li>
+        </ul>
       </section>
 
       <section className="ultimate-page__section">
