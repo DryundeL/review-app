@@ -38,6 +38,7 @@ import {
   newTier,
   readinessFromDraft,
   rebaseDraft,
+  losesPlaces,
   templateLimits,
   toTemplateInput,
   type DraftItem,
@@ -158,8 +159,13 @@ function TemplateEditor({ template }: { template: Template }) {
   );
 
   const { draft, saved, dirty, saving, conflict, error } = useListAutosave(session);
+  const withoutUltimate = useWithoutUltimate();
+  const shrunk = losesPlaces(withoutUltimate, draft, saved);
+  useEffect(() => {
+    session.holdWhile((d, s) => losesPlaces(withoutUltimate, d, s));
+  }, [session, withoutUltimate]);
   // Черновик досохраняется при уходе (dispose); удержать стоит только то, что не сохранится.
-  useUnsavedChangesGuard(auto ? conflict || error !== null : dirty || saving);
+  useUnsavedChangesGuard(auto && !shrunk ? conflict || error !== null : dirty || saving);
 
   const [issues, setIssues] = useState<PublishIssue[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -228,7 +234,6 @@ function TemplateEditor({ template }: { template: Template }) {
       ),
     [draft.items],
   );
-  const withoutUltimate = useWithoutUltimate();
   const limits = templateLimits(withoutUltimate, saved);
   const itemsFull = draft.items.length >= limits.items;
   // The server disagrees with the known status, most likely the subscription has ended.
@@ -340,6 +345,16 @@ function TemplateEditor({ template }: { template: Template }) {
 
   async function refresh(item: DraftItem) {
     if (!item.id || !item.mediaObjectId) return;
+    if (shrunk) {
+      // The refresh saves the draft first.
+      setNotice(
+        tr(
+          "Сначала добавьте замену удалённым элементам или тирам.",
+          "First replace the removed items or tiers.",
+        ),
+      );
+      return;
+    }
     setNotice(null);
     setActionError(null);
     setRefreshingId(item.id);
@@ -414,9 +429,14 @@ function TemplateEditor({ template }: { template: Template }) {
               "Not saved: fix the highlighted fields",
             )
           : `${tr("Не сохранено", "Not saved")}: ${error.message}`
-        : dirty
-          ? tr("Есть несохранённые изменения", "Unsaved changes")
-          : tr("Сохранено", "Saved");
+        : auto && shrunk && dirty
+          ? tr(
+              "Не сохранено: добавьте замену или нажмите «Готово»",
+              "Not saved: add a replacement or press Done",
+            )
+          : dirty
+            ? tr("Есть несохранённые изменения", "Unsaved changes")
+            : tr("Сохранено", "Saved");
   const disabled = busy || refreshingId !== null || conflictBusy;
   const types = typesQuery.data ?? [];
   const titleError = errorFor("title");

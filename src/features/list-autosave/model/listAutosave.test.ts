@@ -160,7 +160,9 @@ test("422: error с details, повтор только по следующему
   const { autosave, calls } = setup();
   autosave.change({ title: "a" });
   mock.timers.tick(1500);
-  calls[0].reject(new ApiError(422, "VALIDATION", "bad", { field: "title", reason: "too_long" }));
+  calls[0].reject(
+    new ApiError(422, "VALIDATION", "bad", { field: "title", reason: "too_long" }),
+  );
   await flushPromises();
   const state = autosave.snapshot();
   assert.equal(state.error?.details?.field, "title");
@@ -172,7 +174,10 @@ test("422: error с details, повтор только по следующему
   const flushed = autosave.flush();
   assert.equal(calls.length, 2);
   calls[1].reject(new ApiError(422, "VALIDATION", "bad"));
-  await assert.rejects(flushed, (e: unknown) => e instanceof ApiError && e.status === 422);
+  await assert.rejects(
+    flushed,
+    (e: unknown) => e instanceof ApiError && e.status === 422,
+  );
 
   autosave.change({ title: "b" });
   assert.equal(autosave.snapshot().error, null);
@@ -382,4 +387,31 @@ test("REBASE_MISMATCH: change не стирает код ошибки, пока 
   assert.equal(state.draft.title, "b");
   assert.equal(state.conflict, true);
   assert.equal(state.error?.code, "REBASE_MISMATCH");
+});
+
+test("a held draft waits for an explicit save, also on dispose", async () => {
+  const { autosave, calls } = setup();
+  autosave.holdWhile((draft, saved) => draft.title.length < saved.title.length);
+  autosave.change({ title: "" });
+  mock.timers.tick(5000);
+  assert.equal(calls.length, 0);
+  autosave.change({ title: "ab" });
+  mock.timers.tick(1500);
+  assert.equal(calls.length, 1);
+  // Held again while the request runs: its answer does not start the next one.
+  autosave.change({ title: "" });
+  mock.timers.tick(1500);
+  calls[0].resolve(server(2, "ab"));
+  await flushPromises();
+  mock.timers.tick(5000);
+  assert.equal(calls.length, 1);
+  const flushed = autosave.flush();
+  assert.equal(calls.length, 2);
+  calls[1].resolve(server(3, ""));
+  await flushed;
+  autosave.holdWhile(() => true);
+  autosave.change({ title: "x" });
+  autosave.dispose();
+  await flushPromises();
+  assert.equal(calls.length, 2);
 });

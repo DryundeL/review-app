@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Template } from "../../../entities/list/model/types.ts";
 import {
   draftFromTemplate,
+  losesPlaces,
   fieldErrorKey,
   missingFieldsText,
   moveEntry,
@@ -380,4 +381,27 @@ test("templateLimits: the free size only for a person known to have no subscript
   assert.deepEqual(templateLimits(true, saved(1, 1)), { items: 50, tiers: 10 });
   // Left from a past subscription: it may be edited, not enlarged.
   assert.deepEqual(templateLimits(true, saved(80, 12)), { items: 80, tiers: 12 });
+});
+
+test("losesPlaces: saving a smaller draft gives up places above the free size", () => {
+  const saved = template({
+    items: Array.from({ length: 80 }, (_, i) => ({ id: `i${i}`, title: "x" })),
+    tiers: Array.from({ length: 12 }, (_, i) => ({
+      id: `t${i}`,
+      name: "x",
+      color: "#000000",
+    })),
+  });
+  const full = draftFromTemplate(saved);
+  const fewerItems = { ...full, items: full.items.slice(5) };
+  const fewerTiers = { ...full, tiers: full.tiers.slice(1) };
+  assert.equal(losesPlaces(true, full, saved), false);
+  assert.equal(losesPlaces(true, fewerItems, saved), true);
+  assert.equal(losesPlaces(true, fewerTiers, saved), true);
+  assert.equal(losesPlaces(false, fewerItems, saved), false);
+  const small = template();
+  assert.equal(
+    losesPlaces(true, { ...draftFromTemplate(small), items: [] }, small),
+    false,
+  );
 });

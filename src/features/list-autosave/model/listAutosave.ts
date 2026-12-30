@@ -45,6 +45,7 @@ export class ListAutosave<D, S extends { revision?: number }> {
   private version = 0;
   private epoch = 0;
   private disposed = false;
+  private held: (draft: D, saved: S) => boolean = () => false;
   private readonly toDraft: (saved: S) => D;
   private readonly saveFn: (revision: number, draft: D) => Promise<S>;
   private readonly auto: boolean;
@@ -91,6 +92,15 @@ export class ListAutosave<D, S extends { revision?: number }> {
     this.timer = undefined;
   }
 
+  /** While the rule says yes, only an explicit flush saves the draft. */
+  holdWhile(rule: (draft: D, saved: S) => boolean) {
+    this.held = rule;
+  }
+
+  private sendUnlessHeld() {
+    if (!this.held(this.state.draft, this.state.saved)) this.send().catch(() => {});
+  }
+
   change(patch: Partial<D>) {
     if (this.disposed) return;
     this.version++;
@@ -109,7 +119,7 @@ export class ListAutosave<D, S extends { revision?: number }> {
         this.wantSave = true;
         return;
       }
-      this.send().catch(() => {});
+      this.sendUnlessHeld();
     }, this.delayMs);
   }
 
@@ -198,7 +208,8 @@ export class ListAutosave<D, S extends { revision?: number }> {
   private followUp() {
     if (!this.state.dirty || !this.auto || this.disposed || this.state.conflict) return;
     if (this.wantSave) {
-      this.send().catch(() => {});
+      this.wantSave = false;
+      this.sendUnlessHeld();
     } else if (this.timer === undefined) {
       this.schedule();
     }
@@ -263,7 +274,8 @@ export class ListAutosave<D, S extends { revision?: number }> {
     } catch {
       // Ошибка уже в состоянии; ниже решаем по нему, слать ли повтор.
     }
-    if (!this.state.dirty || this.state.conflict) return;
+    const { draft, saved, dirty, conflict } = this.state;
+    if (!dirty || conflict || this.held(draft, saved)) return;
     await this.send().catch(() => {});
   }
 }

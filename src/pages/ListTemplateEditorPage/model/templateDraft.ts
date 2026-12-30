@@ -233,6 +233,24 @@ export function templateLimits(
     : { items: 100, tiers: 20 };
 }
 
+/**
+ * The limits above come from the saved size, so saving fewer items or tiers gives the places up:
+ * a removed item could not be replaced.
+ */
+export function losesPlaces(
+  withoutUltimate: boolean,
+  draft: Pick<TemplateDraft, "items" | "tiers">,
+  saved: Pick<Template, "items" | "tiers">,
+): boolean {
+  if (!withoutUltimate) return false;
+  const fewer = (now: number, before: number, free: number) =>
+    before > free && now < before;
+  return (
+    fewer(draft.items.length, saved.items.length, 50) ||
+    fewer(draft.tiers.length, saved.tiers.length, 10)
+  );
+}
+
 export const NEW_TIER_COLOR = "#7fbfff";
 
 export function newTier(): DraftTier {
