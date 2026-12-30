@@ -32,6 +32,8 @@ test("each refusal has its own text in both languages", () => {
   const en = answers();
   setLocaleProvider(() => "ru");
   assert.equal(new Set([...ru, ...en]).size, ru.length * 2);
+  // Wikipedia is among the sites, but a game is read only from Steam.
+  assert.match(ru[4]!, /для игры нужна ссылка из Steam/);
   assert.equal(ru[8], "Сегодня уже добавлено 10. Следующее можно добавить позже.");
   assert.equal(ru[9], "Источник не отвечает. Попробуйте позже.");
 });

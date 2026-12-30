@@ -243,6 +243,21 @@ try {
     });
   });
 
+  await test("the title on the card is added, not a link typed meanwhile", async () => {
+    let answer;
+    const lookup = () => new Promise((done) => (answer = done));
+    const add = () => Response.json(media(1, "Брат"), { status: 201 });
+    await page({ lookup, add }, async (api) => {
+      await find();
+      await type(field(), "https://store.steampowered.com/app/620/");
+      await act(async () => answer(found({ candidate })));
+      await until(() => button("Добавить в каталог"));
+      await click(button("Добавить в каталог"));
+      await until(() => api.sent.length === 2);
+      assert.deepEqual(api.sent[1], ["/v1/media-objects", { url: LINK }]);
+    });
+  });
+
   await test("a title of the catalog is opened, not added", async () => {
     const lookup = () => found({ existing: media(1, "Брат") });
     await page({ lookup }, async (api) => {

@@ -27,8 +27,8 @@ const TEXTS: Readonly<Record<string, readonly [string, string]>> = {
     "Nothing was found by this link. Try a link from another site.",
   ],
   unsupported_kind: [
-    "Такое в каталог не добавить: это не фильм, сериал, книга, комикс или игра целиком.",
-    "This cannot be added: it is not a whole film, series, book, comic or game.",
+    "Такое в каталог не добавить. Подходят целые фильмы, сериалы, книги и комиксы, а для игры нужна ссылка из Steam.",
+    "This cannot be added. Whole films, series, books and comics fit, and a game needs a link from Steam.",
   ],
   use_shikimori: [
     "Для аниме и манги нужна ссылка с Shikimori или MyAnimeList.",

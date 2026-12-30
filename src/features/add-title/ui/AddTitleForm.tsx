@@ -40,7 +40,7 @@ export function AddTitleForm({
 }: AddTitleFormProps) {
   const queryClient = useQueryClient();
   const [url, setUrl] = useState("");
-  const [found, setFound] = useState<TitleLookup | null>(null);
+  const [found, setFound] = useState<(TitleLookup & { link: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const hintId = useId();
@@ -82,11 +82,16 @@ export function AddTitleForm({
   function find(event: FormEvent) {
     event.preventDefault();
     const link = url.trim();
-    if (link) void run((signal) => lookupTitle(link, signal), setFound);
+    if (!link) return;
+    void run(
+      (signal) => lookupTitle(link, signal),
+      (answer) => setFound({ ...answer, link }),
+    );
   }
 
-  async function add() {
-    const media = await addTitle(url.trim());
+  /** `link` is the one that was looked up: the field may have changed meanwhile. */
+  async function add(link: string) {
+    const media = await addTitle(link);
     for (const key of ["search", "media-objects", "list-catalog-search"])
       void queryClient.invalidateQueries({ queryKey: [key] });
     return media;
@@ -193,7 +198,7 @@ export function AddTitleForm({
           <Button
             aria-busy={busy}
             aria-disabled={busy}
-            onClick={() => void run(add, onPick)}
+            onClick={() => void run(() => add(found.link), onPick)}
           >
             {tr("Добавить в каталог", "Add to the catalog")}
           </Button>
