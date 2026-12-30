@@ -34,6 +34,8 @@ export function TemplateTabs({
     queryKey: ["list-template-rating", template.id],
     queryFn: ({ signal }) => fetchTemplateRating(template.id, signal),
     enabled: tab === "rating",
+    // A person comes here right after publishing a top and expects to find it counted.
+    staleTime: 0,
   });
 
   function choose(next: Tab) {

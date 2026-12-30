@@ -103,7 +103,9 @@ try {
       if (pathname.includes("/list-results/")) return Response.json(page);
       return Response.json({ items: [] });
     };
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    });
     const root = createRoot($("#root"));
     await act(async () =>
       root.render(
@@ -208,6 +210,14 @@ try {
     });
   });
 
+  await test("the rating is read again when its tab is opened again", async () => {
+    await open(`/list-templates/${TEMPLATE}?tab=rating`, {}, async () => {
+      assert.equal(asked, 1);
+      await click(tabs()[0]);
+      await click(tabs()[1]);
+      assert.equal(asked, 2);
+    });
+  });
   await test("an unsaved arrangement survives the rating and still asks on leaving", async () => {
     await open(path, {}, async () => {
       await click($(".layout-editor__unplaced button"));
