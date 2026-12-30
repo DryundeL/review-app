@@ -668,6 +668,37 @@ try {
       });
   });
 
+  await test("the avatar and photos are shown and named in the terms, as in the bot", async () => {
+    const pages = {
+      ru: [
+        "Своя аватарка",
+        "Фото в обзорах",
+        "Что входит: своя аватарка, фото в обзорах, особые фоны, рамки и подложки, плашка за ником, значок и обзоры до 50 000 символов.",
+        "После окончания: своя аватарка и оформление Ultimate скрываются и вернутся после новой оплаты. Опубликованные длинные обзоры и фото в них остаются, но сохранить правку можно только в пределах 20 000 символов и без новых фото.",
+      ],
+      en: [
+        "Your own avatar",
+        "Photos in reviews",
+        "Included: your own avatar, photos in reviews, exclusive backgrounds, avatar frames and backdrops, a nameplate, a badge and reviews up to 50,000 characters.",
+        "After it ends: your own avatar and Ultimate cosmetics are hidden and come back after a new payment. Published long reviews and their photos stay, but an edit can only be saved within 20,000 characters and without new photos.",
+      ],
+    };
+    try {
+      for (const [locale, [avatar, photos, ...terms]] of Object.entries(pages)) {
+        i18n.setLocaleProvider(() => locale);
+        await withPage({}, async () => {
+          const titles = [...document.querySelectorAll("h2")].map(
+            (node) => node.textContent,
+          );
+          assert.ok(titles.includes(avatar), titles.join());
+          assert.ok(titles.includes(photos), titles.join());
+          for (const sentence of terms) assert.ok(text().includes(sentence), sentence);
+        });
+      }
+    } finally {
+      i18n.setLocaleProvider(() => "ru");
+    }
+  });
   await test("the rate limit message names no time in English either", async () => {
     i18n.setLocaleProvider(() => "en");
     try {

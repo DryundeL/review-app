@@ -156,3 +156,40 @@
 .ultimate-length div:last-child .ultimate-length__bar {
   background: var(--color-gold);
 }
+
+.ultimate-avatars {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.ultimate-avatars__item.user-avatar-frame {
+  width: 80px;
+  height: 80px;
+}
+
+.ultimate-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ultimate-photos > * {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+}
+
+/* The same cover as on a hidden photo of a review. */
+.ultimate-photos__spoiler {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--color-gold) 30%, var(--color-surface-2)),
+    var(--color-surface-2)
+  );
+  font-size: 0.875rem;
+  font-weight: 700;
+}

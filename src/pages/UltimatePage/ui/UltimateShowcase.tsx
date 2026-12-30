@@ -124,8 +124,47 @@ function SampleReview({ author }: { author: RemoteReviewAuthor }) {
 }
 
 export function Perks() {
+  const sample = ultimateSetImages("sapphire").background;
   return (
     <>
+      <section className="ultimate-page__section">
+        <h2>{tr("Своя аватарка", "Your own avatar")}</h2>
+        <div className="ultimate-avatars" aria-hidden>
+          {SETS.map((set) => {
+            const { background, avatarFrame } = ultimateSetImages(set);
+            return (
+              <UserAvatar
+                key={set}
+                className="ultimate-avatars__item"
+                label=""
+                photoUrl={background}
+                frameUrl={avatarFrame}
+              />
+            );
+          })}
+        </div>
+        <p>
+          {tr(
+            "Поставьте любое фото вместо фото из Telegram. Кадр выбираете сами.",
+            "Use any photo instead of the Telegram one. You choose the frame yourself.",
+          )}
+        </p>
+      </section>
+
+      <section className="ultimate-page__section">
+        <h2>{tr("Фото в обзорах", "Photos in reviews")}</h2>
+        <div className="ultimate-photos" aria-hidden>
+          <AppImage src={sample} alt="" loading="lazy" />
+          <div className="ultimate-photos__spoiler">{tr("Спойлер", "Spoiler")}</div>
+        </div>
+        <p>
+          {tr(
+            "До 10 фото между абзацами. Любое можно скрыть как спойлер.",
+            "Up to 10 photos between paragraphs. Any of them can be hidden as a spoiler.",
+          )}
+        </p>
+      </section>
+
       <section className="ultimate-page__section">
         <h2>
           {tr(
