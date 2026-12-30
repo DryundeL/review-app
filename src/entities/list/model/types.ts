@@ -55,12 +55,24 @@ export interface Template extends OwnerFields {
   tiers: Tier[];
   items: Item[];
   canCreateResult: boolean;
+  /** The common rating can be opened: the author has the subscription. */
+  hasRating: boolean;
 }
 
 export interface Entry {
   itemId: string;
   tierId?: string;
   position: number;
+}
+
+/** One board made of the tops of many people. */
+export interface TemplateRating {
+  /** People counted; the server stops at 1000. */
+  topsCount: number;
+  /** Below this number `entries` is empty. */
+  minTops: number;
+  /** Items missing here were placed by too few people. */
+  entries: Entry[];
 }
 
 export interface Result extends OwnerFields {
@@ -72,7 +84,7 @@ export interface Result extends OwnerFields {
   coverUrl?: string;
   author: Author;
   firstPublishedAt?: string;
-  template: { id?: string; title: string; author?: Author };
+  template: { id?: string; title: string; author?: Author; hasRating: boolean };
   canCreateOwn: boolean;
   /** Из снимка шаблона. */
   tiers: Tier[];

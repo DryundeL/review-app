@@ -214,6 +214,14 @@ export function ListResultPage() {
         layout={layout}
         showItemTypes={isMixedType(result.typeCode)}
       />
+      {template.id && template.hasRating ? (
+        <Link
+          className="result-page__rating"
+          to={`/list-templates/${template.id}?tab=rating`}
+        >
+          {tr("Общий рейтинг", "Common rating")}
+        </Link>
+      ) : null}
 
       {(isOpen && profile && !isOwn) || (canOpenTemplate && !owner && !arranging) ? (
         <div className="result-page__actions">

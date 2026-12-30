@@ -1,5 +1,12 @@
 import { apiClient, ApiError, viewerRequestOptions } from "@/shared/api";
-import type { Entry, Format, Result, Template, Visibility } from "../model/types";
+import type {
+  Entry,
+  Format,
+  Result,
+  Template,
+  TemplateRating,
+  Visibility,
+} from "../model/types";
 import type { ListPage, ListReport } from "../model/types";
 import {
   listPath,
@@ -11,6 +18,7 @@ import {
 import {
   parseListPageText,
   parseListReportText,
+  parseRatingText,
   parseResultText,
   parseTemplateText,
 } from "./parseLists";
@@ -99,6 +107,16 @@ export function fetchTemplate(id: string, signal?: AbortSignal): Promise<Templat
     method: "GET",
     signal,
     parse: parseTemplateText,
+  });
+}
+
+export function fetchTemplateRating(
+  id: string,
+  signal?: AbortSignal,
+): Promise<TemplateRating> {
+  return apiClient(`${objectPath("templates", id)}/rating`, {
+    signal,
+    parse: parseRatingText,
   });
 }
 

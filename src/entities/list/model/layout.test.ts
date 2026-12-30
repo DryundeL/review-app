@@ -13,7 +13,7 @@ const items: Item[] = ["1", "2", "3", "4"].map((id) => ({ id, title: id }));
 function result(over: Partial<Result>): Result {
   return {
     id: "r", typeCode: "movie", format: "tiers", title: "t", description: "",
-    author: { id: "u", username: "u" }, template: { title: "tpl" }, canCreateOwn: true,
+    author: { id: "u", username: "u" }, template: { title: "tpl", hasRating: false }, canCreateOwn: true,
     tiers, items, entries: [], likesCount: 0, dislikesCount: 0, viewsCount: 0, ...over,
   };
 }

@@ -2,7 +2,13 @@ import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { storageImageUrl } from "../../../shared/lib/storageImageUrl.ts";
-import type { ListPage, ListReport, Result, Template } from "../model/types.ts";
+import type {
+  ListPage,
+  ListReport,
+  Result,
+  Template,
+  TemplateRating,
+} from "../model/types.ts";
 
 /**
  * Невалидный URL картинки отбрасывается (поле становится undefined), а не ломает ответ.
@@ -79,12 +85,16 @@ const common = {
   firstPublishedAt: z.string().min(1).optional(),
 };
 
+/** A server that knows no ratings does not send the field. */
+const hasRatingSchema = z.boolean().optional().default(false);
+
 const templateSchema = z.object({
   ...common,
   ...ownerFields,
   tiers: z.array(tierSchema),
   items: z.array(itemSchema),
   canCreateResult: z.boolean(),
+  hasRating: hasRatingSchema,
 });
 
 const resultSchema = z.object({
@@ -94,6 +104,7 @@ const resultSchema = z.object({
     id: idSchema.optional(),
     title: z.string(),
     author: authorSchema.optional(),
+    hasRating: hasRatingSchema,
   }),
   canCreateOwn: z.boolean(),
   tiers: z.array(tierSchema),
@@ -115,6 +126,12 @@ const resultSchema = z.object({
     .boolean()
     .nullish()
     .transform((value) => value ?? undefined),
+});
+
+const ratingSchema = z.object({
+  topsCount: z.number().int().nonnegative(),
+  minTops: z.number().int().positive(),
+  entries: z.array(entrySchema),
 });
 
 const cardSchema = z.object({
@@ -162,6 +179,10 @@ function parseWith<T>(schema: z.ZodType<T>, text: string): T {
 
 export function parseTemplateText(text: string): Template {
   return parseWith(templateSchema, text);
+}
+
+export function parseRatingText(text: string): TemplateRating {
+  return parseWith(ratingSchema, text);
 }
 
 export function parseResultText(text: string): Result {

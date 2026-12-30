@@ -10,6 +10,7 @@ import {
   isOwnerView,
   parseListPageText,
   parseListReportText,
+  parseRatingText,
   parseResultText,
   parseTemplateText,
 } from "./parseLists.ts";
@@ -270,4 +271,29 @@ test("author cosmetics keep storage images and drop foreign ones", () => {
     assert.deepEqual(pickCosmetics(parsed), cosmetics);
   for (const parsed of authors(unsafeCosmetics))
     assert.deepEqual(pickCosmetics(parsed), noCosmetics);
+});
+
+test("hasRating is false when the server does not know it", () => {
+  const template = (extra: object) =>
+    parseTemplateText(JSON.stringify({ ...baseTemplate, ...extra })).hasRating;
+  const result = (extra: object) =>
+    parseResultText(
+      JSON.stringify({ ...baseResult, template: { id: ID, title: "Фильмы", ...extra } }),
+    ).template.hasRating;
+  assert.deepEqual([template({}), template({ hasRating: true })], [false, true]);
+  assert.deepEqual([result({}), result({ hasRating: true })], [false, true]);
+});
+
+test("a rating keeps the entries and refuses broken numbers", () => {
+  const rating = {
+    topsCount: 34,
+    minTops: 3,
+    entries: [
+      { itemId: "i1", tierId: "t1", position: 1 },
+      { itemId: "i2", position: 1 },
+    ],
+  };
+  assert.deepEqual(parseRatingText(JSON.stringify(rating)), rating);
+  for (const broken of [{ topsCount: -1 }, { entries: [{ itemId: "i1", position: 0 }] }])
+    assert.throws(() => parseRatingText(JSON.stringify({ ...rating, ...broken })));
 });

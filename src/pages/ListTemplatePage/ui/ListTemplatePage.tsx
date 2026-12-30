@@ -20,6 +20,7 @@ import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
 import { UserAvatar, UserName } from "@/shared/ui";
 import { formatLabel } from "@/widgets/ListCard";
 import { ListBoard } from "@/widgets/ListBoard";
+import { TemplateTabs } from "./TemplateTabs";
 import "./ListTemplatePage.css";
 import { tr } from "@/shared/i18n";
 
@@ -117,41 +118,43 @@ export function ListTemplatePage() {
 
       {owner ? <OwnerActions kind="templates" object={template} /> : null}
 
-      {template.canCreateResult && profile ? (
-        <ArrangeAndPublish key={template.id} template={template} />
-      ) : template.canCreateResult ? (
-        <section
-          className="list-page__cta"
-          aria-label={tr("Свой топ по шаблону", "Your top from the template")}
-        >
+      <TemplateTabs key={template.id} template={template}>
+        {template.canCreateResult && profile ? (
+          <ArrangeAndPublish template={template} />
+        ) : template.canCreateResult ? (
+          <section
+            className="list-page__cta"
+            aria-label={tr("Свой топ по шаблону", "Your top from the template")}
+          >
+            <p className="list-page__cta-text">
+              {tr(
+                "Войдите, чтобы расставить элементы по-своему и опубликовать свой топ.",
+                "Sign in to arrange the items your way and publish your own top.",
+              )}
+            </p>
+            <CreateResultButton
+              templateId={template.id}
+              label={tr("Собрать свой вариант", "Make your own version")}
+            />
+          </section>
+        ) : owner && template.status === "draft" ? (
           <p className="list-page__cta-text">
             {tr(
-              "Войдите, чтобы расставить элементы по-своему и опубликовать свой топ.",
-              "Sign in to arrange the items your way and publish your own top.",
+              "Опубликуйте набор, чтобы расставить его и собрать свой топ.",
+              "Publish the set to arrange it and make your own top.",
             )}
           </p>
-          <CreateResultButton
-            templateId={template.id}
-            label={tr("Собрать свой вариант", "Make your own version")}
-          />
-        </section>
-      ) : owner && template.status === "draft" ? (
-        <p className="list-page__cta-text">
-          {tr(
-            "Опубликуйте набор, чтобы расставить его и собрать свой топ.",
-            "Publish the set to arrange it and make your own top.",
-          )}
-        </p>
-      ) : null}
+        ) : null}
 
-      {template.canCreateResult && profile ? null : (
-        <ListBoard
-          format={template.format}
-          tiers={template.tiers}
-          items={template.items}
-          showItemTypes={isMixedType(template.typeCode)}
-        />
-      )}
+        {template.canCreateResult && profile ? null : (
+          <ListBoard
+            format={template.format}
+            tiers={template.tiers}
+            items={template.items}
+            showItemTypes={isMixedType(template.typeCode)}
+          />
+        )}
+      </TemplateTabs>
     </article>
   );
 }

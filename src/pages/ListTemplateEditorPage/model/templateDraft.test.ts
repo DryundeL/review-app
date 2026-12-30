@@ -31,6 +31,7 @@ const template = (patch: Partial<Template> = {}): Template => ({
     },
   ],
   canCreateResult: false,
+  hasRating: false,
   revision: 3,
   status: "draft",
   ...patch,

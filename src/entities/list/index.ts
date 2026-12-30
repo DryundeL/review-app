@@ -9,6 +9,7 @@ export type {
   Result,
   Status,
   Template,
+  TemplateRating,
   Tier,
   Visibility,
 } from "./model/types";
@@ -22,6 +23,7 @@ export {
   fetchLists,
   fetchResult,
   fetchTemplate,
+  fetchTemplateRating,
   publishList,
   refreshItemFromCatalog,
   reportList,

@@ -24,7 +24,7 @@ function result(
     title: "Шаблон",
     description: "из шаблона",
     author: { id: "u", username: "u" },
-    template: { id: "T", title: "Шаблон" },
+    template: { id: "T", title: "Шаблон", hasRating: false },
     canCreateOwn: true,
     tiers: [tier],
     items: [{ id: "i1", title: "Один" }],
