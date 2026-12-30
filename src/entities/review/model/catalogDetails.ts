@@ -80,6 +80,7 @@ const LINKS: Names = {
   crunchyroll: ["Crunchyroll", "Crunchyroll"],
   trailer: ["Трейлер", "Trailer"],
   steam: ["Steam", "Steam"],
+  wikidata: ["Wikidata", "Wikidata"],
   gog: ["GOG", "GOG"],
   epic: ["Epic Games Store", "Epic Games Store"],
   playstation: ["PlayStation Store", "PlayStation Store"],

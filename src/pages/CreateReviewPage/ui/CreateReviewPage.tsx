@@ -14,6 +14,7 @@ import {
   type ReviewEditorData,
 } from "@/entities/review";
 import { fetchUltimate, reviewBodyLimit, ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
+import { AddTitleDialog, AddTitleLine } from "@/features/add-title";
 import { useAuthSession } from "@/features/auth";
 import { DraftSession, toCreatePayload } from "@/features/create-review";
 import { ApiError } from "@/shared/api";
@@ -64,6 +65,7 @@ function ReviewSelection({
   } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  const [addingTitle, setAddingTitle] = useState(false);
   const debounced = useDebouncedValue(query.trim(), 300);
   const refType = mediaRef?.type;
   const refId = mediaRef?.id;
@@ -177,6 +179,13 @@ function ReviewSelection({
               </li>
             ))}
           </ul>
+          {catalog.data ? <AddTitleLine onOpen={() => setAddingTitle(true)} /> : null}
+          <AddTitleDialog
+            open={addingTitle}
+            onOpenChange={setAddingTitle}
+            pickLabel={tr("Выбрать", "Choose")}
+            onPick={setSelected}
+          />
         </>
       )}
     </section>

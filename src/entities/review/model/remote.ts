@@ -90,6 +90,19 @@ export type CatalogMediaObject = MediaObjectSummary & {
   rating?: MediaRatingSummary;
 };
 
+/** A title read from its source by a link; it is not in the catalog yet, so it has no id. */
+export type TitleCandidate = Omit<MediaObjectSummary, "id"> & {
+  countries: string[];
+  source: MediaLink;
+};
+
+/** Exactly one of `existing` and `candidate` is set. */
+export type TitleLookup = {
+  existing: CatalogMediaObject | null;
+  candidate: TitleCandidate | null;
+  similar: CatalogMediaObject[];
+};
+
 export type RemoteReviewAuthor = {
   id: string;
   username: string;

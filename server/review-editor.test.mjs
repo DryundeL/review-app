@@ -22,6 +22,11 @@ Object.assign(globalThis, {
   cancelAnimationFrame: clearTimeout,
   IS_REACT_ACT_ENVIRONMENT: true,
 });
+window.matchMedia = () => ({
+  matches: true,
+  addEventListener() {},
+  removeEventListener() {},
+});
 Object.defineProperty(globalThis, "navigator", {
   value: dom.window.navigator,
   configurable: true,

@@ -408,6 +408,12 @@ export function parseFeedText(text: string): FeedPage {
   return { items, nextCursor: parsed.data.nextCursor ?? null };
 }
 
+/** Null when the value is not a title. */
+export function parseMediaObject(payload: unknown): CatalogMediaObject | null {
+  const parsed = catalogMediaSchema.safeParse(payload);
+  return parsed.success ? toCatalogMediaSummary(parsed.data) : null;
+}
+
 export function parseMediaObjectText(text: string): CatalogMediaObject {
   let payload: unknown;
   try {
@@ -415,9 +421,7 @@ export function parseMediaObjectText(text: string): CatalogMediaObject {
   } catch {
     throw unexpectedResponseError();
   }
-  const parsed = catalogMediaSchema.safeParse(payload);
-  if (!parsed.success) throw unexpectedResponseError();
-  const media = toCatalogMediaSummary(parsed.data);
+  const media = parseMediaObject(payload);
   if (!media) throw unexpectedResponseError();
   return media;
 }

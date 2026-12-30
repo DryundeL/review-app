@@ -15,6 +15,7 @@ import {
   type SearchTrendsTab,
   type SearchTypeTrend,
 } from "@/entities/search";
+import { AddTitleDialog, AddTitleLine } from "@/features/add-title";
 import { useAuthSession } from "@/features/auth";
 import { useFilterFeedStore } from "@/features/filter-feed";
 import { UltimateStrip } from "@/features/promote-ultimate";
@@ -48,6 +49,8 @@ export function SearchPage() {
     const value = searchParams.get("tab");
     return value === "authors" || value === "types" ? value : "media";
   });
+
+  const [addingTitle, setAddingTitle] = useState(false);
 
   const debouncedQuery = useDebouncedValue(query, 300);
   const activeQuery = sanitizeSearchQuery(debouncedQuery);
@@ -203,16 +206,25 @@ export function SearchPage() {
           ) : null}
 
           {searchQuery.data && !pending ? (
-            <SearchResults
-              users={searchQuery.data.users}
-              reviews={searchQuery.data.reviews}
-              mediaObjects={searchQuery.data.mediaObjects}
-              viewerId={profile?.id ?? null}
-              onPickMedia={(media) => navigate(mediaObjectPath(media))}
-            />
+            <>
+              <SearchResults
+                users={searchQuery.data.users}
+                reviews={searchQuery.data.reviews}
+                mediaObjects={searchQuery.data.mediaObjects}
+                viewerId={profile?.id ?? null}
+                onPickMedia={(media) => navigate(mediaObjectPath(media))}
+              />
+              <AddTitleLine onOpen={() => setAddingTitle(true)} />
+            </>
           ) : null}
         </>
       ) : null}
+      <AddTitleDialog
+        open={addingTitle}
+        onOpenChange={setAddingTitle}
+        pickLabel={tr("Открыть", "Open")}
+        onPick={(media) => navigate(mediaObjectPath(media))}
+      />
     </section>
   );
 }

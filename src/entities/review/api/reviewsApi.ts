@@ -8,6 +8,7 @@ import type {
   RemoteReview,
   ReviewEditorData,
   RemoteReviewList,
+  TitleLookup,
   UpdateReviewInput,
 } from "../model/remote";
 import {
@@ -19,6 +20,7 @@ import {
   parseRemoteReviewListText,
   parseRemoteReviewText,
 } from "./parseRemote";
+import { parseTitleLookupText } from "./parseTitleLookup";
 import { tr } from "@/shared/i18n";
 import { isMediaType, type MediaType } from "@/shared/types";
 
@@ -221,6 +223,25 @@ export function getMediaObject(
     method: "GET",
     auth: false,
     signal,
+    parse: parseMediaObjectText,
+  });
+}
+
+/** Reads a title from its source by a link. A refusal by the limit is shown at once, not waited out. */
+export function lookupTitle(url: string, signal?: AbortSignal): Promise<TitleLookup> {
+  return apiClient("/v1/media-objects/lookup", {
+    body: { url },
+    signal,
+    retryRateLimited: false,
+    parse: parseTitleLookupText,
+  });
+}
+
+/** Adds the title to the catalog; one that is already there is returned as it is. */
+export function addTitle(url: string): Promise<CatalogMediaObject> {
+  return apiClient("/v1/media-objects", {
+    body: { url },
+    retryRateLimited: false,
     parse: parseMediaObjectText,
   });
 }

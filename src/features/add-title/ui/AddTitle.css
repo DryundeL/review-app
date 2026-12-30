@@ -1,0 +1,114 @@
+.add-title-line {
+  align-self: center;
+  max-width: 100%;
+  padding: var(--space-3);
+  text-align: center;
+}
+
+button.add-title-line {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.add-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.add-title:focus {
+  outline: none;
+}
+
+.add-title p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.add-title__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.add-title__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.add-title__error {
+  color: var(--color-danger);
+}
+
+.add-title__note {
+  font-weight: 600;
+}
+
+.add-title__card {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.add-title__poster {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 104px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.add-title__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.add-title__text span {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.add-title__text a {
+  color: var(--color-accent);
+  font-size: 0.875rem;
+}
+
+.add-title__similar h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+}
+
+.add-title__similar ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-title__similar li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.add-title__similar .add-title__poster {
+  width: 48px;
+  height: 64px;
+}

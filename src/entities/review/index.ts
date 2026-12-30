@@ -17,6 +17,7 @@ export type { Library } from "./model/library";
 export {
   catalogDetailRows,
   catalogSummary,
+  countryLabel,
   genreLabel,
   linkLabel,
 } from "./model/catalogDetails";
@@ -47,9 +48,12 @@ export type {
   RemoteReviewSummary,
   ReviewStatus,
   ReviewEditorData,
+  TitleCandidate,
+  TitleLookup,
   UpdateReviewInput,
 } from "./model/remote";
 export {
+  addTitle,
   createReview,
   getReviewDraft,
   publishReview,
@@ -61,6 +65,7 @@ export {
   listMediaObjects,
   listMyReviews,
   listUserReviews,
+  lookupTitle,
   updateReview,
   viewReview,
   voteReview,
