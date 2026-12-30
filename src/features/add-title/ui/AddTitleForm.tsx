@@ -52,7 +52,10 @@ export function AddTitleForm({
   // The field and the card replace each other, and the focus must not get lost.
   useEffect(() => (found ? card : input).current?.focus(), [found]);
   useEffect(() => {
-    if (error) input.current?.focus();
+    if (!error) return;
+    input.current?.focus();
+    // The next link is pasted over the refused one.
+    input.current?.select();
   }, [error]);
 
   async function run<T>(

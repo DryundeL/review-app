@@ -273,6 +273,11 @@ try {
       await until(() => dialog().querySelector('[role="alert"]'));
       assert.equal(field().value, LINK);
       assert.equal(document.activeElement, field());
+      assert.deepEqual(
+        [field().selectionStart, field().selectionEnd],
+        [0, LINK.length],
+        "a pasted link replaces the refused one",
+      );
       assert.equal(dialog().querySelector('a[href="/ultimate"]'), null);
       assert.equal(api.sent.length, 1);
     });
