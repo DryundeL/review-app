@@ -1,23 +1,20 @@
-.ultimate-pill {
-  position: relative;
-  display: inline-flex;
+.ultimate-bar {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
   background: color-mix(in srgb, var(--color-gold) 10%, transparent);
-  color: var(--color-gold);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.4;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
-/* The touch area is 44px high, the mark itself is smaller. */
-.ultimate-pill::after {
-  position: absolute;
-  inset: -8px 0;
-  content: "";
+.ultimate-bar :is(svg, strong) {
+  flex: none;
+  color: var(--color-gold);
 }
 
 .ultimate-banner {
@@ -118,7 +115,11 @@
   font-size: 0.9375rem;
 }
 
-.ultimate-pill:focus-visible,
+.ultimate-bar:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
 .ultimate-strip:focus-visible,
 .ultimate-banner__link:focus-visible,
 .ultimate-banner__close:focus-visible {

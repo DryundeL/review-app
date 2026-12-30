@@ -9,7 +9,7 @@ import {
 } from "react-router-dom";
 import { ContentPreferencesOnboarding } from "@/features/content-preferences/ContentPreferences";
 import { refreshSessionProfile } from "@/features/auth";
-import { UltimatePill } from "@/features/promote-ultimate";
+import { UltimateBar } from "@/features/promote-ultimate";
 import { useMediaQuery, usePageMeta } from "@/shared/hooks";
 import { metaForPath } from "@/shared/lib/pageMeta";
 import { refreshHomeFeed } from "@/shared/lib/refreshHome";
@@ -186,12 +186,8 @@ export function AppShell() {
           >
             <BrandLogo className="app-shell__logo" />
           </NavLink>
-          {pathname === "/ultimate" ? null : (
-            <div className="app-shell__promo">
-              <UltimatePill />
-            </div>
-          )}
         </div>
+        {pathname === "/ultimate" ? null : <UltimateBar />}
       </header>
       <main
         ref={mainRef}

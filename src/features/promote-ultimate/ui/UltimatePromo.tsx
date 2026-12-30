@@ -12,13 +12,15 @@ import { hideUltimateCard, isUltimateCardHidden } from "../model/cardDismissal";
 import { useUltimatePromo } from "../model/useUltimatePromo";
 import "./UltimatePromo.css";
 
-/** The mark in the header. */
-export function UltimatePill() {
+/** A thin row under the logo, stuck to the top together with it. */
+export function UltimateBar() {
   if (!useUltimatePromo()) return null;
   return (
-    <Link className="ultimate-pill" to="/ultimate">
+    <Link className="ultimate-bar" to="/ultimate">
       <GemIcon size={15} />
-      Ultimate
+      <strong>Ultimate</strong>
+      <span>{tr("Рамки, плашки и значки", "Frames, nameplates and badges")}</span>
+      <span aria-hidden>›</span>
     </Link>
   );
 }

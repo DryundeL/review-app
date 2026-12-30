@@ -65,7 +65,7 @@ async function withPromos(next, run) {
         h(
           MemoryRouter,
           null,
-          h(promo.UltimatePill),
+          h(promo.UltimateBar),
           h(promo.UltimateCard),
           h(promo.UltimateStrip),
           h(promo.UltimateShopBanner, { count: 26 }),

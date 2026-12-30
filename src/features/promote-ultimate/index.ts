@@ -1,6 +1,6 @@
 export {
   UltimateCard,
-  UltimatePill,
+  UltimateBar,
   UltimateShopBanner,
   UltimateStrip,
 } from "./ui/UltimatePromo";
