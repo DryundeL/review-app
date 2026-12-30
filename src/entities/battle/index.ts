@@ -1,6 +1,7 @@
 export type {
   Battle,
   BattleAuthor,
+  BattleDuration,
   BattleInput,
   BattleOption,
   BattleOptionInput,

@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { createBattle } from "@/entities/battle";
+import { createBattle, type BattleDuration } from "@/entities/battle";
 import { MIXED_TYPE_CODE } from "@/entities/list";
 import type { SearchMediaHit } from "@/entities/search";
+import { ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
+import { UltimateNote, useWithoutUltimate } from "@/features/promote-ultimate";
 import { CatalogItemPicker } from "@/features/search-catalog";
 import { ApiError } from "@/shared/api";
 import {
@@ -11,7 +13,7 @@ import {
   isOnUnsavedGuardEntry,
   useUnsavedChangesGuard,
 } from "@/shared/hooks";
-import { tr } from "@/shared/i18n";
+import { plural, tr } from "@/shared/i18n";
 import { mediaObjectKey } from "@/shared/lib/mediaObject";
 import { mediaTypeLabel } from "@/shared/types";
 import { Button, Input, MediaPoster, Modal } from "@/shared/ui";
@@ -20,6 +22,7 @@ import {
   isDraftReady,
   isOptionEmpty,
   LIMITS,
+  maxOptions,
   newDraft,
   newOption,
   optionFromCatalog,
@@ -31,10 +34,16 @@ import { useOptionUploads } from "../model/useOptionUploads";
 import "./CreateBattlePage.css";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
+const DURATIONS: (BattleDuration | null)[] = [null, 1, 3, 7];
+
+function daysText(days: BattleDuration): string {
+  return `${days} ${plural(days, ["день", "дня", "дней"], ["day", "days"])}`;
+}
 
 export function CreateBattlePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const withoutUltimate = useWithoutUltimate();
   const [draft, setDraft] = useState(newDraft);
   const [questionError, setQuestionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -149,9 +158,12 @@ export function CreateBattlePage() {
         navigate(`/battles/${battle.id}`, { replace: isOnUnsavedGuardEntry() }),
       onError: (cause) => {
         setConfirmOpen(false);
-        const error = createError(
-          cause instanceof ApiError ? cause : new ApiError(0, "UNKNOWN", cause.message),
-        );
+        const apiError =
+          cause instanceof ApiError ? cause : new ApiError(0, "UNKNOWN", cause.message);
+        // The server disagrees with the known status, most likely the subscription has ended.
+        if (apiError.details?.reason === "ultimate_required")
+          void queryClient.invalidateQueries({ queryKey: ULTIMATE_QUERY_KEY });
+        const error = createError(apiError);
         const option =
           error.option === undefined ? undefined : draft.options[error.option];
         if (error.question) setQuestionError(error.text);
@@ -218,7 +230,7 @@ export function CreateBattlePage() {
             />
           ))}
         </ol>
-        {draft.options.length < LIMITS.maxOptions ? (
+        {draft.options.length < maxOptions(withoutUltimate) ? (
           <Button
             variant="secondary"
             onClick={() =>
@@ -230,6 +242,33 @@ export function CreateBattlePage() {
           >
             {tr("Добавить вариант", "Add an option")}
           </Button>
+        ) : null}
+
+        <fieldset className="battle-editor__duration">
+          <legend>{tr("Когда закончится", "When it ends")}</legend>
+          {DURATIONS.map((days) => (
+            <label key={days}>
+              <input
+                type="radio"
+                name="battle-duration"
+                checked={draft.durationDays === days}
+                disabled={days !== null && withoutUltimate}
+                onChange={() => {
+                  setFormError(null);
+                  setDraft((current) => ({ ...current, durationDays: days }));
+                }}
+              />
+              {days === null ? tr("Без срока", "Never") : daysText(days)}
+            </label>
+          ))}
+        </fieldset>
+        {withoutUltimate ? (
+          <UltimateNote>
+            {tr(
+              "До 8 вариантов и срок битвы — с review-hub ultimate.",
+              "Up to 8 options and an end of the battle come with review-hub ultimate.",
+            )}
+          </UltimateNote>
         ) : null}
       </fieldset>
 
@@ -257,6 +296,12 @@ export function CreateBattlePage() {
             "После публикации изменить битву нельзя, можно только удалить.",
             "A published battle cannot be changed, only deleted.",
           )}
+          {draft.durationDays
+            ? ` ${tr(
+                `Голосование закончится через ${daysText(draft.durationDays)}.`,
+                `Voting ends in ${daysText(draft.durationDays)}.`,
+              )}`
+            : null}
         </p>
         <div className="battle-editor__confirm">
           <Button

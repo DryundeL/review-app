@@ -1,0 +1,9 @@
+.ultimate-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.ultimate-note a {
+  color: var(--color-text);
+}

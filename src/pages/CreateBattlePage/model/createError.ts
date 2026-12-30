@@ -41,6 +41,17 @@ const OPTION_REASONS: Readonly<Record<string, readonly [string, string]>> = {
   ],
 };
 
+const ULTIMATE_FIELDS: Readonly<Record<string, readonly [string, string]>> = {
+  options: [
+    "Больше 4 вариантов — с review-hub ultimate",
+    "More than 4 options come with review-hub ultimate",
+  ],
+  durationDays: [
+    "Срок битвы — с review-hub ultimate",
+    "The end of a battle comes with review-hub ultimate",
+  ],
+};
+
 function lookup(
   map: Readonly<Record<string, readonly [string, string]>>,
   key: string,
@@ -55,6 +66,7 @@ export function createError(error: ErrorLike): CreateError {
   if (error.code === "QUOTA_EXCEEDED")
     return { text: tr("Не больше 20 битв в сутки", "No more than 20 battles per day") };
   const { field = "", reason = "", index } = error.details ?? {};
+  if (reason === "ultimate_required") return { text: lookup(ULTIMATE_FIELDS, field) };
   if (error.status === 422 && field === "question")
     return { question: true, text: lookup(TEXT_REASONS, reason) };
   if (error.status === 422 && index !== undefined)

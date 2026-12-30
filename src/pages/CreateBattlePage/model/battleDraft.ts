@@ -1,4 +1,5 @@
 import type {
+  BattleDuration,
   BattleInput,
   BattleOptionInput,
 } from "../../../entities/battle/model/types.ts";
@@ -6,7 +7,12 @@ import type { SearchMediaHit } from "../../../entities/search/model/types.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import type { MediaType } from "../../../shared/types/media.ts";
 
-export const LIMITS = { text: 150, minOptions: 2, maxOptions: 4 } as const;
+export const LIMITS = { text: 150, minOptions: 2, maxOptions: 8 } as const;
+
+/** Without the subscription the server takes 4 options. */
+export function maxOptions(withoutUltimate: boolean): 4 | 8 {
+  return withoutUltimate ? 4 : LIMITS.maxOptions;
+}
 
 export type DraftOption = {
   key: string;
@@ -19,14 +25,19 @@ export type DraftOption = {
   imageUrl?: string;
 };
 
-export type BattleDraft = { question: string; options: DraftOption[] };
+export type BattleDraft = {
+  question: string;
+  options: DraftOption[];
+  /** null: the battle never ends. */
+  durationDays: BattleDuration | null;
+};
 
 export function newOption(): DraftOption {
   return { key: crypto.randomUUID(), title: "" };
 }
 
 export function newDraft(): BattleDraft {
-  return { question: "", options: [newOption(), newOption()] };
+  return { question: "", options: [newOption(), newOption()], durationDays: null };
 }
 
 /** Одна строка без управляющих символов: их сервер отклоняет. */
@@ -55,7 +66,11 @@ export function isOptionEmpty(option: DraftOption): boolean {
 }
 
 export function isDraftDirty(draft: BattleDraft): boolean {
-  return draft.question !== "" || draft.options.some((option) => !isOptionEmpty(option));
+  return (
+    draft.question !== "" ||
+    draft.durationDays !== null ||
+    draft.options.some((option) => !isOptionEmpty(option))
+  );
 }
 
 export function isDraftReady(draft: BattleDraft): boolean {
@@ -84,5 +99,6 @@ export function toBattleInput(draft: BattleDraft): BattleInput {
   return {
     question: cleanText(draft.question),
     options: draft.options.map(toOptionInput),
+    ...(draft.durationDays ? { durationDays: draft.durationDays } : {}),
   };
 }

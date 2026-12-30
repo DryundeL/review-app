@@ -39,3 +39,12 @@ test("the daily quota has its own text, other limits keep the common one", () =>
 test("technical server messages are not shown", () => {
   assert.doesNotMatch(invalid("options", "too_few").text, /invalid input/);
 });
+
+test("a refusal without the subscription says what needs it", () => {
+  assert.deepEqual(invalid("options", "ultimate_required"), {
+    text: "Больше 4 вариантов — с review-hub ultimate",
+  });
+  assert.deepEqual(invalid("durationDays", "ultimate_required"), {
+    text: "Срок битвы — с review-hub ultimate",
+  });
+});

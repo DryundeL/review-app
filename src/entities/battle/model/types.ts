@@ -54,4 +54,12 @@ export type BattleOptionInput =
     }
   | { title: string; imageId: string };
 
-export type BattleInput = { question: string; options: BattleOptionInput[] };
+/** Days a battle can last. */
+export type BattleDuration = 1 | 3 | 7;
+
+export type BattleInput = {
+  question: string;
+  options: BattleOptionInput[];
+  /** Missing: the battle has no end. */
+  durationDays?: BattleDuration;
+};
