@@ -2,6 +2,9 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /healthz
+# The sample cards on /ultimate link to pages that do not exist.
+Disallow: /*/sample$
+Disallow: /*profiles/$
 
 # HTML pages remain crawlable so robots can read noindex in metadata/headers.
 Sitemap: https://review-hub.ru/sitemap.xml

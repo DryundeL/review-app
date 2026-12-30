@@ -3,14 +3,17 @@ import { PHOTO_CHAR, REVIEW_BODY_TAGS, toReviewPhoto } from "./reviewHtml.ts";
 
 // Редактор и проверки черновика работают только в браузере: DOMPurify и DOMParser
 // берут его DOM. SSR тело отзыва разбирает без DOM — см. reviewHtml.ts.
-export { isHtmlBody, REVIEW_BODY_TAGS } from "./reviewHtml.ts";
+export {
+  isHtmlBody,
+  MAX_REVIEW_BODY,
+  MAX_ULTIMATE_REVIEW_BODY,
+  REVIEW_BODY_TAGS,
+} from "./reviewHtml.ts";
 
 function parseReviewHtml(value: string): Document {
   return new DOMParser().parseFromString(value, "text/html");
 }
 
-export const MAX_REVIEW_BODY = 20_000;
-export const MAX_ULTIMATE_REVIEW_BODY = 50_000;
 export const MAX_REVIEW_PHOTOS = 10;
 
 export function unicodeLength(value: string): number {

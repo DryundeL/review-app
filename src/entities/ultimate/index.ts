@@ -11,5 +11,6 @@ export {
   createCardCheckout,
   createStarsInvoice,
   fetchUltimate,
+  ULTIMATE_GUEST_QUERY_KEY,
   ULTIMATE_QUERY_KEY,
 } from "./api/ultimateApi";

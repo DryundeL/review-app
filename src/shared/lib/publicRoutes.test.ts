@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isClientOnlyPath, isPublicPath, requiresLogin } from "./publicRoutes.ts";
+import { isClientOnlyPath, isPublicPath } from "./publicRoutes.ts";
 
 test("only guest-readable pages are public", () => {
   for (const path of [
@@ -18,13 +18,14 @@ test("only guest-readable pages are public", () => {
     "/battles",
     "/battles/2f1c8f0e-6a5c-4a52-9a52-0d2f6f2f7a11",
     "/battles/newest",
+    "/ultimate",
   ]) {
     assert.equal(isPublicPath(path), true, path);
   }
   for (const path of [
     "/profile",
     "/settings",
-    "/ultimate",
+    "/ultimate/extra",
     "/notifications",
     "/reviews/id/edit",
     "/profiles/id/followers",
@@ -53,7 +54,6 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/create",
     "/achievements",
     "/shop",
-    "/ultimate",
     "/reviews/id/edit",
     "/my-lists",
     "/list-templates/x/edit",
@@ -64,6 +64,7 @@ test("client-only authentication does not swallow unknown-page 404", () => {
   for (const path of [
     "/",
     "/unknown",
+    "/ultimate",
     "/ultimate/extra",
     "/reviews/id",
     "/profiles/id",
@@ -73,12 +74,4 @@ test("client-only authentication does not swallow unknown-page 404", () => {
     "/battles/id",
   ])
     assert.equal(isClientOnlyPath(path), false);
-});
-
-test("a guest reads about the subscription without signing in", () => {
-  assert.equal(requiresLogin("/ultimate"), false);
-  for (const path of ["/profile", "/shop", "/create", "/battles/new", "/my-lists"])
-    assert.equal(requiresLogin(path), true, path);
-  for (const path of ["/", "/search", "/unknown"])
-    assert.equal(requiresLogin(path), false, path);
 });

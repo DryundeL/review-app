@@ -32,6 +32,7 @@ export function isBilingualPath(path: string): boolean {
   return (
     pathname === "/" ||
     pathname === "/lists" ||
+    pathname === "/ultimate" ||
     /^\/catalog(?:\/[^/]+){0,2}$/.test(pathname) ||
     /^\/media-objects\/[^/]+\/[^/]+$/.test(pathname)
   );

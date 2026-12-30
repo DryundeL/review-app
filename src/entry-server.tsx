@@ -20,6 +20,7 @@ import {
 } from "@/entities/catalog";
 import { fetchResult, fetchTemplate, isOwnerView } from "@/entities/list";
 import { fetchBattle, fetchBattles } from "@/entities/battle";
+import { fetchUltimate, ULTIMATE_GUEST_QUERY_KEY } from "@/entities/ultimate";
 import { fetchPublicProfile } from "@/entities/user";
 import { fetchProfileAchievements } from "@/entities/achievement";
 import {
@@ -156,6 +157,12 @@ async function renderPage(url: string, requestSignal?: AbortSignal) {
       await queryClient.fetchQuery({
         queryKey: ["catalog-page", type, slug ?? null, page],
         queryFn: () => fetchCatalogPage({ type, slug, page }, signal),
+        retry: false,
+      });
+    } else if (pathname === "/ultimate") {
+      await queryClient.fetchQuery({
+        queryKey: ULTIMATE_GUEST_QUERY_KEY,
+        queryFn: () => fetchUltimate(signal),
         retry: false,
       });
     } else if (pathname === "/lists") {

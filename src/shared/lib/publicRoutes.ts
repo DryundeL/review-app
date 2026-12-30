@@ -5,6 +5,7 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/search" ||
     pathname === "/lists" ||
     pathname === "/battles" ||
+    pathname === "/ultimate" ||
     // /battles/new — редактор, а не битва с id «new».
     /^\/battles\/(?!new$)[^/]+$/.test(pathname) ||
     /^\/catalog(?:\/[^/]+){0,2}$/.test(pathname) ||
@@ -13,13 +14,8 @@ export function isPublicPath(pathname: string): boolean {
   );
 }
 
-/** Гость читает о подписке без входа, но сервер эту страницу не рендерит. */
-export function requiresLogin(pathname: string): boolean {
-  return isClientOnlyPath(pathname) && pathname !== "/ultimate";
-}
-
 export function isClientOnlyPath(pathname: string): boolean {
-  return /^\/(profile|settings|notifications|create|achievements|shop|ultimate|my-lists|battles\/new)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
+  return /^\/(profile|settings|notifications|create|achievements|shop|my-lists|battles\/new)$|^\/(reviews|list-templates|list-results)\/[^/]+\/edit$/.test(
     pathname,
   );
 }

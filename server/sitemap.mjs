@@ -137,7 +137,7 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
     return loadJson(url, pageSchema(ENTITIES[entity]), optional, generationSignal);
   }
 
-  /** Главная и каталог с типами и жанрами. Какие из них существуют, решает API. */
+  /** Главная, подписка и каталог с типами и жанрами. Какие из них существуют, решает API. */
   async function pagePaths(generationSignal) {
     try {
       const url = new URL(`${base}/v1/catalog`);
@@ -146,9 +146,9 @@ export function createSitemap({ apiBase, siteUrl, fetchImpl = fetch, now = Date.
         `/catalog/${type}`,
         ...genres.map(({ slug }) => `/catalog/${type}/${slug}`),
       ]);
-      return ["", "/catalog", ...sections];
+      return ["", "/ultimate", "/catalog", ...sections];
     } catch (error) {
-      if (error instanceof EndpointMissing) return [""];
+      if (error instanceof EndpointMissing) return ["", "/ultimate"];
       throw error;
     }
   }

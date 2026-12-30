@@ -235,6 +235,15 @@ before(async () => {
       res.statusCode = 404;
       return json({ error: { code: "NOT_FOUND", message: "Не найдено" } });
     }
+    if (path === "/v1/billing/ultimate")
+      return json({
+        active: false,
+        paidUntil: null,
+        priceStars: 50,
+        cardPrice: null,
+        provider: null,
+        supportUrl: "https://t.me/review_support",
+      });
     if (path === "/v1/battles") return json({ items: [battle] });
     if (path === `/v1/battles/${battleId}`) return json(battle);
     if (path === `/v1/battles/${hiddenBattleId}`)
@@ -455,7 +464,9 @@ test("SSR renders battles for guests without results", async () => {
   assert.equal(response.status, 200, html.slice(0, 500));
   assert.ok(html.includes("<title>Что лучше, SSR? · Review Hub</title>"));
   assert.match(html, /<h1[^>]*>Что лучше, SSR\?<\/h1>/);
-  assert.ok(html.includes('property="og:image" content="https://cdn.example/matrix.jpg"'));
+  assert.ok(
+    html.includes('property="og:image" content="https://cdn.example/matrix.jpg"'),
+  );
   const body = html.split('<div id="root">')[1].split('<script id="__REVIEW_SSR__"')[0];
   assert.equal(body.match(/class="battle-card__option"/g)?.length, 2);
   assert.doesNotMatch(body, /battle-card__percent/);
@@ -465,6 +476,40 @@ test("SSR renders battles for guests without results", async () => {
   assert.equal(section.response.status, 200);
   assert.ok(section.html.includes(`href="/battles/${battleId}"`));
   assert.ok(section.html.includes("index, follow"));
+});
+
+test("search engines read the subscription page in both languages", async () => {
+  for (const [path, heading, price, enter] of [
+    ["/ultimate", "Своя аватарка", "каждые 30 дней", "Войти, чтобы подписаться"],
+    ["/en/ultimate", "Your own avatar", "every 30 days", "Sign in to subscribe"],
+  ]) {
+    const { response, html } = await page(path);
+    assert.equal(response.status, 200, html.slice(0, 500));
+    const body = html.split('<div id="root">')[1].split('<script id="__REVIEW_SSR__"')[0];
+    for (const text of ["<h1>review-hub ultimate</h1>", heading, "50 ⭐", price, enter])
+      assert.ok(body.includes(text), `${path}: ${text}`);
+    assert.ok(html.includes("index, follow"));
+    assert.ok(!html.includes("noindex"));
+    assert.ok(
+      html.includes(`<link rel="canonical" href="https://review-hub.ru${path}">`),
+    );
+    assert.ok(html.includes('hreflang="en" href="https://review-hub.ru/en/ultimate"'));
+  }
+});
+
+test("robots do not follow the links of the sample cards", async () => {
+  const { html } = await page("/en/ultimate");
+  const robots = await (await fetch(`${base}/robots.txt`)).text();
+  const closed = [...robots.matchAll(/^Disallow: (.+)$/gm)].map(
+    ([, rule]) => new RegExp(`^${rule.replace(/[.?+]/g, "\\$&").replaceAll("*", ".*")}`),
+  );
+  const links = [...html.matchAll(/href="(\/[^"]*(?:\/sample|\/profiles\/))"/g)];
+  assert.ok(links.length >= 3, `${links.length} links`);
+  for (const [, href] of links)
+    assert.ok(
+      closed.some((rule) => rule.test(href)),
+      href,
+    );
 });
 
 test("missing and hidden battles are a real 404, the editor is not", async () => {

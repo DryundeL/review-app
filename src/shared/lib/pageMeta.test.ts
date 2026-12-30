@@ -13,6 +13,10 @@ test("metaForPath indexes public routes and noindexes private ones", () => {
   assert.equal(metaForPath("/settings").noindex, true);
   assert.equal(metaForPath("/reviews/abc/edit").noindex, true);
   assert.equal(metaForPath("/profile").noindex, true);
+  const ultimate = metaForPath("/ultimate");
+  assert.equal(ultimate.noindex, undefined);
+  assert.equal(ultimate.path, "/ultimate");
+  assert.notEqual(ultimate.description, metaForPath("/").description);
 });
 
 test("metaForPath: каталог топов индексируется, редакторы списков — нет", () => {
@@ -75,7 +79,13 @@ test("robots keeps HTML crawlable so noindex can be read and blocks API/service 
     "utf8",
   );
   const blocked = robots.split("\n").filter((line) => line.startsWith("Disallow:"));
-  assert.deepEqual(blocked, ["Disallow: /api/", "Disallow: /healthz"]);
+  assert.deepEqual(blocked, [
+    "Disallow: /api/",
+    "Disallow: /healthz",
+    // Links of the sample cards on /ultimate: such pages do not exist.
+    "Disallow: /*/sample$",
+    "Disallow: /*profiles/$",
+  ]);
   assert.match(robots, /Allow: \/$/m);
   assert.match(robots, /Sitemap: https:\/\/review-hub\.ru\/sitemap\.xml/);
 });

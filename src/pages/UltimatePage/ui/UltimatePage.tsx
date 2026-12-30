@@ -5,6 +5,7 @@ import {
   createCardCheckout,
   createStarsInvoice,
   fetchUltimate,
+  ULTIMATE_GUEST_QUERY_KEY,
   ULTIMATE_QUERY_KEY,
   type UltimateStatus,
 } from "@/entities/ultimate";
@@ -53,8 +54,7 @@ function Offer({ guest }: { guest: boolean }) {
   const [late, setLate] = useState(() => started !== null && waitLeftMs(started) <= 0);
 
   const statusQuery = useQuery({
-    // The answer to a guest must not greet the subscriber who signs in.
-    queryKey: guest ? [...ULTIMATE_QUERY_KEY, "guest"] : ULTIMATE_QUERY_KEY,
+    queryKey: guest ? ULTIMATE_GUEST_QUERY_KEY : ULTIMATE_QUERY_KEY,
     queryFn: ({ signal }) => fetchUltimate(signal),
     // A status cached before the payment would offer to pay again.
     refetchOnMount: "always",

@@ -10,6 +10,9 @@
  * страницу не попадает.
  */
 
+export const MAX_REVIEW_BODY = 20_000;
+export const MAX_ULTIMATE_REVIEW_BODY = 50_000;
+
 export const REVIEW_BODY_TAGS = [
   "p",
   "br",

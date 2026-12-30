@@ -27,7 +27,7 @@ test("localizedPath: русский без префикса, английски�
 });
 
 test("isBilingualPath: на английском индексируются только страницы с английским контентом", () => {
-  for (const path of ["/", "/lists", "/media-objects/movie/x"])
+  for (const path of ["/", "/lists", "/ultimate", "/media-objects/movie/x"])
     assert.equal(isBilingualPath(path), true, path);
   for (const path of [
     "/reviews/x",

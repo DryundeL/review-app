@@ -8,7 +8,7 @@ import {
 import type { RemoteReviewAuthor, RemoteReviewSummary } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { intlLocale, tr } from "@/shared/i18n";
-import { MAX_REVIEW_BODY, MAX_ULTIMATE_REVIEW_BODY } from "@/shared/lib/reviewBody";
+import { MAX_REVIEW_BODY, MAX_ULTIMATE_REVIEW_BODY } from "@/shared/lib/reviewHtml";
 import { mediaTypeLabel } from "@/shared/types";
 import { AppImage, UserAvatar, UserName } from "@/shared/ui";
 import { BattleCard } from "@/widgets/BattleCard";
@@ -122,7 +122,7 @@ function SampleReview({ author }: { author: RemoteReviewAuthor }) {
     commentsCount: 6,
   };
   return (
-    <div inert>
+    <div inert data-nosnippet>
       <FeedReviewItem review={review} viewerId={author.id} />
     </div>
   );
@@ -139,7 +139,7 @@ const SAMPLE_VOTES = [
 /** Like the sample review: a picture of a finished battle that does not exist. */
 function SampleBattle() {
   return (
-    <div inert>
+    <div inert data-nosnippet>
       <BattleCard
         battle={{
           id: "sample",

@@ -1,4 +1,4 @@
-import { requiresLogin } from "@/shared/lib/publicRoutes";
+import { isClientOnlyPath } from "@/shared/lib/publicRoutes";
 import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -52,7 +52,7 @@ export function AuthGate({ children }: AuthGateProps) {
   const screen = authScreen(
     session.phase,
     session.isMiniApp,
-    signInHere || requiresLogin(pathname),
+    signInHere || isClientOnlyPath(pathname),
     session.hasToken,
   );
   // Keep unsaved editor state mounted through reauthentication, isolated by account.

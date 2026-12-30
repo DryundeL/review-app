@@ -12,6 +12,7 @@ import { MediaObjectPage } from "@/pages/MediaObjectPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ReviewPage } from "@/pages/ReviewPage";
 import { SearchPage } from "@/pages/SearchPage";
+import { UltimatePage } from "@/pages/UltimatePage";
 import { tr } from "@/shared/i18n";
 import { AppShell } from "@/widgets/AppShell";
 import { AccountLocaleSync } from "./AccountLocaleSync";
@@ -33,9 +34,6 @@ const AchievementsPage = lazyPage(() =>
   import("@/pages/AchievementsPage").then((m) => m.AchievementsPage),
 );
 const ShopPage = lazyPage(() => import("@/pages/ShopPage").then((m) => m.ShopPage));
-const UltimatePage = lazyPage(() =>
-  import("@/pages/UltimatePage").then((m) => m.UltimatePage),
-);
 const SettingsPage = lazyPage(() =>
   import("@/pages/SettingsPage").then((m) => m.SettingsPage),
 );

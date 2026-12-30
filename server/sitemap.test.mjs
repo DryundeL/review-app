@@ -297,6 +297,8 @@ test("английские адреса: главная и карточки пр
   const pages = await service.get("/sitemap-pages.xml");
   assert.ok(pages.includes("<loc>https://review-hub.ru/</loc>"));
   assert.ok(pages.includes("<loc>https://review-hub.ru/en</loc>"));
+  assert.ok(pages.includes("<loc>https://review-hub.ru/ultimate</loc>"));
+  assert.ok(pages.includes("<loc>https://review-hub.ru/en/ultimate</loc>"));
   const media = await service.get("/sitemap-media-1.xml");
   assert.ok(
     media.includes(`<loc>https://review-hub.ru/media-objects/movie/${id(5)}</loc>`),
@@ -336,6 +338,8 @@ test("без эндпоинта каталога sitemap работает, на 
   const old = fixture(empty, { catalog: () => json({}, 404) });
   const pages = await old.service.get("/sitemap-pages.xml");
   assert.ok(pages.includes("<loc>https://review-hub.ru/en</loc>"));
+  assert.ok(pages.includes("<loc>https://review-hub.ru/ultimate</loc>"));
+  assert.ok(pages.includes("<loc>https://review-hub.ru/en/ultimate</loc>"));
   assert.ok(!pages.includes("/catalog"));
   for (const catalog of [
     () => json({}, 500),

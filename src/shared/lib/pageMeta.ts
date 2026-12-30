@@ -182,6 +182,16 @@ export function metaForPath(pathname: string): PageMeta {
       ),
     };
   }
+  if (pathname === "/ultimate") {
+    return {
+      path: "/ultimate",
+      title: tr("Подписка review-hub ultimate", "review-hub ultimate subscription"),
+      description: tr(
+        "Своя аватарка, фото в обзорах, рамки и значки, обзоры до 50 000 символов, большие битвы и тир-листы, свои произведения в каталоге.",
+        "Your own avatar, photos in reviews, frames and badges, reviews up to 50,000 characters, bigger battles and tier lists, your titles in the catalog.",
+      ),
+    };
+  }
   // Страницы типов и жанров уточняют мету сами; для них это запасной вариант.
   if (/^\/catalog(?:\/[^/]+){0,2}$/.test(pathname)) {
     return {
@@ -233,7 +243,6 @@ function routeFallbackTitle(pathname: string): string {
     return tr("Редактор обзора", "Review editor");
   if (pathname === "/notifications") return tr("Уведомления", "Notifications");
   if (pathname === "/settings") return tr("Настройки", "Settings");
-  if (pathname === "/ultimate") return "review-hub ultimate";
   if (pathname === "/achievements") return tr("Достижения", "Achievements");
   if (pathname === "/profile") return tr("Мой профиль", "My profile");
   return SITE_NAME;

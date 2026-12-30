@@ -7,6 +7,8 @@ import {
 } from "./parseUltimate.ts";
 
 export const ULTIMATE_QUERY_KEY = ["ultimate"] as const;
+/** The answer to a guest must not greet the subscriber who signs in. */
+export const ULTIMATE_GUEST_QUERY_KEY = [...ULTIMATE_QUERY_KEY, "guest"] as const;
 
 export function fetchUltimate(signal?: AbortSignal): Promise<UltimateStatus> {
   return apiClient("/v1/billing/ultimate", { signal, parse: parseUltimateStatusText });
