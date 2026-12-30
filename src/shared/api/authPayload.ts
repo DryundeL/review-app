@@ -52,6 +52,7 @@ const profileSchema = z.object({
   backdrop: z.string().nullish(),
   badge: z.string().nullish(),
   email: z.string().nullish(),
+  hasCustomAvatar: z.boolean().optional(),
 });
 
 export type LoginChallenge = {
@@ -85,6 +86,8 @@ export type AuthProfile = {
   badge?: string;
   /** Свой профиль. Нет поля — почта не привязана. */
   email?: string;
+  /** An avatar was chosen; without a subscription photoUrl is still the Telegram photo. */
+  hasCustomAvatar?: boolean;
 };
 
 export function parseTokenPayload(payload: unknown): string {
@@ -167,6 +170,7 @@ export function parseProfileText(text: string): AuthProfile {
     ...cosmeticImageUrls(parsed.data),
     ...(photoUrl ? { photoUrl } : {}),
     ...(email ? { email } : {}),
+    ...(parsed.data.hasCustomAvatar ? { hasCustomAvatar: true } : {}),
   };
 }
 

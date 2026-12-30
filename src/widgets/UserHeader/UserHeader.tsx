@@ -9,6 +9,8 @@ type UserHeaderProps = {
   note?: ReactNode;
   /** Кольцо аватара поверх тёмного hero-фона. */
   onDarkSurface?: boolean;
+  /** A control in the corner of the avatar. */
+  avatarAction?: ReactNode;
   onFollowersClick?: () => void;
   onFollowingClick?: () => void;
 };
@@ -17,18 +19,24 @@ export function UserHeader({
   user,
   note,
   onDarkSurface = false,
+  avatarAction,
   onFollowersClick,
   onFollowingClick,
 }: UserHeaderProps) {
   return (
     <div className={onDarkSurface ? "user-header user-header--on-dark" : "user-header"}>
       <div className="user-header__row">
-        <UserAvatar
-          className="user-header__avatar"
-          label={user.displayName}
-          photoUrl={user.photoUrl}
-          frameUrl={user.avatarFrame}
-        />
+        <div className="user-header__avatar-box">
+          <UserAvatar
+            className="user-header__avatar"
+            label={user.displayName}
+            photoUrl={user.photoUrl}
+            frameUrl={user.avatarFrame}
+          />
+          {avatarAction ? (
+            <div className="user-header__avatar-action">{avatarAction}</div>
+          ) : null}
+        </div>
         <div className="user-header__info">
           <div className="user-header__title-row">
             <h1 className="user-header__name">

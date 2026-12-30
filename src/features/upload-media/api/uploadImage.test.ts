@@ -19,6 +19,19 @@ describe("uploadImage", { concurrency: 1 }, () => {
     clearAccessToken();
   });
 
+  test("a refused upload is reported at once: the limit is hourly", async () => {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return Response.json(
+        { error: { code: "RATE_LIMITED", message: "slow" } },
+        { status: 429 },
+      );
+    };
+    await assert.rejects(uploadImage(file()), { status: 429 });
+    assert.equal(calls, 1);
+  });
+
   test("sends multipart without Content-Type and parses 201", async () => {
     setAccessToken(TOKEN);
     globalThis.fetch = async (input, init) => {
@@ -53,7 +66,12 @@ describe("uploadImage", { concurrency: 1 }, () => {
     setAccessToken(TOKEN);
     globalThis.fetch = async () =>
       new Response(
-        JSON.stringify({ id: ID, url: "https://evil.example/a.png", width: 1, height: 1 }),
+        JSON.stringify({
+          id: ID,
+          url: "https://evil.example/a.png",
+          width: 1,
+          height: 1,
+        }),
         { status: 201 },
       );
 

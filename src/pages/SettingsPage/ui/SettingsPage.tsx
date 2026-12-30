@@ -8,6 +8,7 @@ import {
   type PatchSettingsInput,
 } from "@/entities/settings";
 import { EmailBind, refreshSessionProfile, useAuthSession } from "@/features/auth";
+import { AvatarDialog } from "@/features/change-avatar";
 import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import "./SettingsPage.css";
@@ -36,6 +37,7 @@ export function SettingsPage() {
   const { profile } = useAuthSession();
   const queryClient = useQueryClient();
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const theme = useThemePreference();
 
   const settingsQuery = useQuery({
@@ -106,6 +108,20 @@ export function SettingsPage() {
 
       {settings ? (
         <ul className="settings-page__list">
+          <li className="settings-page__row">
+            <div className="settings-page__copy">
+              <span className="settings-page__label">{tr("Аватарка", "Avatar")}</span>
+              <span className="settings-page__hint">
+                {tr(
+                  "Своё фото вместо фото из Telegram",
+                  "Your own photo instead of the Telegram one",
+                )}
+              </span>
+            </div>
+            <Button variant="secondary" onClick={() => setAvatarOpen(true)}>
+              {tr("Изменить", "Change")}
+            </Button>
+          </li>
           <li className="settings-page__row">
             <div className="settings-page__copy">
               <span className="settings-page__label" id="settings-private-label">
@@ -236,6 +252,12 @@ export function SettingsPage() {
           </li>
         </ul>
       ) : null}
+
+      <AvatarDialog
+        open={avatarOpen}
+        onOpenChange={setAvatarOpen}
+        hasCustomAvatar={profile?.hasCustomAvatar}
+      />
 
       <p className="settings-page__save-status" role="status">
         <span key={saveMutation.status}>

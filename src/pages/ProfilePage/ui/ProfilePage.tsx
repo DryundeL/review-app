@@ -29,6 +29,7 @@ import {
   type User,
 } from "@/entities/user";
 import { useAuthSession } from "@/features/auth";
+import { AvatarButton } from "@/features/change-avatar";
 import { safeReturnPath } from "@/shared/lib/returnPath";
 import { ApiError } from "@/shared/api";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
@@ -138,6 +139,7 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
           user={toUser(profile)}
           note={profile.isPremium ? "Premium" : null}
           onDarkSurface={Boolean(background)}
+          avatarAction={<AvatarButton hasCustomAvatar={profile.hasCustomAvatar} />}
           onFollowersClick={() => setFollowList("followers")}
           onFollowingClick={() => setFollowList("following")}
         />

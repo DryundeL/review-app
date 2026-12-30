@@ -22,6 +22,7 @@ export type SessionProfile = {
   badge?: string;
   /** Свой профиль. Нет поля — почта не привязана. */
   email?: string;
+  hasCustomAvatar?: boolean;
 };
 
 /** Карточка профиля из GET /v1/profiles/:id (и свой /v1/profile). */

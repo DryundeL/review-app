@@ -126,12 +126,14 @@ describe("auth boundary", { concurrency: 1 }, () => {
       ownAvatar,
     );
     assert.equal(profile.email, undefined);
+    assert.equal(profile.hasCustomAvatar, undefined);
     assert.notEqual(String(Number(telegramId)), telegramId);
 
     const withEmail = parseProfileText(
-      `{"needsOnboarding":false,"id":"11111111-1111-4111-8111-111111111111","telegramId":${telegramId},"username":"","firstName":"Ada","lastName":"","languageCode":"","isPremium":false,"email":"User@Example.com"}`,
+      `{"needsOnboarding":false,"id":"11111111-1111-4111-8111-111111111111","telegramId":${telegramId},"username":"","firstName":"Ada","lastName":"","languageCode":"","isPremium":false,"email":"User@Example.com","hasCustomAvatar":true}`,
     );
     assert.equal(withEmail.email, "user@example.com");
+    assert.equal(withEmail.hasCustomAvatar, true);
 
     const droppedEmail = parseProfileText(
       `{"needsOnboarding":false,"id":"11111111-1111-4111-8111-111111111111","telegramId":${telegramId},"username":"","firstName":"Ada","lastName":"","languageCode":"","isPremium":false,"email":"not an email"}`,

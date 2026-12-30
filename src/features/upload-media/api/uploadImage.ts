@@ -43,6 +43,8 @@ export function uploadImage(file: File, signal?: AbortSignal): Promise<UploadedI
     method: "POST",
     formData,
     signal,
+    // The limit is hourly: a repeat in a minute would only hide the refusal.
+    retryRateLimited: false,
     parse: parseUploadedImage,
   });
 }

@@ -8,10 +8,21 @@
   gap: var(--space-3);
 }
 
+.user-header__avatar-box {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.user-header__avatar-action {
+  position: absolute;
+  z-index: 1;
+  right: -14px;
+  bottom: -14px;
+}
+
 .user-header__avatar {
   width: 72px;
   height: 72px;
-  flex-shrink: 0;
   font-size: 1.25rem;
   box-shadow: 0 0 0 3px var(--color-bg);
 }

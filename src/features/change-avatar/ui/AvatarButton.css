@@ -1,0 +1,28 @@
+/* The face is small, the press area is not. */
+.avatar-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.avatar-button__face {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: var(--color-bg);
+}
+
+.avatar-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -4px;
+}
