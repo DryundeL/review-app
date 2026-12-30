@@ -230,13 +230,17 @@
   align-items: center;
 }
 
+/* No bar before the vote: the title takes the whole height. */
+.battle-card__options--rows .battle-card__caption:last-child {
+  grid-row: 1 / span 2;
+}
+
 .battle-card__options--rows .battle-card__bar {
   grid-column: 2;
 }
 
 .battle-card__option.battle-card__option--winner {
-  border-color: var(--color-gold);
-  box-shadow: inset 0 0 0 1px var(--color-gold);
+  border: 2px solid var(--color-gold);
 }
 
 .battle-card__star {
