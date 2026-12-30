@@ -201,6 +201,37 @@ try {
       await cleanup();
     }
   });
+  await test("a photo opens large, a spoiler photo is uncovered first", async () => {
+    const src = (n) => `/storage/images/${n}1111111-1111-4111-8111-111111111111.webp`;
+    const img = (n) => `<img src="${src(n)}" width="640" height="480">`;
+    const opened = [];
+    try {
+      await render(SpoilerText, {
+        text: `<p>a</p>${img(1)}||${img(2)}||`,
+        photoTitle: "Матрица",
+        onPhotoOpen: (index) => opened.push(index),
+      });
+      const press = (index) =>
+        act(async () => document.querySelectorAll(".review-photo")[index].click());
+      assert.deepEqual(
+        [...document.querySelectorAll("img")].map((node) => node.getAttribute("src")),
+        [src(1)],
+      );
+      await press(1);
+      assert.deepEqual(opened, []);
+      assert.equal(document.querySelectorAll("img")[1].getAttribute("src"), src(2));
+      await press(1);
+      await press(0);
+      assert.deepEqual(opened, [1, 0]);
+      const image = document.querySelector("img");
+      assert.equal(image.alt, "Фото 1, обзор «Матрица»");
+      await act(async () => image.dispatchEvent(new dom.window.Event("error")));
+      assert.match(document.body.textContent, /Фото недоступно/);
+      assert.equal(document.querySelectorAll("img").length, 1);
+    } finally {
+      await cleanup();
+    }
+  });
   await test("editor actions account for a keyboard covering the viewport", async () => {
     const viewport = new dom.window.EventTarget();
     viewport.height = window.innerHeight;

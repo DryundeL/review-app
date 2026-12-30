@@ -214,7 +214,7 @@ function mapAuthor(
   author: z.infer<typeof authorSchema>,
   itemIsFollowing?: boolean | null,
 ): RemoteReviewAuthor {
-  const photoUrl = safeHttpsUrl(author.photoUrl ?? undefined);
+  const photoUrl = displayImageUrl(author.photoUrl ?? undefined);
   return {
     id: author.id,
     username: author.username,

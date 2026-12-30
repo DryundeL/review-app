@@ -1,6 +1,7 @@
 import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
+import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { isMediaType, type MediaType } from "../../../shared/types/media.ts";
 import type {
@@ -117,7 +118,7 @@ function optionalPoster(url: string | null | undefined): { posterUrl?: string } 
 }
 
 function optionalPhoto(url: string | null | undefined): { photoUrl?: string } {
-  const photoUrl = safeHttpsUrl(url ?? undefined);
+  const photoUrl = displayImageUrl(url ?? undefined);
   return photoUrl ? { photoUrl } : {};
 }
 

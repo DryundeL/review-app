@@ -178,3 +178,23 @@ test("authors and reviews keep storage cosmetics and drop foreign ones", () => {
   for (const hit of hits(unsafeCosmetics))
     assert.deepEqual(pickCosmetics(hit), noCosmetics);
 });
+
+test("an uploaded avatar of a found person is kept", () => {
+  const photoUrl = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+  const result = parseSearchText(
+    JSON.stringify({
+      users: [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          username: "ann",
+          firstName: "Ann",
+          followersCount: 0,
+          isFollowing: false,
+          photoUrl,
+        },
+      ],
+      reviews: [],
+    }),
+  );
+  assert.equal(result.users[0]?.photoUrl, photoUrl);
+});

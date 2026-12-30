@@ -1,7 +1,7 @@
 import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
-import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
+import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
 import type {
   FollowConnection,
   FollowConnectionList,
@@ -70,7 +70,7 @@ export function parsePublicProfileText(text: string): PublicProfile {
     photoUrl: rawPhotoUrl,
     ...rest
   } = parsed.data;
-  const photoUrl = safeHttpsUrl(rawPhotoUrl ?? undefined);
+  const photoUrl = displayImageUrl(rawPhotoUrl ?? undefined);
   return {
     ...rest,
     ...cosmeticImageUrls({ background, avatarFrame, backdrop, badge }),
@@ -98,7 +98,7 @@ export function parseFollowConnectionListText(text: string): FollowConnectionLis
 function mapFollowConnection(
   raw: z.infer<typeof followConnectionSchema>,
 ): FollowConnection {
-  const photoUrl = safeHttpsUrl(raw.photoUrl ?? undefined);
+  const photoUrl = displayImageUrl(raw.photoUrl ?? undefined);
   return {
     userId: raw.userId,
     username: raw.username.trim(),

@@ -98,3 +98,12 @@ test("author cosmetics keep storage images and drop foreign ones", () => {
   assert.deepEqual(pickCosmetics(author(cosmetics)), cosmetics);
   assert.deepEqual(pickCosmetics(author(unsafeCosmetics)), noCosmetics);
 });
+
+test("the author's avatar may be an upload, never another scheme", () => {
+  const avatar = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+  const withPhoto = (photoUrl: string) =>
+    parse({ ...battle, author: { ...battle.author, photoUrl } }).author.photoUrl;
+  assert.equal(withPhoto(avatar), avatar);
+  assert.equal(withPhoto("javascript:alert(1)"), undefined);
+  assert.equal(withPhoto("http://a.example/b.jpg"), undefined);
+});

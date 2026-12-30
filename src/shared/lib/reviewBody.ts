@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { REVIEW_BODY_TAGS } from "./reviewHtml.ts";
+import { PHOTO_CHAR, REVIEW_BODY_TAGS, toReviewPhoto } from "./reviewHtml.ts";
 
 // Редактор и проверки черновика работают только в браузере: DOMPurify и DOMParser
 // берут его DOM. SSR тело отзыва разбирает без DOM — см. reviewHtml.ts.
@@ -16,14 +16,34 @@ export function unicodeLength(value: string): number {
   return Array.from(value).length;
 }
 
-/** No URLs, styles, event handlers, SVG, media, or arbitrary data attributes. */
+const PHOTO_ATTRIBUTES = ["src", "width", "height"];
+
+/** Formatting without attributes and uploaded photos: no other URLs, styles, handlers or media. */
 export function sanitizeReviewBody(value: string): string {
-  return DOMPurify.sanitize(value, {
-    ALLOWED_TAGS: [...REVIEW_BODY_TAGS],
-    ALLOWED_ATTR: [],
+  const root = DOMPurify.sanitize(value, {
+    ALLOWED_TAGS: [...REVIEW_BODY_TAGS, "img"],
+    ALLOWED_ATTR: PHOTO_ATTRIBUTES,
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
-  });
+    RETURN_DOM: true,
+  }) as HTMLElement;
+  // DOMPurify lets data: URLs through on img, so the address is checked here.
+  for (const element of root.querySelectorAll("*")) {
+    const [src, width, height] = PHOTO_ATTRIBUTES.map((name) =>
+      element.getAttribute(name),
+    );
+    for (const { name } of [...element.attributes]) element.removeAttribute(name);
+    if (element.localName !== "img") continue;
+    const photo = toReviewPhoto(src, width, height);
+    if (!photo) {
+      element.remove();
+      continue;
+    }
+    element.setAttribute("src", photo.src);
+    element.setAttribute("width", String(photo.width));
+    element.setAttribute("height", String(photo.height));
+  }
+  return root.innerHTML;
 }
 
 export function reviewBodyText(value: string): string {
@@ -36,16 +56,20 @@ export function reviewBodyText(value: string): string {
 }
 
 export function bodyHasText(value: string): boolean {
-  return reviewBodyText(value).trim().length > 0;
+  // Spoiler marks around a photo are not text; the server counts the same way.
+  return reviewBodyText(value).replaceAll("||", "").trim().length > 0;
 }
 
 /** Internal editor/rendering markup only; API serialization emits || delimiters. */
 export function spoilerEditorHtml(body: string): string {
   const doc = parseReviewHtml(body);
-  const walker = doc.createTreeWalker(doc.body, 4);
-  const nodes: Text[] = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-  const text = nodes.map((node) => node.data).join("");
+  const walker = doc.createTreeWalker(doc.body, 5);
+  const nodes: (Text | Element)[] = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text | Element;
+    if (node.nodeType === 3 || (node as Element).localName === "img") nodes.push(node);
+  }
+  const text = nodes.map((node) => ("data" in node ? node.data : PHOTO_CHAR)).join("");
   const ranges: [number, number][] = [];
   const pattern = /\|\|([\s\S]*?)\|\|/g;
   for (const match of text.matchAll(pattern))
@@ -53,6 +77,12 @@ export function spoilerEditorHtml(body: string): string {
   let offset = 0;
   let rangeIndex = 0;
   for (const node of nodes) {
+    if (!("data" in node)) {
+      const pos = offset++;
+      if (ranges.some(([start, end]) => pos > start && pos < end))
+        node.setAttribute("data-spoiler", "true");
+      continue;
+    }
     const fragment = doc.createDocumentFragment();
     let plain = "";
     let secret = "";

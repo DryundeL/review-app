@@ -68,3 +68,53 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+.review-photo {
+  display: block;
+  max-width: 100%;
+  margin: 0.9em 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.review-photo:disabled {
+  cursor: default;
+}
+
+/* Its size comes from the width and height attributes, so the place is kept before loading. */
+.review-photo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.review-photo--covered {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--color-gold) 30%, var(--color-surface-2)),
+    var(--color-surface-2)
+  );
+}
+
+.review-photo--covered span,
+.review-photo--missing {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.review-photo--missing {
+  padding: var(--space-4);
+  text-align: center;
+  cursor: default;
+}

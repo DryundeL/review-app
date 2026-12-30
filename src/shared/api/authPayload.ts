@@ -1,7 +1,7 @@
 import { cosmeticImageUrls } from "../lib/cosmeticImageUrls.ts";
 import { z } from "zod";
 import { normalizeEmail } from "../lib/email.ts";
-import { safeHttpsUrl } from "../lib/safeHttpsUrl.ts";
+import { displayImageUrl } from "../lib/imageUrl.ts";
 import {
   ApiError,
   readErrorCode,
@@ -146,7 +146,7 @@ export function parseProfileText(text: string): AuthProfile {
   }
 
   const telegramId = readRawTelegramId(text) ?? String(parsed.data.telegramId);
-  const photoUrl = safeHttpsUrl(parsed.data.photoUrl ?? undefined);
+  const photoUrl = displayImageUrl(parsed.data.photoUrl ?? undefined);
   const email = normalizeEmail(parsed.data.email ?? "");
   return {
     needsOnboarding: parsed.data.needsOnboarding,

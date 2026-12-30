@@ -2,7 +2,8 @@
  * Тело отзыва без DOM: работает одинаково на сервере (SSR) и в браузере.
  *
  * Понимает только формат, который сохраняет review-api (parseBody в домене reviews):
- * теги из REVIEW_BODY_TAGS без атрибутов, текст с экранированными `<>&'"`.
+ * теги из REVIEW_BODY_TAGS без атрибутов, текст с экранированными `<>&'"` и фото —
+ * `<img>` ровно с src загруженного файла, width и height.
  * Всё остальное — атрибут, чужой тег, комментарий, лишняя угловая скобка — не
  * разбирается: parseReviewBodyHtml возвращает null, и тело выводится как текст.
  * Результат — дерево данных, из которого React строит элементы; сырой HTML в
@@ -30,8 +31,11 @@ export const REVIEW_BODY_TAGS = [
 
 export type ReviewBodyTag = (typeof REVIEW_BODY_TAGS)[number];
 
+export type ReviewPhoto = { src: string; width: number; height: number };
+
 export type ReviewHtmlNode =
   | { kind: "text"; text: string }
+  | { kind: "photo"; photo: ReviewPhoto; spoiler: boolean }
   | { kind: "spoiler"; text: string }
   | { kind: "element"; tag: ReviewBodyTag; children: ReviewHtmlNode[] };
 
@@ -39,6 +43,10 @@ type ElementNode = Extract<ReviewHtmlNode, { kind: "element" }>;
 
 const ALLOWED = new Set<string>(REVIEW_BODY_TAGS);
 const TAG_RE = /<(\/?)([a-z0-9]+)(\s*\/)?>/y;
+const PHOTO_RE = /<img src="([^"]*)" width="([^"]*)" height="([^"]*)">/y;
+const PHOTO_SRC_RE =
+  /^\/storage\/images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
+const MAX_PHOTO_SIDE = 4096;
 const ENTITY_RE = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi;
 const NAMED: Record<string, string> = {
   lt: "<",
@@ -48,6 +56,22 @@ const NAMED: Record<string, string> = {
   apos: "'",
   nbsp: " ",
 };
+
+/** A photo of a review: only an uploaded file with its real size, as review-api writes it. */
+export function toReviewPhoto(
+  src: string | null,
+  width: string | null,
+  height: string | null,
+): ReviewPhoto | null {
+  const side = (value: string | null) =>
+    value && /^[1-9]\d{0,3}$/.test(value) && Number(value) <= MAX_PHOTO_SIDE
+      ? Number(value)
+      : null;
+  const photo = { src: src ?? "", width: side(width), height: side(height) };
+  return PHOTO_SRC_RE.test(photo.src) && photo.width && photo.height
+    ? { src: photo.src, width: photo.width, height: photo.height }
+    : null;
+}
 
 /** Похоже ли тело на HTML (иначе это старый текст с ||спойлерами||). */
 export function isHtmlBody(value: string): boolean {
@@ -62,6 +86,9 @@ function decodeEntities(value: string): string {
     return valid ? String.fromCodePoint(code) : match;
   });
 }
+
+/** Stands for a photo in the joined text where spoiler marks are looked for. */
+export const PHOTO_CHAR = "\uFFFC";
 
 /** Дерево тела отзыва или null, если это не формат review-api. */
 export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
@@ -78,6 +105,16 @@ export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
       if (raw.includes(">")) return null;
       children().push({ kind: "text", text: decodeEntities(raw) });
       pos = end;
+      continue;
+    }
+
+    PHOTO_RE.lastIndex = pos;
+    const image = PHOTO_RE.exec(value);
+    if (image) {
+      const photo = toReviewPhoto(image[1], image[2], image[3]);
+      if (!photo) return null;
+      children().push({ kind: "photo", photo, spoiler: false });
+      pos += image[0].length;
       continue;
     }
 
@@ -109,12 +146,14 @@ export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
 /**
  * Помечает спойлеры ||…||. Разделители могут стоять в разных текстовых узлах:
  * текст между ними прячется в каждом узле отдельно, разделители убираются.
+ * Фото занимает в тексте один символ, иначе ||фото|| читалось бы как пустой спойлер.
  */
 export function withSpoilers(nodes: ReviewHtmlNode[]): ReviewHtmlNode[] {
   const texts: string[] = [];
   (function collect(list: ReviewHtmlNode[]) {
     for (const node of list) {
       if (node.kind === "text") texts.push(node.text);
+      else if (node.kind === "photo") texts.push(PHOTO_CHAR);
       else if (node.kind === "element") collect(node.children);
     }
   })(nodes);
@@ -157,6 +196,12 @@ export function withSpoilers(nodes: ReviewHtmlNode[]): ReviewHtmlNode[] {
   function walk(list: ReviewHtmlNode[]): ReviewHtmlNode[] {
     return list.flatMap((node): ReviewHtmlNode[] => {
       if (node.kind === "text") return split(node.text);
+      if (node.kind === "photo") {
+        const at = offset++;
+        return [
+          { ...node, spoiler: ranges.some(([start, end]) => at > start && at < end) },
+        ];
+      }
       if (node.kind === "element") return [{ ...node, children: walk(node.children) }];
       return [node];
     });
@@ -196,4 +241,16 @@ export function reviewVisibleText(body: string): string {
     }
   })(nodes);
   return parts.join("").replace(/\s+/g, " ").trim();
+}
+
+/** Photos of a body in their order; a body in another format has none. */
+export function reviewPhotos(body: string): ReviewPhoto[] {
+  const photos: ReviewPhoto[] = [];
+  (function collect(list: ReviewHtmlNode[]) {
+    for (const node of list) {
+      if (node.kind === "photo") photos.push(node.photo);
+      else if (node.kind === "element") collect(node.children);
+    }
+  })(parseReviewBodyHtml(body) ?? []);
+  return photos;
 }

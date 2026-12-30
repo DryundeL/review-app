@@ -7,6 +7,7 @@ import {
   type ReviewHtmlNode,
 } from "@/shared/lib/reviewHtml";
 import { cn } from "@/shared/lib/cn";
+import { ReviewPhoto } from "./ReviewPhoto";
 import "./SpoilerText.css";
 import { tr } from "@/shared/i18n";
 
@@ -15,15 +16,40 @@ type SpoilerTextProps = {
   className?: string;
   /** В редакторе спойлер виден и не кликается. */
   preview?: boolean;
+  /** What the photos belong to, for their description. */
+  photoTitle?: string;
+  onPhotoOpen?: (index: number) => void;
 };
 
-export function SpoilerText({ text, className, preview = false }: SpoilerTextProps) {
+export function SpoilerText({
+  text,
+  className,
+  preview = false,
+  photoTitle = "",
+  onPhotoOpen,
+}: SpoilerTextProps) {
   // Без DOM: одинаково на сервере и в браузере. Не формат review-api — выводим текстом.
   const tree = isHtmlBody(text) ? parseReviewBodyHtml(text) : null;
   if (tree) {
+    let photos = 0;
+    const renderPhoto = (node: PhotoNode, key: number) => {
+      const index = photos++;
+      return (
+        <ReviewPhoto
+          key={key}
+          photo={node.photo}
+          spoiler={node.spoiler && !preview}
+          alt={tr(
+            `Фото ${index + 1}, обзор «${photoTitle}»`,
+            `Photo ${index + 1}, review of ${photoTitle}`,
+          )}
+          onOpen={onPhotoOpen && (() => onPhotoOpen(index))}
+        />
+      );
+    };
     return (
       <div className={cn("spoiler-text", className)}>
-        {renderHtmlNodes(withSpoilers(tree), preview)}
+        {renderHtmlNodes(withSpoilers(tree), preview, renderPhoto)}
       </div>
     );
   }
@@ -42,16 +68,23 @@ export function SpoilerText({ text, className, preview = false }: SpoilerTextPro
   );
 }
 
-function renderHtmlNodes(nodes: ReviewHtmlNode[], preview: boolean): ReactNode[] {
+type PhotoNode = Extract<ReviewHtmlNode, { kind: "photo" }>;
+
+function renderHtmlNodes(
+  nodes: ReviewHtmlNode[],
+  preview: boolean,
+  renderPhoto: (node: PhotoNode, key: number) => ReactNode,
+): ReactNode[] {
   return nodes.map((node, index) => {
     if (node.kind === "text") return node.text;
+    if (node.kind === "photo") return renderPhoto(node, index);
     if (node.kind === "spoiler")
       return <SpoilerPlaque key={index} text={node.text} lockedOpen={preview} />;
     if (node.tag === "br") return createElement("br", { key: index });
     return createElement(
       node.tag,
       { key: index },
-      ...renderHtmlNodes(node.children, preview),
+      ...renderHtmlNodes(node.children, preview, renderPhoto),
     );
   });
 }

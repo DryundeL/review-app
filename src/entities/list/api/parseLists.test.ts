@@ -115,14 +115,14 @@ test("author.photoUrl https сохраняется", () => {
   assert.equal(t.author.photoUrl, "https://t.me/a.jpg");
 });
 
-test("author.photoUrl: storage-путь не принимается (как фото в профиле — только https)", () => {
+test("author.photoUrl: storage-путь своей аватарки сохраняется", () => {
   const t = parseTemplateText(
     JSON.stringify({
       ...baseTemplate,
       author: { ...author, photoUrl: "/storage/images/a.webp" },
     }),
   );
-  assert.equal(t.author.photoUrl, undefined);
+  assert.equal(t.author.photoUrl, "/storage/images/a.webp");
 });
 
 test("черновик с пустым названием тира парсится", () => {

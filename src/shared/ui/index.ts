@@ -6,6 +6,7 @@ export { Button } from "./Button";
 export { Input } from "./Input";
 export { MediaPoster } from "./MediaPoster";
 export { Modal } from "./Modal";
+export { PhotoViewer } from "./PhotoViewer";
 export { SpoilerText } from "./SpoilerText";
 export { UserAvatar } from "./UserAvatar";
 export { UserName } from "./UserName";

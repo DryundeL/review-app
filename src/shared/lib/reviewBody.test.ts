@@ -4,8 +4,13 @@ import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("");
 Object.assign(globalThis, { window: dom.window });
-const { sanitizeReviewBody, unicodeLength, bodyHasText, reviewBodyText } =
-  await import("./reviewBody.ts");
+const {
+  sanitizeReviewBody,
+  unicodeLength,
+  bodyHasText,
+  reviewBodyText,
+  spoilerEditorHtml,
+} = await import("./reviewBody.ts");
 
 test("retains only supported formatting without attributes", () => {
   assert.equal(
@@ -76,4 +81,38 @@ test("spoilers span formatting nodes while stripping delimiters and attributes",
 
 test("newlines and paragraph boundaries do not consume the limit", () => {
   assert.equal(reviewBodyText("<p>а</p>\n<p>б<br>в</p><pre>г\nд</pre>"), "абвгд");
+});
+
+const PHOTO =
+  '<img src="/storage/images/11111111-1111-4111-8111-111111111111.webp" width="640" height="480">';
+
+test("keeps uploaded photos and drops every other picture", () => {
+  assert.equal(sanitizeReviewBody(`<p>a</p>${PHOTO}`), `<p>a</p>${PHOTO}`);
+  assert.equal(
+    sanitizeReviewBody(PHOTO.replace("<img", '<img onerror="x()" style="top:0" alt="z"')),
+    PHOTO,
+  );
+  for (const bad of [
+    '<img src="data:image/png;base64,AA" width="1" height="1">',
+    '<img src="https://evil.example/a.png" width="1" height="1">',
+    '<img src="/storage/shop/a.webp" width="1" height="1">',
+    PHOTO.replace('width="640"', 'width="x"'),
+    PHOTO.replace(' height="480"', ""),
+  ])
+    assert.equal(sanitizeReviewBody(`<p>a</p>${bad}`), "<p>a</p>", bad);
+  assert.equal(sanitizeReviewBody('<p width="5" src="/x">a</p>'), "<p>a</p>");
+});
+
+test("neither a photo nor spoiler marks alone are text", () => {
+  assert.equal(bodyHasText(PHOTO), false);
+  assert.equal(bodyHasText(`||${PHOTO}||`), false);
+  assert.equal(bodyHasText(`<p>a</p>${PHOTO}`), true);
+  assert.equal(bodyHasText("<p>||a||</p>"), true);
+});
+
+test("a photo between marks is marked for the editor and the marks go away", () => {
+  assert.equal(
+    spoilerEditorHtml(`<p>a</p>||${PHOTO}||<p>b</p>${PHOTO}`),
+    `<p>a</p>${PHOTO.replace(">", ' data-spoiler="true">')}<p>b</p>${PHOTO}`,
+  );
 });

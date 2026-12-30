@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseReviewBodyHtml,
+  reviewPhotos,
   reviewVisibleText,
   withSpoilers,
   type ReviewHtmlNode,
@@ -111,4 +112,55 @@ test("reviewVisibleText: текст без тегов и спойлеров, б�
     "Плюсы Сюжет Минусы Нет",
   );
   assert.equal(reviewVisibleText(""), "");
+});
+
+const SRC = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+const PHOTO = `<img src="${SRC}" width="640" height="480">`;
+const photo = (spoiler: boolean): ReviewHtmlNode => ({
+  kind: "photo",
+  photo: { src: SRC, width: 640, height: 480 },
+  spoiler,
+});
+
+test("a photo is accepted only in the exact form that review-api writes", () => {
+  assert.deepEqual(parseReviewBodyHtml(`<p>a</p>${PHOTO}`), [
+    el("p", text("a")),
+    photo(false),
+  ]);
+  for (const bad of [
+    '<img src="https://evil.example/a.png" width="1" height="1">',
+    '<img src="/storage/../a.webp" width="1" height="1">',
+    '<img src="/storage/shop/a.webp" width="1" height="1">',
+    '<img src="javascript:alert(1)" width="1" height="1">',
+    PHOTO.replace("<img", '<img onerror="x()"'),
+    PHOTO.replace('width="640"', 'width="99999"'),
+    PHOTO.replace('width="640"', 'width="0"'),
+    PHOTO.replace(' width="640"', ""),
+  ])
+    assert.equal(parseReviewBodyHtml(bad), null, bad);
+});
+
+test("a photo between spoiler marks is a spoiler, its neighbours are not", () => {
+  const tree = parseReviewBodyHtml(`${PHOTO}<p>a</p>||${PHOTO}||<p>b ||c||</p>${PHOTO}`);
+  assert.ok(tree);
+  assert.deepEqual(withSpoilers(tree), [
+    photo(false),
+    el("p", text("a")),
+    photo(true),
+    el("p", text("b "), { kind: "spoiler", text: "c" }),
+    photo(false),
+  ]);
+});
+
+test("photos leave no trace in the visible text", () => {
+  assert.equal(reviewVisibleText(`<p>a</p>||${PHOTO}||<p>b</p>${PHOTO}`), "a b");
+});
+
+test("reviewPhotos lists the photos of a body in order", () => {
+  assert.deepEqual(
+    reviewPhotos(`<p>a</p>${PHOTO}||${PHOTO}||`).map((item) => item.src),
+    [SRC, SRC],
+  );
+  assert.deepEqual(reviewPhotos("<p>a</p>"), []);
+  assert.deepEqual(reviewPhotos('<img src=x onerror="a()">'), []);
 });

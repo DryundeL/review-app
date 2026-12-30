@@ -553,3 +553,12 @@ test("author nameplate and badge keep storage images and drop foreign ones", () 
   assert.deepEqual(pickCosmetics(author(cosmetics)), cosmetics);
   assert.deepEqual(pickCosmetics(author(unsafeCosmetics)), noCosmetics);
 });
+
+test("an uploaded avatar of a review's author is kept", () => {
+  const photoUrl = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+  const review = parseRemoteReview({
+    ...detailBase,
+    author: { id: authorId, username: "ann", photoUrl },
+  });
+  assert.equal(review.author.photoUrl, photoUrl);
+});

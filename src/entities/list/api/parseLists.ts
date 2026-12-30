@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
-import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { storageImageUrl } from "../../../shared/lib/storageImageUrl.ts";
 import type { ListPage, ListReport, Result, Template } from "../model/types.ts";
 
@@ -18,7 +17,7 @@ const imageUrlSchema = z
 const photoUrlSchema = z
   .unknown()
   .optional()
-  .transform((value) => safeHttpsUrl(value));
+  .transform((value) => displayImageUrl(value));
 
 const cosmeticUrlSchema = z
   .unknown()

@@ -111,3 +111,35 @@ test("profile keeps its badge and drops a foreign one", async () => {
   assert.equal(badge(cosmetics.badge), cosmetics.badge);
   assert.equal(badge(unsafeCosmetics.badge), undefined);
 });
+
+test("an uploaded avatar is kept in a profile and in a list of followers", async () => {
+  const { parsePublicProfileText, parseFollowConnectionListText } =
+    await import("./parseProfile.ts");
+  const photoUrl = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+  const id = "11111111-1111-4111-8111-111111111111";
+  const profile = {
+    id,
+    username: "ann",
+    firstName: "Ann",
+    lastName: "",
+    followersCount: 0,
+    followingCount: 0,
+    isFollowing: false,
+    isMe: false,
+  };
+  assert.equal(
+    parsePublicProfileText(JSON.stringify({ ...profile, photoUrl })).photoUrl,
+    photoUrl,
+  );
+  assert.equal(
+    parsePublicProfileText(JSON.stringify({ ...profile, photoUrl: "http://a/b.jpg" }))
+      .photoUrl,
+    undefined,
+  );
+  const follower = { userId: id, username: "ann", isFollowing: false, createdAt: "x" };
+  assert.equal(
+    parseFollowConnectionListText(JSON.stringify({ items: [{ ...follower, photoUrl }] }))
+      .items[0]?.photoUrl,
+    photoUrl,
+  );
+});

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { unexpectedResponseError } from "../../../shared/api/errors.ts";
 import { cosmeticImageUrls } from "../../../shared/lib/cosmeticImageUrls.ts";
 import { displayImageUrl } from "../../../shared/lib/imageUrl.ts";
-import { safeHttpsUrl } from "../../../shared/lib/safeHttpsUrl.ts";
 import { isMediaType } from "../../../shared/types/media.ts";
 import type { Battle, BattleOption, BattlePage, BattlePoll } from "../model/types.ts";
 
@@ -68,7 +67,7 @@ export function toBattlePoll(raw: z.infer<typeof battlePollSchema>): BattlePoll 
 }
 
 function toBattle(raw: z.infer<typeof battleSchema>): Battle {
-  const photoUrl = safeHttpsUrl(raw.author.photoUrl);
+  const photoUrl = displayImageUrl(raw.author.photoUrl);
   return {
     id: raw.id,
     question: raw.question,

@@ -53,6 +53,9 @@ const battle = {
 const xssId = "77777777-7777-4777-8777-777777777777";
 const spoilerReviewId = "22222222-2222-4222-8222-000000000001";
 const foreignBodyReviewId = "22222222-2222-4222-8222-000000000002";
+const photoReviewId = "22222222-2222-4222-8222-000000000003";
+const openPhoto = "/storage/images/aaaaaaaa-1111-4111-8111-111111111111.webp";
+const hiddenPhoto = "/storage/images/bbbbbbbb-1111-4111-8111-111111111111.webp";
 const media = {
   id: mediaId,
   title: "Матрица SSR",
@@ -196,6 +199,12 @@ before(async () => {
         ...review,
         id: spoilerReviewId,
         body: "<p>Финал: ||герой выживает|| и всё</p><p>&lt;b&gt;не тег&lt;/b&gt; &amp; кавычки &#39;x&#39;</p>",
+      });
+    if (path === `/v1/reviews/${photoReviewId}`)
+      return json({
+        ...review,
+        id: photoReviewId,
+        body: `<p>Начало</p><img src="${openPhoto}" width="640" height="480">||<img src="${hiddenPhoto}" width="640" height="480">||<p>Конец</p>`,
       });
     // Не формат review-api (он такое не сохранит) — SSR всё равно не должен выдать это HTML.
     if (path === `/v1/reviews/${foreignBodyReviewId}`)
@@ -352,6 +361,16 @@ test("review JSON-LD and description never reveal spoilers", async () => {
   const { html } = await page(`/reviews/${spoilerReviewId}`);
   assert.ok(!jsonLd(html).reviewBody.includes("герой выживает"));
   assert.ok(!html.match(/name="description" content="[^"]*герой выживает/));
+});
+
+test("SSR shows an open photo and keeps a spoiler photo out of the page and its description", async () => {
+  const { html } = await page(`/reviews/${photoReviewId}`);
+  assert.match(html, new RegExp(`<img[^>]*src="${openPhoto}"[^>]*width="640"`));
+  assert.match(html, /alt="Фото 1, обзор «Матрица SSR»"/);
+  assert.doesNotMatch(html, new RegExp(`<img[^>]*${hiddenPhoto}`));
+  assert.match(html, /Нажмите, чтобы показать/);
+  assert.match(html, /name="description" content="[^"]*Начало Конец/);
+  assert.doesNotMatch(html, /name="description" content="[^"]*(img|storage)/);
 });
 
 test("SSR picks the interface language from Accept-Language without leaking it across requests", async () => {

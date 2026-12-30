@@ -1,7 +1,7 @@
 import { FollowButton } from "@/features/follow-user";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getReview,
   reviewJsonLd,
@@ -15,7 +15,7 @@ import { ApiError } from "@/shared/api";
 import { appConfig } from "@/shared/config";
 import { usePageMeta } from "@/shared/hooks";
 import { truncateMeta, type PageMeta } from "@/shared/lib/pageMeta";
-import { reviewVisibleText } from "@/shared/lib/reviewHtml";
+import { reviewPhotos, reviewVisibleText } from "@/shared/lib/reviewHtml";
 import { safeHttpsUrl } from "@/shared/lib/safeHttpsUrl";
 import { getVisitorId } from "@/shared/lib/visitorId";
 import { mediaTypeLabel } from "@/shared/types";
@@ -24,6 +24,7 @@ import {
   DislikeIcon,
   LikeIcon,
   MediaPoster,
+  PhotoViewer,
   SpoilerText,
   UserAvatar,
   UserName,
@@ -36,6 +37,8 @@ import { editReviewPath, mediaObjectPath } from "@/shared/lib/mediaObject";
 
 export function ReviewPage() {
   const { reviewId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { profile, phase } = useAuthSession();
   const queryClient = useQueryClient();
   /** Optimistic override; источник правды — review.viewerIsLike с бэка. */
@@ -119,6 +122,11 @@ export function ReviewPage() {
       await queryClient.invalidateQueries({ queryKey: ["review", reviewId] });
     },
   });
+
+  // An open photo is a history entry of its own, so the back gesture closes it.
+  const photoIndex = (location.state as { photo?: number } | null)?.photo;
+  const openPhoto = (photo: number) =>
+    navigate({ search: location.search, hash: location.hash }, { state: { photo } });
 
   // Счётчик растёт локально: перезапрос обзора ради +1 лишний.
   // Если бэкенд не отдал commentsCount, кэш не трогаем — счётчик остаётся скрытым.
@@ -267,7 +275,13 @@ export function ReviewPage() {
       </header>
 
       <div className="review-page__blocks">
-        <SpoilerText text={review.body} />
+        <SpoilerText text={review.body} photoTitle={mediaTitle} onPhotoOpen={openPhoto} />
+        <PhotoViewer
+          photos={reviewPhotos(review.body)}
+          index={photoIndex}
+          title={tr(`Фото, обзор «${mediaTitle}»`, `Photo, review of ${mediaTitle}`)}
+          onClose={() => navigate(-1)}
+        />
       </div>
 
       {!profile ? (

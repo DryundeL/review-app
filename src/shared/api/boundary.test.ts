@@ -118,6 +118,13 @@ describe("auth boundary", { concurrency: 1 }, () => {
     assert.equal(profile.telegramId, telegramId);
     assert.equal(profile.id, "11111111-1111-4111-8111-111111111111");
     assert.equal(profile.photoUrl, "https://cdn.example/a.jpg");
+    const ownAvatar = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+    assert.equal(
+      parseProfileText(
+        `{"needsOnboarding":false,"id":"11111111-1111-4111-8111-111111111111","telegramId":1,"username":"","firstName":"Ada","lastName":"","languageCode":"","isPremium":false,"photoUrl":"${ownAvatar}"}`,
+      ).photoUrl,
+      ownAvatar,
+    );
     assert.equal(profile.email, undefined);
     assert.notEqual(String(Number(telegramId)), telegramId);
 
