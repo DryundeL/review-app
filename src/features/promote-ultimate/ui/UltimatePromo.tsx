@@ -19,7 +19,7 @@ export function UltimateBar() {
     <Link className="ultimate-bar" to="/ultimate">
       <GemIcon size={15} />
       <strong>Ultimate</strong>
-      <span>{tr("Рамки, плашки и значки", "Frames, nameplates and badges")}</span>
+      <span>{tr("Аватарка, фото и рамки", "Avatar, photos and frames")}</span>
       <span aria-hidden>›</span>
     </Link>
   );
