@@ -391,6 +391,7 @@
   bottom: calc(var(--review-keyboard-inset, 0px) + var(--safe-bottom, 0px));
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -451,8 +452,9 @@
 
 .create-review__buttons {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   gap: var(--space-2);
+  margin-left: auto;
 }
 
 .create-review__actions .ui-button {
@@ -582,11 +584,8 @@
 }
 
 .create-review__actions {
-  display: grid;
   width: 100%;
   position: static;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
   gap: 12px;
   margin: 0;
   padding: 12px 0 max(12px, var(--safe-bottom));

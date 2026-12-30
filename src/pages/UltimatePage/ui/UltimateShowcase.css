@@ -165,8 +165,8 @@
 }
 
 .ultimate-avatars__item.user-avatar-frame {
-  width: 80px;
-  height: 80px;
+  width: clamp(64px, 20vw, 80px);
+  height: clamp(64px, 20vw, 80px);
 }
 
 .ultimate-photos {
