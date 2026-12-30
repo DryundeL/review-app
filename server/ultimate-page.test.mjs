@@ -699,6 +699,19 @@ try {
       i18n.setLocaleProvider(() => "ru");
     }
   });
+  await test("adding titles by a link has a section", async () => {
+    await withPage({}, async () => {
+      const section = [...document.querySelectorAll("section")].find(
+        (node) =>
+          node.querySelector("h2")?.textContent === "Свои произведения в каталоге",
+      );
+      assert.match(
+        section.textContent,
+        /Не нашли произведение\? Вставьте ссылку с Кинопоиска, IMDb, Shikimori, Steam или Википедии, и оно появится в каталоге\. До 10 в сутки\./,
+      );
+    });
+  });
+
   await test("battles and tier lists have a section with a finished sample battle", async () => {
     await withPage({}, async () => {
       const section = [...document.querySelectorAll("section")].find(

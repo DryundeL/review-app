@@ -220,6 +220,15 @@ export function Perks() {
           </li>
         </ul>
       </section>
+      <section className="ultimate-page__section">
+        <h2>{tr("Свои произведения в каталоге", "Your titles in the catalog")}</h2>
+        <p>
+          {tr(
+            "Не нашли произведение? Вставьте ссылку с Кинопоиска, IMDb, Shikimori, Steam или Википедии, и оно появится в каталоге. До 10 в сутки.",
+            "No title you need? Paste a link from Kinopoisk, IMDb, Shikimori, Steam or Wikipedia, and it appears in the catalog. Up to 10 a day.",
+          )}
+        </p>
+      </section>
 
       <section className="ultimate-page__section">
         <h2>
