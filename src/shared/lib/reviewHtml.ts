@@ -44,6 +44,8 @@ type ElementNode = Extract<ReviewHtmlNode, { kind: "element" }>;
 const ALLOWED = new Set<string>(REVIEW_BODY_TAGS);
 const TAG_RE = /<(\/?)([a-z0-9]+)(\s*\/)?>/y;
 const PHOTO_RE = /<img src="([^"]*)" width="([^"]*)" height="([^"]*)">/y;
+// ||photo|| is read as one unit, so that stray marks in the text do not take its marks.
+const SPOILER_PHOTO_RE = new RegExp(`\\|\\|${PHOTO_RE.source}\\|\\|`, "y");
 const PHOTO_SRC_RE =
   /^\/storage\/images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
 const MAX_PHOTO_SIDE = 4096;
@@ -99,7 +101,9 @@ export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
 
   while (pos < value.length) {
     const lt = value.indexOf("<", pos);
-    const end = lt === -1 ? value.length : lt;
+    SPOILER_PHOTO_RE.lastIndex = Math.max(pos, lt - 2);
+    const spoilerPhoto = lt === -1 ? null : SPOILER_PHOTO_RE.exec(value);
+    const end = spoilerPhoto?.index ?? (lt === -1 ? value.length : lt);
     if (end > pos) {
       const raw = value.slice(pos, end);
       if (raw.includes(">")) return null;
@@ -109,11 +113,11 @@ export function parseReviewBodyHtml(value: string): ReviewHtmlNode[] | null {
     }
 
     PHOTO_RE.lastIndex = pos;
-    const image = PHOTO_RE.exec(value);
+    const image = spoilerPhoto ?? PHOTO_RE.exec(value);
     if (image) {
       const photo = toReviewPhoto(image[1], image[2], image[3]);
       if (!photo) return null;
-      children().push({ kind: "photo", photo, spoiler: false });
+      children().push({ kind: "photo", photo, spoiler: spoilerPhoto !== null });
       pos += image[0].length;
       continue;
     }
@@ -199,7 +203,11 @@ export function withSpoilers(nodes: ReviewHtmlNode[]): ReviewHtmlNode[] {
       if (node.kind === "photo") {
         const at = offset++;
         return [
-          { ...node, spoiler: ranges.some(([start, end]) => at > start && at < end) },
+          {
+            ...node,
+            spoiler:
+              node.spoiler || ranges.some(([start, end]) => at > start && at < end),
+          },
         ];
       }
       if (node.kind === "element") return [{ ...node, children: walk(node.children) }];

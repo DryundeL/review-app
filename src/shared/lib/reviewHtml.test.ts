@@ -152,6 +152,24 @@ test("a photo between spoiler marks is a spoiler, its neighbours are not", () =>
   ]);
 });
 
+test("stray marks in the text do not uncover a spoiler photo", () => {
+  const spoilerPhotos = (body: string) => {
+    const tree = parseReviewBodyHtml(body);
+    assert.ok(tree);
+    return withSpoilers(tree).flatMap((node) =>
+      node.kind === "photo" ? [node.spoiler] : [],
+    );
+  };
+  assert.deepEqual(spoilerPhotos(`<p>a || b</p>||${PHOTO}||`), [true]);
+  assert.deepEqual(spoilerPhotos(`<p>a || b</p>||${PHOTO}||||${PHOTO}||${PHOTO}`), [
+    true,
+    true,
+    false,
+  ]);
+  // Hidden words around an open photo do not hide it.
+  assert.deepEqual(spoilerPhotos(`<p>||a||</p>${PHOTO}<p>||b||</p>`), [false]);
+});
+
 test("photos leave no trace in the visible text", () => {
   assert.equal(reviewVisibleText(`<p>a</p>||${PHOTO}||<p>b</p>${PHOTO}`), "a b");
 });

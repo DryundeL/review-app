@@ -115,4 +115,9 @@ test("a photo between marks is marked for the editor and the marks go away", () 
     spoilerEditorHtml(`<p>a</p>||${PHOTO}||<p>b</p>${PHOTO}`),
     `<p>a</p>${PHOTO.replace(">", ' data-spoiler="true">')}<p>b</p>${PHOTO}`,
   );
+  // Stray marks in the text stay a text and do not uncover the photo.
+  assert.equal(
+    spoilerEditorHtml(`<p>a || b</p>||${PHOTO}||`),
+    `<p>a || b</p>${PHOTO.replace(">", ' data-spoiler="true">')}`,
+  );
 });

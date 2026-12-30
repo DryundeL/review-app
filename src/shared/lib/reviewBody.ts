@@ -63,7 +63,10 @@ export function bodyHasText(value: string): boolean {
 
 /** Internal editor/rendering markup only; API serialization emits || delimiters. */
 export function spoilerEditorHtml(body: string): string {
-  const doc = parseReviewHtml(body);
+  // ||photo|| is one unit, as in parseReviewBodyHtml.
+  const doc = parseReviewHtml(
+    body.replace(/\|\|(<img [^>]*)>\|\|/g, '$1 data-spoiler="true">'),
+  );
   const walker = doc.createTreeWalker(doc.body, 5);
   const nodes: (Text | Element)[] = [];
   while (walker.nextNode()) {
