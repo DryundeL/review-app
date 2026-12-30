@@ -149,11 +149,11 @@ try {
     });
     return client;
   };
-  const voteOnce = () =>
-    act(async () => {
-      options()[0].click();
-      await new Promise((done) => setTimeout(done, 50));
-    });
+  const voteOnce = async () => {
+    await act(async () => options()[0].click());
+    for (let i = 0; i < 250 && !/Завершена|завершено/.test(text()); i++)
+      await act(() => new Promise((done) => setTimeout(done, 20)));
+  };
 
   await test("a vote after the end shows the result in the feed instead of an error", async () => {
     globalThis.testProfile = { id: id(50) };

@@ -22,6 +22,10 @@ const vite = await createServer({
   appType: "custom",
 });
 const originalFetch = globalThis.fetch;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+const until = async (ready) => {
+  for (let i = 0; i < 250 && !ready(); i++) await pause();
+};
 try {
   const { ItemsEditor } = await vite.ssrLoadModule(
     "/src/pages/ListTemplateEditorPage/ui/ItemsEditor.tsx",
@@ -55,7 +59,7 @@ try {
     });
     await act(async () => {
       input.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await until(() => items.length > 0);
     });
     assert.equal(sent.type, "image/webp");
     assert.equal(items.length, 1);
@@ -87,10 +91,9 @@ try {
     Object.defineProperty(input, "files", {
       value: [new File(["x"], "a.jpg", { type: "image/jpeg" })],
     });
-    const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
     await act(async () => {
       input.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-      await pause();
+      await until(() => finish);
     });
     items = many(50); // the last place was taken from the catalog meanwhile
     await render();

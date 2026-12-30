@@ -56,7 +56,20 @@ const originalFetch = globalThis.fetch;
 const IMAGE_ID = "11111111-1111-4111-8111-111111111111";
 const NOTE = "До 8 вариантов и срок битвы — с review-hub ultimate";
 
-const pause = (ms = 20) => act(async () => new Promise((done) => setTimeout(done, ms)));
+let client;
+const until = async (ready) => {
+  for (let i = 0; i < 250 && !ready(); i++)
+    await act(async () => new Promise((done) => setTimeout(done, 20)));
+  assert.ok(ready(), `${ready} in ${document.body.textContent}`);
+};
+// An answer may start the next request, so the page must be quiet twice in a row.
+const pause = () => {
+  let quiet = -1;
+  return until(() => {
+    quiet = client.isFetching() || client.isMutating() ? 0 : quiet + 1;
+    return quiet >= 2;
+  });
+};
 const text = () => document.body.textContent;
 const buttons = (label) =>
   [...document.querySelectorAll("button")].filter((node) => node.textContent === label);
@@ -122,7 +135,7 @@ try {
       );
     };
     const root = createRoot(document.getElementById("root"));
-    const client = new QueryClient({
+    client = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } },
     });
     try {
@@ -225,7 +238,9 @@ try {
         await act(async () =>
           input.dispatchEvent(new dom.window.Event("change", { bubbles: true })),
         );
-        await pause();
+        await until(
+          () => document.querySelectorAll(".battle-editor__option img").length > index,
+        );
       }
       await click(buttons("Опубликовать")[0]);
       assert.match(text(), /Опубликовать битву\?/);

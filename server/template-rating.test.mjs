@@ -76,7 +76,14 @@ try {
   const $ = (selector) => document.querySelector(selector);
   const tabs = () => [...document.querySelectorAll('[role="tab"]')];
   const panels = () => [...document.querySelectorAll('[role="tabpanel"]')];
-  const settle = () => act(() => new Promise((done) => setTimeout(done, 20)));
+  let client;
+  // An answer may start the next request, so the page must be quiet twice in a row.
+  const settle = async () => {
+    for (let i = 0, quiet = 0; i < 250 && quiet < 2; i++) {
+      await act(() => new Promise((done) => setTimeout(done, 20)));
+      quiet = client.isFetching() ? 0 : quiet + 1;
+    }
+  };
   const click = async (node) => {
     await act(async () => node.click());
     await settle();
@@ -103,7 +110,7 @@ try {
       if (pathname.includes("/list-results/")) return Response.json(page);
       return Response.json({ items: [] });
     };
-    const client = new QueryClient({
+    client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
     });
     const root = createRoot($("#root"));
