@@ -64,3 +64,13 @@ test("fieldReasonMessage", () => {
   assert.equal(fieldReasonMessage("weird"), null);
   assert.equal(fieldReasonMessage(undefined), null);
 });
+
+test("a size over the free limit says what needs the subscription", () => {
+  const text = "Больше 50 элементов и 10 тиров — с review-hub ultimate";
+  const details = { field: "items", reason: "ultimate_required" };
+  const base = { status: 422, code: "VALIDATION_ERROR", message: "invalid input" };
+  const error = { ...base, details };
+  assert.equal(fieldReasonMessage("ultimate_required"), text);
+  assert.equal(ownerActionMessage(error, "other"), text);
+  assert.equal(ownerActionMessage(error, "publish"), text);
+});

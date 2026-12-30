@@ -4,7 +4,7 @@ export type ErrorLike = {
   status: number;
   code: string;
   message: string;
-  details?: { field?: string; index?: number };
+  details?: { field?: string; reason?: string; index?: number };
 };
 
 /** Что не так с объектом при публикации (422 VALIDATION_ERROR). */
@@ -46,6 +46,9 @@ export function ownerActionMessage(error: ErrorLike, action: OwnerAction): strin
       "This item has changed, refresh the page",
     );
   }
+  if (error.details?.reason === "ultimate_required") {
+    return fieldReasonMessage(error.details.reason) ?? error.message;
+  }
   if (action === "publish" && error.status === 422 && error.code === "VALIDATION_ERROR") {
     return (
       publishFieldMessage(error.details?.field, error.details?.index) ?? error.message
@@ -75,6 +78,10 @@ const REASON_MESSAGES: Readonly<Record<string, readonly [string, string]>> = {
   duplicate: ["Повторяется", "Duplicate"],
   immutable: ["Нельзя изменить после публикации", "Cannot be changed after publishing"],
   invalid: ["Неверное значение", "Invalid value"],
+  ultimate_required: [
+    "Больше 50 элементов и 10 тиров — с review-hub ultimate",
+    "More than 50 items and 10 tiers come with review-hub ultimate",
+  ],
   type_mismatch: ["Другой тип произведения", "Different media type"],
 };
 

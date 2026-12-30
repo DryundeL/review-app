@@ -8,6 +8,7 @@ import {
   moveEntry,
   readinessFromDraft,
   rebaseDraft,
+  templateLimits,
   toTemplateInput,
   type TemplateDraft,
 } from "./templateDraft.ts";
@@ -363,4 +364,20 @@ test("rebaseDraft: без новых элементов расхождение �
   assert.doesNotThrow(() =>
     rebaseDraft(draft, draft, template({ revision: 4, items: [] })),
   );
+});
+
+test("templateLimits: the free size only for a person known to have no subscription", () => {
+  const saved = (items: number, tiers: number) =>
+    template({
+      items: Array.from({ length: items }, (_, i) => ({ id: `i${i}`, title: "x" })),
+      tiers: Array.from({ length: tiers }, (_, i) => ({
+        id: `t${i}`,
+        name: "x",
+        color: "#000000",
+      })),
+    });
+  assert.deepEqual(templateLimits(false, saved(1, 1)), { items: 100, tiers: 20 });
+  assert.deepEqual(templateLimits(true, saved(1, 1)), { items: 50, tiers: 10 });
+  // Left from a past subscription: it may be edited, not enlarged.
+  assert.deepEqual(templateLimits(true, saved(80, 12)), { items: 80, tiers: 12 });
 });

@@ -12,13 +12,13 @@ import { LIMITS, moveEntry, type DraftItem } from "../model/templateDraft";
 import { FieldError } from "./FieldError";
 import { tr } from "@/shared/i18n";
 
-const ITEMS_MAX = LIMITS.items;
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** Ключ загрузки картинки для нового своего элемента. */
 const NEW_ITEM = "__new__";
 
 type ItemsEditorProps = {
   items: DraftItem[];
+  max: number;
   errorFor: (key: string) => string | undefined;
   onUpdate: (update: (items: DraftItem[]) => DraftItem[]) => void;
   onOpenPicker: () => void;
@@ -28,6 +28,7 @@ type ItemsEditorProps = {
 
 export function ItemsEditor({
   items,
+  max,
   errorFor,
   onUpdate,
   onOpenPicker,
@@ -39,7 +40,7 @@ export function ItemsEditor({
   const controllers = useRef(new Set<AbortController>());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const full = items.length >= ITEMS_MAX;
+  const full = items.length >= max;
 
   useEffect(() => {
     const active = controllers.current;
@@ -82,7 +83,7 @@ export function ItemsEditor({
       );
       if (target === NEW_ITEM) {
         onUpdate((list) =>
-          list.length >= ITEMS_MAX
+          list.length >= max
             ? list
             : [
                 ...list,
@@ -116,7 +117,7 @@ export function ItemsEditor({
       <h2 id="template-editor-items" className="template-editor__heading">
         {tr("Элементы", "Items")}{" "}
         <span className="muted">
-          {items.length}/{ITEMS_MAX}
+          {items.length}/{max}
         </span>
       </h2>
       <FieldError text={errorFor("items")} />

@@ -19,9 +19,11 @@ import {
 } from "@/entities/list";
 import type { SearchMediaHit } from "@/entities/search";
 import { fetchReviewTypes } from "@/entities/settings";
+import { ULTIMATE_QUERY_KEY } from "@/entities/ultimate";
 import { currentAccountId, useAuthSession } from "@/features/auth";
 import { ConflictDialog, ListAutosave, useListAutosave } from "@/features/list-autosave";
 import { fieldReasonMessage, ownerActionMessage } from "@/features/manage-list";
+import { UltimateNote, useWithoutUltimate } from "@/features/promote-ultimate";
 import { CatalogItemPicker } from "@/features/search-catalog";
 import { ApiError } from "@/shared/api";
 import { confirmLeave, usePageMeta, useUnsavedChangesGuard } from "@/shared/hooks";
@@ -36,6 +38,7 @@ import {
   newTier,
   readinessFromDraft,
   rebaseDraft,
+  templateLimits,
   toTemplateInput,
   type DraftItem,
   type DraftTier,
@@ -45,7 +48,7 @@ import { FieldError } from "./FieldError";
 import { ItemsEditor } from "./ItemsEditor";
 import { TiersEditor } from "./TiersEditor";
 import "./ListTemplateEditorPage.css";
-import { tr } from "@/shared/i18n";
+import { plural, tr } from "@/shared/i18n";
 import { mediaObjectKey } from "@/shared/lib/mediaObject";
 
 const FORMATS: Format[] = ["tiers", "ranked", "collection"];
@@ -225,7 +228,16 @@ function TemplateEditor({ template }: { template: Template }) {
       ),
     [draft.items],
   );
-  const itemsFull = draft.items.length >= LIMITS.items;
+  const withoutUltimate = useWithoutUltimate();
+  const limits = templateLimits(withoutUltimate, saved);
+  const itemsFull = draft.items.length >= limits.items;
+  // The server disagrees with the known status, most likely the subscription has ended.
+  const refused = [error, actionError].some(
+    (e) => e?.details?.reason === "ultimate_required",
+  );
+  useEffect(() => {
+    if (refused) void queryClient.invalidateQueries({ queryKey: ULTIMATE_QUERY_KEY });
+  }, [refused, queryClient]);
   const locked = Boolean(saved.firstPublishedAt);
 
   function addFromCatalog(hit: SearchMediaHit) {
@@ -237,7 +249,7 @@ function TemplateEditor({ template }: { template: Template }) {
           i.mediaObjectId &&
           mediaObjectKey({ type: i.mediaObjectType, id: i.mediaObjectId }) === hitKey,
       );
-      if (items.length >= LIMITS.items || added) {
+      if (items.length >= limits.items || added) {
         return items;
       }
       const imageUrl = displayImageUrl(hit.posterUrl);
@@ -525,17 +537,31 @@ function TemplateEditor({ template }: { template: Template }) {
         ) : null}
 
         {draft.format === "tiers" ? (
-          <TiersEditor tiers={draft.tiers} errorFor={errorFor} onUpdate={updateTiers} />
+          <TiersEditor
+            tiers={draft.tiers}
+            max={limits.tiers}
+            errorFor={errorFor}
+            onUpdate={updateTiers}
+          />
         ) : null}
 
         <ItemsEditor
           items={draft.items}
+          max={limits.items}
           errorFor={errorFor}
           onUpdate={updateItems}
           onOpenPicker={() => setPickerOpen(true)}
           onRefresh={(item) => void refresh(item)}
           refreshingId={refreshingId}
         />
+        {withoutUltimate && (itemsFull || draft.tiers.length >= limits.tiers) ? (
+          <UltimateNote>
+            {tr(
+              "До 100 элементов и 20 тиров — с review-hub ultimate.",
+              "Up to 100 items and 20 tiers come with review-hub ultimate.",
+            )}
+          </UltimateNote>
+        ) : null}
       </fieldset>
 
       {notice ? (
@@ -592,7 +618,10 @@ function TemplateEditor({ template }: { template: Template }) {
         addedKeys={addedKeys}
         fullText={
           itemsFull
-            ? tr("Достигнут лимит: 50 элементов", "Limit reached: 50 items")
+            ? tr(
+                `Достигнут лимит: ${limits.items} ${plural(limits.items, ["элемент", "элемента", "элементов"], ["item", "items"])}`,
+                `Limit reached: ${limits.items} items`,
+              )
             : null
         }
         onAdd={addFromCatalog}

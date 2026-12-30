@@ -219,11 +219,19 @@ export const LIMITS = {
   title: 150,
   description: 2000,
   tiersMin: 1,
-  tiersMax: 10,
   tierName: 30,
-  items: 50,
   itemTitle: 150,
 } as const;
+
+/** Without the subscription a template may not grow over the free size, or its own bigger one. */
+export function templateLimits(
+  withoutUltimate: boolean,
+  saved: Pick<Template, "items" | "tiers">,
+): { items: number; tiers: number } {
+  return withoutUltimate
+    ? { items: Math.max(50, saved.items.length), tiers: Math.max(10, saved.tiers.length) }
+    : { items: 100, tiers: 20 };
+}
 
 export const NEW_TIER_COLOR = "#7fbfff";
 

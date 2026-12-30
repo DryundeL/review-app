@@ -10,16 +10,16 @@ import { FieldError } from "./FieldError";
 import { tr } from "@/shared/i18n";
 
 const TIERS_MIN = LIMITS.tiersMin;
-const TIERS_MAX = LIMITS.tiersMax;
 const COLOR = /^#[0-9a-f]{6}$/i;
 
 type TiersEditorProps = {
   tiers: DraftTier[];
+  max: number;
   errorFor: (key: string) => string | undefined;
   onUpdate: (update: (tiers: DraftTier[]) => DraftTier[]) => void;
 };
 
-export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
+export function TiersEditor({ tiers, max, errorFor, onUpdate }: TiersEditorProps) {
   const patch = (key: string, next: Partial<DraftTier>) =>
     onUpdate((list) =>
       list.map((tier) => (tier.key === key ? { ...tier, ...next } : tier)),
@@ -36,15 +36,14 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
     onUpdate((list) =>
       list.length > TIERS_MIN ? list.filter((tier) => tier.key !== key) : list,
     );
-  const add = () =>
-    onUpdate((list) => (list.length < TIERS_MAX ? [...list, newTier()] : list));
+  const add = () => onUpdate((list) => (list.length < max ? [...list, newTier()] : list));
 
   return (
     <section className="template-editor__section" aria-labelledby="template-editor-tiers">
       <h2 id="template-editor-tiers" className="template-editor__heading">
         {tr("Тиры", "Tiers")}{" "}
         <span className="muted">
-          {tiers.length}/{TIERS_MAX}
+          {tiers.length}/{max}
         </span>
       </h2>
       <FieldError text={errorFor("tiers")} />
@@ -110,7 +109,7 @@ export function TiersEditor({ tiers, errorFor, onUpdate }: TiersEditorProps) {
           );
         })}
       </ol>
-      <Button variant="secondary" disabled={tiers.length >= TIERS_MAX} onClick={add}>
+      <Button variant="secondary" disabled={tiers.length >= max} onClick={add}>
         {tr("Добавить тир", "Add tier")}
       </Button>
     </section>
