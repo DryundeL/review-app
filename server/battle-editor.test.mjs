@@ -55,6 +55,13 @@ const vite = await createServer({
 const originalFetch = globalThis.fetch;
 const IMAGE_ID = "11111111-1111-4111-8111-111111111111";
 const NOTE = "До 8 вариантов и срок битвы — с review-hub ultimate";
+const FILM = {
+  title: "Брат",
+  type: "movie",
+  releaseYear: 1997,
+  countries: ["RU"],
+  source: { kind: "wikipedia", url: "https://ru.wikipedia.org/wiki/Brother" },
+};
 
 let client;
 const until = async (ready) => {
@@ -119,6 +126,20 @@ try {
             url: `/storage/images/${IMAGE_ID}.webp`,
             width: 640,
             height: 360,
+          },
+          { status: 201 },
+        );
+      if (path === "/v1/search")
+        return Response.json({ users: [], reviews: [], mediaObjects: [] });
+      if (path === "/v1/media-objects/lookup")
+        return Response.json({ existing: null, candidate: FILM, similar: [] });
+      if (path === "/v1/media-objects")
+        return Response.json(
+          {
+            id: IMAGE_ID,
+            title: "Брат",
+            type: "movie",
+            info: { releaseStatus: "completed" },
           },
           { status: 201 },
         );
@@ -193,6 +214,32 @@ try {
       const link = document.querySelector('a[href="/ultimate"]');
       assert.equal(link.target, "_blank", "the form stays in this tab");
       assert.equal(link.rel, "noopener");
+    });
+  });
+
+  await test("a title added by a link becomes the option", async () => {
+    await editor({ active: true }, async () => {
+      const line = "Нет нужного? Добавить по ссылке";
+      const field = () => document.querySelector('[role="dialog"] input');
+      const question = document.querySelector("input.ui-input");
+      await type(question, "Что лучше?");
+      await click(buttons("Из каталога")[1]);
+      await type(field(), "брат");
+      await until(() => buttons(line).length === 1);
+      await click(buttons(line)[0]);
+      await type(field(), "https://ru.wikipedia.org/wiki/Brother");
+      await click(buttons("Найти")[0]);
+      assert.equal(document.querySelectorAll('[role="dialog"]').length, 1);
+      await click(buttons("Добавить в каталог")[0]);
+      await until(() => !field());
+      const chosen = [...document.querySelectorAll(".battle-editor__option")];
+      assert.deepEqual(
+        chosen.map((option) => /Из каталога · Фильм/.test(option.textContent)),
+        [false, true],
+      );
+      assert.equal(question.value, "Что лучше?");
+      await click(buttons("Из каталога")[0]);
+      assert.doesNotMatch(text(), /Добавлено: Брат/, "the next option starts anew");
     });
   });
 
