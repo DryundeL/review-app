@@ -47,6 +47,10 @@ const vite = await createServer({
 });
 const originalFetch = globalThis.fetch;
 const pause = (ms) => act(() => new Promise((done) => setTimeout(done, ms)));
+const until = async (ready) => {
+  for (let i = 0; i < 250 && !ready(); i++) await pause(20);
+  assert.ok(ready(), `${ready} in ${document.body.textContent}`);
+};
 
 try {
   const { ListTemplateEditorPage } = await vite.ssrLoadModule(
@@ -116,14 +120,13 @@ try {
         ),
       ),
     );
-    await pause(50);
     const text = () => document.body.textContent;
     const button = (name) =>
       [...document.querySelectorAll("button")].find(
         (b) => (b.getAttribute("aria-label") ?? b.textContent).trim() === name,
       );
     const add = () => document.querySelector(".template-editor__add button");
-    assert.match(text(), /80\/80/);
+    await until(() => /80\/80/.test(text())); // the list and the subscription are known
     assert.equal(add().disabled, true);
 
     for (let i = 0; i < 5; i++)
@@ -143,7 +146,7 @@ try {
     assert.match(text(), /Сначала добавьте замену удалённым/);
 
     await act(async () => button("Готово").click());
-    await pause(20);
+    await until(() => sent.length > 0);
     assert.deepEqual(
       sent.map(([method, body]) => [method, body.items.length]),
       [["PUT", 75]],
