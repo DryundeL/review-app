@@ -22,6 +22,7 @@ import { UltimateStrip } from "@/features/promote-ultimate";
 import { useContentReveal } from "@/shared/hooks/useContentReveal";
 import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster, UserAvatar, UserName } from "@/shared/ui";
+import { NavIcon, sectionLinks } from "@/widgets/BottomNavigation";
 import "./SearchPage.css";
 import { plural, tr } from "@/shared/i18n";
 import {
@@ -81,12 +82,7 @@ export function SearchPage() {
   return (
     <section className="search-page" ref={contentRef}>
       <header className="search-page__header">
-        <div className="search-page__heading">
-          <h1 className="search-page__title">{tr("Поиск", "Search")}</h1>
-          <Link className="chip catalog-link" to="/catalog">
-            {tr("Каталог", "Catalog")}
-          </Link>
-        </div>
+        <h1 className="search-page__title">{tr("Поиск", "Search")}</h1>
         <div className="search-page__field">
           <Input
             className="search-page__input"
@@ -118,6 +114,17 @@ export function SearchPage() {
 
       {!searching ? (
         <>
+          <nav className="search-page__sections" aria-label={tr("Разделы", "Sections")}>
+            {sectionLinks.map((link) => (
+              <Link key={link.to} className="search-page__section-link" to={link.to}>
+                <NavIcon name={link.icon} className="search-page__section-icon" />
+                <span className="search-page__row-body">
+                  <span className="search-page__row-title">{link.label()}</span>
+                  <span className="search-page__row-meta">{link.hint()}</span>
+                </span>
+              </Link>
+            ))}
+          </nav>
           <UltimateStrip />
           <div
             className="search-page__tabs"

@@ -55,13 +55,12 @@ test("navigation shows only public links and login to guests and restores accoun
     const guest = render();
     assert.deepEqual(
       [...guest.querySelectorAll(".bottom-nav__link")].map((link) => link.textContent),
-      ["Главная", "Поиск", "Войти"],
+      ["Главная", "Поиск", "Каталог", "Топы", "Битвы", "Войти"],
     );
     assert.equal(
       guest.querySelector("[aria-label='Войти']").getAttribute("href"),
       "/profile",
     );
-    assert.equal(guest.querySelector(".bottom-nav__secondary"), null);
     assert.equal(
       guest.querySelector(".bottom-nav__items").style.getPropertyValue("--tab-count"),
       "2",
@@ -74,11 +73,16 @@ test("navigation shows only public links and login to guests and restores accoun
       "Поиск",
       "Уведомления",
       "Профиль",
+      "Каталог",
       "Топы",
       "Битвы",
       "Добавить",
     ])
       assert.ok(signedIn.querySelector(`[aria-label='${label}']`));
+    assert.equal(
+      signedIn.querySelector("[aria-label^='Мой профиль']").getAttribute("href"),
+      "/profile",
+    );
     // Редкие разделы — в выпадающем меню аккаунта, оно закрыто до клика.
     assert.ok(signedIn.querySelector("[aria-haspopup='menu'][aria-label^='Аккаунт']"));
     assert.equal(signedIn.querySelector("[aria-label='Настройки']"), null);

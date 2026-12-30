@@ -15,7 +15,7 @@ import { metaForPath } from "@/shared/lib/pageMeta";
 import { refreshHomeFeed } from "@/shared/lib/refreshHome";
 import { createRouteScrollRestoration } from "@/shared/lib/routeScroll";
 import { BrandLogo } from "@/shared/ui";
-import { BottomNavigation } from "@/widgets/BottomNavigation";
+import { BottomNavigation, sectionLinks } from "@/widgets/BottomNavigation";
 import { RightRail } from "@/widgets/RightRail";
 import "./AppShell.css";
 import { tr } from "@/shared/i18n";
@@ -28,6 +28,7 @@ function isListViewPath(pathname: string): boolean {
 /** Куда вести «Назад», если в истории некуда (страницу открыли по ссылке). */
 function backFallback(pathname: string): string {
   if (pathname === "/settings" || pathname === "/shop") return "/profile";
+  if (isSectionRoot(pathname)) return "/search";
   if (pathname === "/my-lists" || isListViewPath(pathname)) return "/lists";
   if (pathname.startsWith("/battles/")) return "/battles";
   return "/";
@@ -53,6 +54,11 @@ function showBackButton(pathname: string): boolean {
     // Редакторы шаблона, топа и битвы — без кнопки: у них свой выход через guard несохранённых правок.
     // /profiles/:id — «Назад» в topbar профиля (как «Магазин» на своём).
   );
+}
+
+/** Разделы из шапки ПК: там «Назад» не нужна, на телефоне они открываются из поиска. */
+function isSectionRoot(pathname: string): boolean {
+  return sectionLinks.some((link) => link.to === pathname);
 }
 
 /** Страницы-ленты, рядом с которыми на широком ПК есть место для рекомендаций. */
@@ -188,12 +194,19 @@ export function AppShell() {
         </div>
         {pathname === "/ultimate" ? null : <UltimateBar />}
       </header>
+      <BottomNavigation hideOnMobile={hideNav} />
       <main
         ref={mainRef}
         className={hideNav ? "app-shell__main app-shell__main--solo" : "app-shell__main"}
       >
         {showBack ? (
-          <div className="app-shell__back-row">
+          <div
+            className={
+              isSectionRoot(pathname)
+                ? "app-shell__back-row app-shell__back-row--mobile"
+                : "app-shell__back-row"
+            }
+          >
             <button
               type="button"
               className="app-shell__back"
@@ -206,7 +219,6 @@ export function AppShell() {
         ) : null}
         <Outlet />
       </main>
-      <BottomNavigation hideOnMobile={hideNav} />
       {railVisible ? (
         <div className="app-shell__rail">
           <RightRail />

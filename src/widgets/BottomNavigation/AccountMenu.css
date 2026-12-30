@@ -1,116 +1,77 @@
-/* Аккаунт есть только в боковом меню ПК; на телефоне профиль — вкладка внизу. */
+/* Аккаунт есть только в шапке ПК; на телефоне профиль — вкладка внизу. */
 .account-menu {
   display: none;
 }
 
 @media (min-width: 768px) {
   .account-menu {
-    display: block;
-    flex-shrink: 0;
-    width: 100%;
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: var(--nav-height);
+    padding: 0 5px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-pill);
+    background: var(--glass-bg);
+    box-shadow: var(--glass-shadow), var(--glass-float-shadow);
+    -webkit-backdrop-filter: blur(8px) saturate(180%);
+    backdrop-filter: blur(8px) saturate(180%);
   }
 
+  .account-menu__profile,
   .account-menu__trigger {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 56px;
-    padding: 8px;
-    border: 1px solid var(--glass-border);
-    border-radius: 20px;
-    background: var(--glass-bg);
-    box-shadow: var(--glass-shadow);
-    color: var(--color-text);
-    font: inherit;
-    text-align: left;
+    height: 52px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--glass-fg);
     cursor: pointer;
     transition: border-color var(--motion-duration-fast) var(--motion-ease);
   }
 
+  .account-menu__profile {
+    width: 52px;
+  }
+
+  .account-menu__trigger {
+    width: 44px;
+    padding: 0;
+  }
+
+  .account-menu__profile:hover,
   .account-menu__trigger:hover {
-    border-color: rgb(255 255 255 / 35%);
+    border-color: var(--glass-border);
   }
 
-  [data-theme="light"] .account-menu__trigger:hover {
-    border-color: var(--glass-border-strong);
-  }
-
+  .account-menu__profile--active,
   .account-menu__trigger--active,
   .account-menu__trigger[aria-expanded="true"] {
     border-color: var(--color-accent);
   }
 
+  .account-menu__profile:focus-visible,
   .account-menu__trigger:focus-visible {
-    outline: 2px solid var(--color-text);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
   }
 
   .account-menu__avatar,
   .account-menu__avatar.user-avatar,
   .account-menu__avatar .user-avatar {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
   }
 
-  /* Узкая колонка (768–1023): только аватар. */
-  .account-menu__text,
-  .account-menu__chevron {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .account-menu__trigger {
-    justify-content: flex-start;
-    padding: 8px 12px 8px 8px;
-  }
-
-  .account-menu__text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .account-menu__name,
-  .account-menu__handle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .account-menu__name {
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .account-menu__handle {
-    color: var(--color-muted);
-    font-size: 0.75rem;
-  }
-
-  .account-menu__chevron {
-    display: block;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
+  .account-menu__more {
+    width: 24px;
+    height: 24px;
     fill: none;
-    stroke: var(--color-muted);
-    stroke-width: 2;
+    stroke: currentColor;
+    stroke-width: 3;
     stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform var(--motion-duration-normal) var(--motion-ease);
-  }
-
-  .account-menu__trigger[aria-expanded="true"] .account-menu__chevron {
-    transform: rotate(180deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .account-menu__chevron {
-    transition: none;
+    filter: var(--glass-icon-shadow);
   }
 }

@@ -1,41 +1,33 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { fetchUnreadNotificationsCount } from "@/entities/settings";
 import { useAuthSession, refreshSessionProfile } from "@/features/auth";
 import { refreshQueriesForPath } from "@/shared/lib/refreshHome";
 import { BrandLogo } from "@/shared/ui";
 import { AccountMenu } from "./AccountMenu";
-import { BattleIconPaths, CreateMenu } from "./CreateMenu";
+import { CreateMenu } from "./CreateMenu";
+import { NavIcon } from "./NavIcon";
+import {
+  homeLink,
+  notificationsLink,
+  profileLink,
+  searchLink,
+  sectionLinks,
+} from "./navLinks";
+import { activeSection, activeTab } from "./navSection";
 import "./BottomNavigation.css";
 import { tr } from "@/shared/i18n";
-
-const links = [
-  { to: "/", label: () => tr("Главная", "Home"), end: true, icon: "home" },
-  { to: "/search", label: () => tr("Поиск", "Search"), end: true, icon: "search" },
-  {
-    to: "/notifications",
-    label: () => tr("Уведомления", "Notifications"),
-    end: true,
-    icon: "bell",
-  },
-  { to: "/profile", label: () => tr("Профиль", "Profile"), end: true, icon: "user" },
-] as const;
-
-// Только на ПК. Профиль, достижения, магазин и настройки — в AccountMenu.
-const secondaryLinks = [
-  { to: "/lists", label: () => tr("Топы", "Tops"), icon: "list" },
-  { to: "/battles", label: () => tr("Битвы", "Battles"), icon: "battle" },
-] as const;
-
-function isExactTab(pathname: string, to: string): boolean {
-  return pathname === to;
-}
 
 export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const location = useLocation();
   const { profile } = useAuthSession();
-  const visibleLinks = profile ? links : links.slice(0, 2);
+  const section = activeSection(location.pathname);
+  // На телефоне видны только вкладки, на ПК — ещё и разделы между ними.
+  const tabs = profile
+    ? [homeLink, searchLink, notificationsLink, profileLink]
+    : [homeLink, searchLink];
+  const items = [homeLink, searchLink, ...sectionLinks, ...tabs.slice(2)];
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const createRef = useRef<HTMLButtonElement>(null);
@@ -53,9 +45,8 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
     enabled: Boolean(profile),
   });
 
-  const activeIndex = visibleLinks.findIndex((link) =>
-    isExactTab(location.pathname, link.to),
-  );
+  const tab = activeTab(location.pathname);
+  const activeIndex = tabs.findIndex((link) => link.to === tab);
 
   const unreadCount = unreadQuery.data?.count ?? 0;
   const badgeLabel = unreadCount > 99 ? "99+" : String(unreadCount);
@@ -79,7 +70,7 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
           style={
             {
               "--active-tab": Math.max(0, activeIndex),
-              "--tab-count": visibleLinks.length,
+              "--tab-count": tabs.length,
             } as CSSProperties
           }
         >
@@ -87,36 +78,37 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
           <span
             className="bottom-nav__indicator"
             data-visible={activeIndex >= 0}
-            // На ПК вкладки «Профиль» нет в столбце — её заменяет AccountMenu.
-            data-desktop-visible={
-              activeIndex >= 0 && visibleLinks[activeIndex]?.to !== "/profile"
-            }
             aria-hidden="true"
           />
-          {visibleLinks.map((link) => {
+          {items.map((link) => {
             const showBadge = link.icon === "bell" && unreadCount > 0;
+            const isSection = sectionLinks.some((item) => item.to === link.to);
+            const isCurrentPage = location.pathname === link.to;
             return (
-              <NavLink
+              <Link
                 key={link.to}
                 to={link.to}
-                end={link.end}
                 aria-label={
                   showBadge
                     ? `${link.label()}, ${tr("непрочитанных", "unread")}: ${unreadCount}`
                     : link.label()
                 }
-                className={({ isActive }) =>
-                  [
-                    "bottom-nav__link",
-                    `bottom-nav__link--${link.icon}`,
-                    isActive ? "bottom-nav__link--active" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")
+                aria-current={
+                  isCurrentPage ? "page" : section === link.to ? "true" : undefined
                 }
+                className={[
+                  "bottom-nav__link",
+                  `bottom-nav__link--${link.icon}`,
+                  isSection ? "bottom-nav__link--section" : "",
+                  section === link.to ? "bottom-nav__link--active" : "",
+                  tab === link.to ? "bottom-nav__link--tab-active" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 onClick={(event) => {
                   // Повторный тап по активной вкладке — перезапросить данные экрана.
-                  if (!isExactTab(location.pathname, link.to)) return;
+                  // Раздел с параметрами (?tab=…) по клику открывается с начала.
+                  if (!isCurrentPage || (isSection && location.search)) return;
                   event.preventDefault();
                   refreshQueriesForPath(queryClient, link.to);
                   if (link.to === "/profile") {
@@ -133,30 +125,10 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
                   ) : null}
                 </span>
                 <span className="bottom-nav__label">{link.label()}</span>
-              </NavLink>
+              </Link>
             );
           })}
         </div>
-        {profile ? (
-          <div className="bottom-nav__secondary">
-            {secondaryLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end
-                aria-label={link.label()}
-                className={({ isActive }) =>
-                  `bottom-nav__link${isActive ? " bottom-nav__link--active" : ""}`
-                }
-              >
-                <span className="bottom-nav__icon-wrap">
-                  <NavIcon name={link.icon} />
-                </span>
-                <span className="bottom-nav__label">{link.label()}</span>
-              </NavLink>
-            ))}
-          </div>
-        ) : null}
       </div>
       {profile ? (
         <>
@@ -208,47 +180,5 @@ export function BottomNavigation({ hideOnMobile = false }: { hideOnMobile?: bool
         </NavLink>
       )}
     </nav>
-  );
-}
-
-function NavIcon({
-  name,
-}: {
-  name: (typeof links)[number]["icon"] | (typeof secondaryLinks)[number]["icon"] | "plus";
-}) {
-  return (
-    <svg className="bottom-nav__icon" viewBox="0 0 24 24" aria-hidden="true">
-      {name === "list" ? (
-        <>
-          <path d="M9 6h11M9 12h11M9 18h11" />
-          <path d="M4 6h.01M4 12h.01M4 18h.01" />
-        </>
-      ) : null}
-      {name === "battle" ? <BattleIconPaths /> : null}
-      {name === "home" ? (
-        <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" />
-      ) : null}
-      {name === "search" ? (
-        <>
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4 4" />
-        </>
-      ) : null}
-      {name === "plus" ? (
-        <>
-          <path d="M12 5v14" />
-          <path d="M5 12h14" />
-        </>
-      ) : null}
-      {name === "bell" ? (
-        <path d="M6 9a6 6 0 1 1 12 0c0 7 2 7 2 7H4s2 0 2-7ZM10 19a2 2 0 0 0 4 0" />
-      ) : null}
-      {name === "user" ? (
-        <>
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 19.5a7 7 0 0 1 14 0" />
-        </>
-      ) : null}
-    </svg>
   );
 }

@@ -1,27 +1,16 @@
 import { useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { SessionProfile } from "@/entities/user";
 import { UserAvatar } from "@/shared/ui";
 import { MenuIcon } from "./CreateMenu";
+import { NavIcon } from "./NavIcon";
 import { LiquidMenu, type LiquidMenuOption } from "./LiquidMenu";
 import "./AccountMenu.css";
 import { tr } from "@/shared/i18n";
 
-// Порядок — от кнопки: «Профиль» ближе всех.
+// Порядок — от кнопки. Профиль открывает сам аватар.
 function accountOptions(): readonly LiquidMenuOption[] {
   return [
-    {
-      to: "/profile",
-      tone: "accent",
-      title: tr("Профиль", "Profile"),
-      text: tr("Обзоры, топы, подписки", "Reviews, tops, follows"),
-      icon: (
-        <MenuIcon>
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 19.5a7 7 0 0 1 14 0" />
-        </MenuIcon>
-      ),
-    },
     {
       to: "/achievements",
       tone: "gold",
@@ -73,12 +62,12 @@ function accountOptions(): readonly LiquidMenuOption[] {
   ];
 }
 
-/** Пути, при которых сам триггер подсвечен как активный. */
+/** Пути, при которых кнопка «⋯» подсвечена как активная. */
 const ACCOUNT_PATHS = new Set<string>(accountOptions().map((item) => item.to));
 
 /**
- * Аккаунт внизу бокового меню (только ПК): профиль и редкие разделы
- * вытекают из кнопки каплями — так же, как варианты у «Добавить».
+ * Аккаунт в шапке (только ПК): аватар ведёт в профиль, а редкие разделы
+ * вытекают из «⋯» каплями — так же, как варианты у «Добавить».
  */
 export function AccountMenu({ profile }: { profile: SessionProfile }) {
   const { pathname } = useLocation();
@@ -89,7 +78,6 @@ export function AccountMenu({ profile }: { profile: SessionProfile }) {
   const display =
     profile.firstName.trim() ||
     (profile.username ? `@${profile.username}` : tr("Профиль", "Profile"));
-  const handle = profile.username ? `@${profile.username}` : null;
 
   // Переход на другую страницу (в том числе «назад») закрывает меню.
   const [menuPath, setMenuPath] = useState(pathname);
@@ -100,19 +88,16 @@ export function AccountMenu({ profile }: { profile: SessionProfile }) {
 
   return (
     <div className="account-menu">
-      <button
-        ref={triggerRef}
-        type="button"
-        className={[
-          "account-menu__trigger",
-          ACCOUNT_PATHS.has(pathname) ? "account-menu__trigger--active" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        aria-label={`${tr("Аккаунт", "Account")}: ${display}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+      <Link
+        to="/profile"
+        className={
+          pathname === "/profile"
+            ? "account-menu__profile account-menu__profile--active"
+            : "account-menu__profile"
+        }
+        aria-label={`${tr("Мой профиль", "My profile")}: ${display}`}
+        aria-current={pathname === "/profile" ? "page" : undefined}
+        title={display}
       >
         <UserAvatar
           className="account-menu__avatar"
@@ -120,13 +105,21 @@ export function AccountMenu({ profile }: { profile: SessionProfile }) {
           photoUrl={profile.photoUrl}
           frameUrl={profile.avatarFrame}
         />
-        <span className="account-menu__text">
-          <span className="account-menu__name">{display}</span>
-          {handle ? <span className="account-menu__handle">{handle}</span> : null}
-        </span>
-        <svg className="account-menu__chevron" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m10 7 5 5-5 5" />
-        </svg>
+      </Link>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={
+          ACCOUNT_PATHS.has(pathname)
+            ? "account-menu__trigger account-menu__trigger--active"
+            : "account-menu__trigger"
+        }
+        aria-label={tr("Аккаунт: ещё разделы", "Account: more sections")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <NavIcon name="more" className="account-menu__more" />
       </button>
       <LiquidMenu
         open={open}

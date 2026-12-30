@@ -64,15 +64,11 @@
   outline-offset: -2px;
 }
 
-.bottom-nav__link--active {
-  color: var(--glass-fg);
-}
-
-.bottom-nav__link--active .bottom-nav__icon {
+.bottom-nav__link--tab-active .bottom-nav__icon {
   stroke-width: 2.1;
 }
 
-.bottom-nav__link--home.bottom-nav__link--active .bottom-nav__icon {
+.bottom-nav__link--home.bottom-nav__link--tab-active .bottom-nav__icon {
   fill: currentColor;
   stroke-width: 1.2;
 }
@@ -85,9 +81,7 @@
   border-radius: 50%;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
-  box-shadow:
-    var(--glass-shadow),
-    var(--glass-float-shadow);
+  box-shadow: var(--glass-shadow), var(--glass-float-shadow);
   -webkit-backdrop-filter: blur(8px) saturate(180%);
   backdrop-filter: blur(8px) saturate(180%);
 }
@@ -202,161 +196,154 @@
 }
 
 .bottom-nav__brand,
-.bottom-nav__secondary,
+.bottom-nav__link--section,
 .bottom-nav--desktop-only {
   display: none;
 }
 
+/* ПК: та же стеклянная панель, но сверху и с разделами. */
 @media (min-width: 768px) {
   .bottom-nav,
   .bottom-nav--desktop-only {
-    position: sticky;
-    top: calc(var(--desktop-gutter) + var(--safe-top));
+    top: calc(var(--desktop-nav-top) + var(--safe-top));
     bottom: auto;
-    left: auto;
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    align-self: start;
     display: flex;
-    flex-direction: column;
-    height: auto;
-    max-height: calc(
-      100dvh - 2 * var(--desktop-gutter) - var(--safe-top) - var(--safe-bottom)
-    );
-    gap: 16px;
-    transform: none;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: thin;
-    /*
-     * Скролл-контейнер обрезает тени по своим краям. Поля внутри колонки,
-     * компенсированные отрицательными отступами, дают теням место.
-     */
-    width: calc(100% + 2 * var(--nav-shadow-room));
-    margin: 0 calc(-1 * var(--nav-shadow-room));
-    padding: 0 var(--nav-shadow-room) var(--nav-shadow-room);
-    --nav-shadow-room: 16px;
+    width: min(calc(100% - 2 * var(--desktop-gutter)), var(--desktop-width));
   }
 
   .bottom-nav__panel {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    gap: 12px;
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--glass-border);
-    border-radius: 28px;
-    background: var(--glass-bg);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: blur(8px) saturate(180%);
-    backdrop-filter: blur(8px) saturate(180%);
+    flex: 1;
+    align-items: center;
+    min-width: 0;
   }
 
   .bottom-nav__brand {
+    position: relative;
+    z-index: 1;
     display: flex;
-    justify-content: center;
-    padding: 12px 0;
+    flex: none;
+    margin-left: 18px;
+    border-radius: 8px;
+  }
+
+  .bottom-nav__brand:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
   }
 
   .bottom-nav__logo {
-    width: 100%;
-    max-width: 160px;
-    height: auto;
+    width: auto;
+    height: 30px;
     aspect-ratio: 3 / 1;
-    object-fit: contain;
   }
 
+  /* Подложка — под логотипом и вкладками сразу. */
   .bottom-nav__items {
-    display: grid;
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    height: auto;
-    padding: 8px 0;
-    gap: 4px;
+    position: static;
+    /* Без своего слоя: иначе подложка ложится поверх логотипа и размывает его. */
+    z-index: auto;
+    display: flex;
+    gap: 2px;
+    padding: 0 6px 0 10px;
   }
 
-  .bottom-nav__bar {
+  .bottom-nav__indicator {
     display: none;
   }
 
   .bottom-nav__link {
-    flex-direction: column;
-    height: 52px;
-    padding: 4px 0;
-    gap: 4px;
-    border-radius: 16px;
+    z-index: 1;
+    padding: 4px 10px;
   }
 
-  .bottom-nav__label {
-    font-size: 9px;
+  .bottom-nav__link--section {
+    display: flex;
   }
 
-  .bottom-nav__indicator {
-    top: 8px;
-    bottom: auto;
-    left: 0;
-    width: 100%;
-    height: 52px;
-    border-radius: 16px;
-    transform: translateY(calc(var(--active-tab) * 56px));
+  .bottom-nav__items .bottom-nav__link--active {
+    border-color: var(--glass-border);
+    background: var(--glass-bg);
+    box-shadow: var(--glass-shadow);
   }
 
-  /* Профиль на ПК — в AccountMenu внизу колонки. */
+  .bottom-nav__link--active .bottom-nav__icon {
+    stroke-width: 2.1;
+  }
+
+  /* Уведомления — справа и только иконкой: колокольчик узнаётся без подписи. */
+  .bottom-nav__link--bell {
+    width: 52px;
+    margin-left: auto;
+    padding: 0;
+  }
+
+  .bottom-nav__link--bell .bottom-nav__label,
   .bottom-nav__link--user {
     display: none;
   }
 
-  .bottom-nav__indicator[data-desktop-visible="false"] {
-    opacity: 0;
+  .bottom-nav__icon {
+    width: 22px;
+    height: 22px;
   }
 
-  .bottom-nav__secondary {
-    display: grid;
-    gap: 4px;
-    width: 100%;
-    padding-top: 12px;
-    border-top: 1px solid var(--glass-border);
+  .bottom-nav__label {
+    font-size: 11px;
   }
 
-  .bottom-nav__secondary .bottom-nav__link--active {
-    background: var(--glass-bg);
-    border-color: var(--glass-border);
-  }
-
+  /* Главное действие страницы (у гостя — вход) выделено цветом. */
   .bottom-nav__create {
-    flex: none;
-    width: 100%;
-    height: 56px;
-    min-height: 56px;
-    border-radius: 20px;
-    margin-top: 4px;
+    border-color: transparent;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .bottom-nav__create:focus-visible {
-    border-radius: 20px;
+  .bottom-nav__create:hover {
+    color: var(--color-on-accent);
+  }
+
+  /* В круге на планшете подписи тесно; с 1024px кнопка — широкая. */
+  .bottom-nav__label--create {
+    font-size: 10px;
+  }
+
+  .bottom-nav__create .bottom-nav__icon {
+    width: 24px;
+    height: 24px;
+    filter: none;
   }
 }
 
 @media (min-width: 1024px) {
-  .bottom-nav__panel {
-    padding: 16px;
-  }
-
   .bottom-nav__link {
     flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 0 12px;
+    gap: 8px;
+    padding: 0 14px;
   }
 
-  .bottom-nav__label {
-    font-size: 13px;
+  .bottom-nav__link--bell {
+    padding: 0;
+  }
+
+  .bottom-nav__label,
+  .bottom-nav__label--create {
+    font-size: 14px;
   }
 
   .bottom-nav__create {
-    justify-content: center;
+    flex: none;
+    width: auto;
+    padding: 0 22px 0 18px;
+    border-radius: var(--radius-pill);
+  }
+
+  .bottom-nav__create:focus-visible {
+    border-radius: var(--radius-pill);
   }
 }
 
@@ -370,7 +357,6 @@
 /* «+» как кнопка: сброс стилей button и поворот в «×», пока открыт выбор. */
 button.bottom-nav__create {
   font: inherit;
-  color: inherit;
   cursor: pointer;
 }
 

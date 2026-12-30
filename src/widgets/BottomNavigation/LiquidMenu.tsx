@@ -46,7 +46,7 @@ const MAX_WIDTH = 280;
 const DESKTOP_QUERY = "(min-width: 768px)";
 
 type Placement = {
-  /** Колонка вариантов: на телефоне — над кнопкой, на ПК — справа от неё. */
+  /** Колонка вариантов: на телефоне — над кнопкой, на ПК — под ней. */
   menu: CSSProperties;
   /** Центр кнопки в координатах окна — точка, откуда течёт стекло. */
   originX: number;
@@ -57,21 +57,18 @@ function measure(anchor: HTMLElement): Placement {
   const rect = anchor.getBoundingClientRect();
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  let menu: CSSProperties;
-  if (window.matchMedia(DESKTOP_QUERY).matches) {
-    // ПК: колонка справа от кнопки, нижний край — вровень с кнопкой.
-    const left = rect.right + GAP;
-    const width = Math.max(0, Math.min(MAX_WIDTH, vw - left - EDGE));
-    menu = { left, bottom: Math.max(EDGE, vh - rect.bottom), width };
-  } else {
-    // Телефон: колонка над кнопкой, по ближнему к ней краю экрана.
-    const alignRight = rect.left + rect.width / 2 > vw / 2;
-    const width = Math.min(MAX_WIDTH, vw - EDGE * 2, Math.max(rect.width, 260));
-    const bottom = vh - rect.top + GAP;
-    menu = alignRight
-      ? { right: Math.max(EDGE, vw - rect.right), bottom, width }
-      : { left: Math.max(EDGE, rect.left), bottom, width };
-  }
+  // Колонка у ближнего к кнопке края экрана.
+  const alignRight = rect.left + rect.width / 2 > vw / 2;
+  const width = Math.min(MAX_WIDTH, vw - EDGE * 2, Math.max(rect.width, 260));
+  const menu: CSSProperties = {
+    width,
+    ...(alignRight
+      ? { right: Math.max(EDGE, vw - rect.right) }
+      : { left: Math.max(EDGE, rect.left) }),
+    ...(window.matchMedia(DESKTOP_QUERY).matches
+      ? { top: rect.bottom + GAP }
+      : { bottom: vh - rect.top + GAP }),
+  };
   return {
     menu,
     originX: rect.left + rect.width / 2,
@@ -237,8 +234,9 @@ export function LiquidMenu({
     event.preventDefault();
     const items = itemRefs.current.filter(Boolean) as HTMLAnchorElement[];
     const current = items.indexOf(document.activeElement as HTMLAnchorElement);
-    // Варианты идут снизу вверх от кнопки: «вверх» — к следующему.
-    const step = event.key === "ArrowUp" ? 1 : -1;
+    // Варианты идут от кнопки: на телефоне — вверх, на ПК — вниз.
+    const nextKey = window.matchMedia(DESKTOP_QUERY).matches ? "ArrowDown" : "ArrowUp";
+    const step = event.key === nextKey ? 1 : -1;
     const next = (current + step + items.length) % items.length;
     items[next]?.focus();
   }

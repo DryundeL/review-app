@@ -327,7 +327,7 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
     assert.match(body, /aria-label="Основная навигация"/, path);
     assert.match(body, /aria-label="Войти"/, path);
     assert.doesNotMatch(body, /aria-label="Добавить"/, path);
-    assert.doesNotMatch(body, /class="bottom-nav__secondary"/, path);
+    assert.match(body, /bottom-nav__link--section[^>]*href="\/battles"|href="\/battles"[^>]*bottom-nav__link--section/, path);
     if (path.startsWith("/reviews/") || path.startsWith("/media-objects/")) {
       assert.match(body, /bottom-nav--desktop-only/, path);
     }
