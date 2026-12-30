@@ -1,10 +1,16 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { battlePercents, type BattleSummary } from "@/entities/battle";
+import {
+  battleLeaders,
+  battlePercents,
+  timeLeftText,
+  type BattleSummary,
+} from "@/entities/battle";
 import { useAuthSession } from "@/features/auth";
 import { useVoteBattle } from "@/features/vote-battle";
 import { ApiError } from "@/shared/api";
 import { plural, tr } from "@/shared/i18n";
+import { cn } from "@/shared/lib/cn";
 import { loginPath } from "@/shared/lib/returnPath";
 import { MediaPoster } from "@/shared/ui";
 import "./BattleCard.css";
@@ -44,6 +50,8 @@ export function BattleCard({
   }
 
   const percents = battlePercents(battle.options);
+  const leaders = battle.ended ? battleLeaders(battle.options) : [];
+  const draw = leaders.length > 1;
   const chosen = battle.options.find((option) => option.id === battle.viewerOptionId);
 
   function choose(optionId: string) {
@@ -71,7 +79,10 @@ export function BattleCard({
       </div>
 
       <div
-        className="battle-card__options"
+        className={cn(
+          "battle-card__options",
+          battle.options.length > 4 && "battle-card__options--rows",
+        )}
         role="group"
         aria-labelledby={questionId}
         aria-busy={vote.isPending}
@@ -79,13 +90,17 @@ export function BattleCard({
         {battle.options.map((option, index) => {
           const percent = percents?.[index];
           const pressed = option.id === battle.viewerOptionId;
+          const leads = leaders.includes(option.id);
           return (
             <button
               key={option.id}
               type="button"
-              className="battle-card__option"
+              className={cn(
+                "battle-card__option",
+                leads && "battle-card__option--winner",
+              )}
               aria-pressed={pressed}
-              disabled={vote.isPending || closed}
+              disabled={vote.isPending || closed || battle.ended}
               onClick={() => choose(option.id)}
             >
               <span className="battle-card__image">
@@ -98,7 +113,10 @@ export function BattleCard({
                 ) : null}
               </span>
               <span className="battle-card__caption">
-                <span className="battle-card__title">{option.title}</span>
+                <span className="battle-card__title">
+                  {leads ? <WinnerStar draw={draw} /> : null}
+                  {option.title}
+                </span>
                 {percent !== undefined ? (
                   <span className="battle-card__percent">{percent}%</span>
                 ) : null}
@@ -116,9 +134,26 @@ export function BattleCard({
       </div>
 
       <p className="battle-card__stats" role="status">
-        {battle.votesCount}{" "}
-        {plural(battle.votesCount, ["голос", "голоса", "голосов"], ["vote", "votes"])}
+        {battle.ended ? (
+          <strong className="battle-card__ended">
+            {endedText(battle.votesCount, draw)}
+          </strong>
+        ) : null}
+        {battle.ended && battle.votesCount > 0 ? " · " : null}
+        {battle.ended && battle.votesCount === 0
+          ? null
+          : `${battle.votesCount} ${plural(
+              battle.votesCount,
+              ["голос", "голоса", "голосов"],
+              ["vote", "votes"],
+            )}`}
         {chosen ? ` · ${tr("Ваш голос", "Your vote")}: ${chosen.title}` : null}
+        {battle.endsAt && !battle.ended ? (
+          // The server and the browser count the time a moment apart.
+          <span suppressHydrationWarning>
+            {` · ${timeLeftText(battle.endsAt, Date.now())}`}
+          </span>
+        ) : null}
       </p>
       {vote.isError ? (
         <p className="battle-card__error" role="alert">
@@ -129,13 +164,32 @@ export function BattleCard({
   );
 }
 
+function endedText(votesCount: number, draw: boolean): string {
+  if (votesCount === 0)
+    return tr("Завершена, никто не проголосовал", "Finished, nobody voted");
+  return draw ? tr("Завершена. Ничья", "Finished. Draw") : tr("Завершена", "Finished");
+}
+
 function voteErrorText(error: Error): string {
+  if (error instanceof ApiError && error.code === "BATTLE_ENDED")
+    return tr("Голосование завершено", "Voting has ended");
   // Тексты 4xx битв на бэкенде технические («invalid input»), их не показываем.
   if (error instanceof ApiError && (error.status === 429 || error.status === 0))
     return error.message;
   return tr(
     "Не удалось проголосовать. Попробуйте ещё раз.",
     "Could not vote. Please try again.",
+  );
+}
+
+function WinnerStar({ draw }: { draw: boolean }) {
+  return (
+    <span className="battle-card__star">
+      <span aria-hidden>★</span>
+      <span className="sr-only">
+        {draw ? tr("Ничья", "Draw") : tr("Победитель", "Winner")}
+      </span>{" "}
+    </span>
   );
 }
 

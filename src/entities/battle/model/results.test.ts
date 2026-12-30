@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { battlePercents } from "./results.ts";
+import { battleLeaders, battlePercents } from "./results.ts";
 
 const percents = (...votes: (number | undefined)[]) =>
   battlePercents(votes.map((votesCount) => ({ votesCount })));
@@ -26,4 +26,14 @@ test("percents always add up to 100", () => {
     const sum = percents(...votes)!.reduce((a, b) => a + b, 0);
     assert.equal(sum, 100, votes.join("/"));
   }
+});
+
+test("leaders are all the options with the most votes", () => {
+  const leaders = (...votes: (number | undefined)[]) =>
+    battleLeaders(votes.map((votesCount, i) => ({ id: String(i), votesCount })));
+  assert.deepEqual(leaders(3, 1), ["0"]);
+  assert.deepEqual(leaders(2, 1, 2), ["0", "2"]);
+  assert.deepEqual(leaders(0, 0), []);
+  assert.deepEqual(leaders(undefined, undefined), []);
+  assert.deepEqual(leaders(3, undefined), []);
 });

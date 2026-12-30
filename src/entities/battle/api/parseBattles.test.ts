@@ -75,6 +75,24 @@ test("unsafe images and unknown media types are dropped, the option stays", () =
   assert.deepEqual(second, { id: id(2), title: "Своё" });
 });
 
+const options = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ ...ownOption, id: id(100 + i) }));
+
+test("a battle has 2 to 8 options", () => {
+  assert.equal(parse({ ...battle, options: options(8) }).options.length, 8);
+  assert.throws(() => parse({ ...battle, options: options(9) }), ApiError);
+});
+
+test("the end comes from the server, an old answer without it is a running battle", () => {
+  const running = parse(battle);
+  assert.equal(running.ended, false);
+  assert.equal("endsAt" in running, false);
+  const done = parse({ ...battle, endsAt: "2026-12-31T10:00:00Z", ended: true });
+  assert.equal(done.endsAt, "2026-12-31T10:00:00Z");
+  assert.equal(done.ended, true);
+  assert.throws(() => parse({ ...battle, endsAt: "soon" }), ApiError);
+});
+
 test("broken payloads are rejected", () => {
   for (const value of [
     { ...battle, options: [ownOption] },

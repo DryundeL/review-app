@@ -196,6 +196,57 @@
   transform: translate(50%, -50%);
 }
 
+/* 5–8 options: a small picture, the title and the percent in one row, the bar below. */
+.battle-card__options--rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.battle-card__options--rows .battle-card__option {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+}
+
+.battle-card__options--rows .battle-card__image {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  min-height: 56px;
+  aspect-ratio: auto;
+}
+
+.battle-card__options--rows .battle-card__image .media-poster {
+  border-radius: calc(var(--radius-md) - 1px) 0 0 calc(var(--radius-md) - 1px);
+}
+
+.battle-card__options--rows .battle-card__check {
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 22px;
+  height: 22px;
+}
+
+.battle-card__options--rows .battle-card__caption {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.battle-card__options--rows .battle-card__bar {
+  grid-column: 2;
+}
+
+.battle-card__option.battle-card__option--winner {
+  border-color: var(--color-gold);
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+
+.battle-card__star {
+  color: var(--color-gold);
+}
+
+.battle-card__ended {
+  color: var(--color-text);
+}
+
 .battle-card__stats {
   margin: 0;
   overflow-wrap: anywhere;

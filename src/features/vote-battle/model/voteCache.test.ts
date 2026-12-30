@@ -13,6 +13,7 @@ const battle = (id: string, votesCount: number): Battle => ({
     { id: "a", title: "А" },
     { id: "b", title: "Б" },
   ],
+  ended: false,
   createdAt: "2026-12-25T10:00:00Z",
 });
 const voted: Battle = {
@@ -46,10 +47,10 @@ test("the feed keeps its richer author after a vote", () => {
     isFollowing: true,
     backdrop: "/storage/b.webp",
   };
-  const { id, question, votesCount, options } = battle("1", 5);
+  const { id, question, votesCount, options, ended } = battle("1", 5);
   const item: FeedItem = {
     kind: "battle",
-    battle: { id, question, votesCount, options, authorId: author.id, author },
+    battle: { id, question, votesCount, options, ended, authorId: author.id, author },
   };
   const data = { pages: [{ items: [item], nextCursor: null }], pageParams: [undefined] };
   const result = replaceInFeed(data, voted)?.pages[0]?.items[0];
@@ -58,6 +59,12 @@ test("the feed keeps its richer author after a vote", () => {
   assert.equal(result.battle.viewerOptionId, "a");
   assert.equal(result.battle.votesCount, 6);
   assert.equal(result.battle.options, voted.options);
+
+  const endsAt = "2026-12-31T10:00:00Z";
+  const done = replaceInFeed(data, { ...voted, endsAt, ended: true })?.pages[0]?.items[0];
+  assert.ok(done?.kind === "battle");
+  assert.equal(done.battle.ended, true);
+  assert.equal(done.battle.endsAt, endsAt);
 });
 
 test("caches without the battle are left untouched", () => {

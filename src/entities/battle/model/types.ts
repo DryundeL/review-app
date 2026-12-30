@@ -16,7 +16,7 @@ export type BattleOption = {
   imageUrl?: string;
   /** Только у вариантов из каталога. */
   mediaObject?: { type: MediaType; id: string };
-  /** Только автору битвы и проголосовавшим. Нет поля — результаты скрыты, это не 0. */
+  /** Автору битвы, проголосовавшим, а после конца — всем. Нет поля — результаты скрыты, это не 0. */
   votesCount?: number;
 };
 
@@ -25,8 +25,12 @@ export type BattlePoll = {
   /** Всего голосов, видно всем. */
   votesCount: number;
   viewerOptionId?: string;
-  /** 2–4 варианта в порядке автора. */
+  /** 2–8 вариантов в порядке автора. */
   options: BattleOption[];
+  /** Missing: the battle has no end. */
+  endsAt?: string;
+  /** Decided by the server; the clock of the device is never asked. */
+  ended: boolean;
 };
 
 /** То, что рисует карточка голосования. */

@@ -541,6 +541,21 @@ test("parseFeedText reads battles: question from title, results only when presen
   assert.equal(voter.battle.viewerOptionId, option(1).id);
   assert.equal(voter.battle.options[1]?.votesCount, 0);
 
+  const finished = parse({
+    ...feedBattle,
+    battle: {
+      votesCount: 0,
+      options: Array.from({ length: 8 }, (_, i) => option(i, { votesCount: 0 })),
+      endsAt: "2026-12-31T10:00:00Z",
+      ended: true,
+    },
+  });
+  assert.ok(finished?.kind === "battle");
+  assert.equal(finished.battle.options.length, 8);
+  assert.equal(finished.battle.ended, true);
+  assert.equal(finished.battle.endsAt, "2026-12-31T10:00:00Z");
+  assert.equal(guest.battle.ended, false);
+
   assert.throws(() => parse({ ...feedBattle, battle: undefined }));
 });
 

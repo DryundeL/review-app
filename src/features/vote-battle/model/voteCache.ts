@@ -30,7 +30,7 @@ export function replaceInFeed(
     page.items.some((item) => item.kind === "battle" && item.battle.id === battle.id),
   );
   if (!data || !has) return undefined;
-  const { votesCount, viewerOptionId, options } = battle;
+  const { votesCount, viewerOptionId, options, endsAt, ended } = battle;
   return {
     ...data,
     pages: data.pages.map((page) => ({
@@ -40,7 +40,14 @@ export function replaceInFeed(
           ? // Автор ленты богаче (подложка, рамка, подписка) — его не заменяем.
             {
               ...item,
-              battle: { ...item.battle, votesCount, viewerOptionId, options },
+              battle: {
+                ...item.battle,
+                votesCount,
+                viewerOptionId,
+                options,
+                endsAt,
+                ended,
+              },
             }
           : item,
       ),

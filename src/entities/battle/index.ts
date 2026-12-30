@@ -8,7 +8,8 @@ export type {
   BattlePoll,
   BattleSummary,
 } from "./model/types";
-export { battlePercents } from "./model/results";
+export { battleLeaders, battlePercents } from "./model/results";
+export { timeLeftText } from "./model/timeLeft";
 export {
   createBattle,
   deleteBattle,

@@ -21,7 +21,10 @@ const optionSchema = z.object({
 export const battlePollSchema = z.object({
   votesCount: count,
   viewerOptionId: uuid.nullish(),
-  options: z.array(optionSchema).min(2).max(4),
+  options: z.array(optionSchema).min(2).max(8),
+  // Missing in the answer of a server that knows no end: the battle goes on.
+  endsAt: z.string().datetime({ offset: true }).nullish(),
+  ended: z.boolean().nullish(),
 });
 
 const battleSchema = battlePollSchema.extend({
@@ -63,6 +66,8 @@ export function toBattlePoll(raw: z.infer<typeof battlePollSchema>): BattlePoll 
     votesCount: raw.votesCount,
     ...(raw.viewerOptionId ? { viewerOptionId: raw.viewerOptionId } : {}),
     options: raw.options.map(toOption),
+    ...(raw.endsAt ? { endsAt: raw.endsAt } : {}),
+    ended: raw.ended ?? false,
   };
 }
 

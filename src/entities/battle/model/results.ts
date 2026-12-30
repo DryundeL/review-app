@@ -26,3 +26,14 @@ export function battlePercents(
     });
   return percents;
 }
+
+/** Ids of every option with the most votes; empty while votes are hidden or nobody voted. */
+export function battleLeaders(
+  options: readonly { id: string; votesCount?: number }[],
+): string[] {
+  if (options.some(({ votesCount }) => votesCount === undefined)) return [];
+  const most = Math.max(...options.map(({ votesCount }) => votesCount ?? 0));
+  return most > 0
+    ? options.filter(({ votesCount }) => votesCount === most).map(({ id }) => id)
+    : [];
+}
