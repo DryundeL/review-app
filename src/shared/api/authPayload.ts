@@ -38,7 +38,8 @@ const profileSchema = z.object({
   username: z.string(),
   firstName: z.string(),
   lastName: z.string(),
-  languageCode: z.string(),
+  // The server leaves it out when Telegram did not send a language.
+  languageCode: z.string().optional().default(""),
   isPremium: z.boolean(),
   followersCount: z.number().int().nonnegative().optional(),
   followingCount: z.number().int().nonnegative().optional(),

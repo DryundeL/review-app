@@ -142,6 +142,13 @@ describe("auth boundary", { concurrency: 1 }, () => {
     assert.equal(droppedEmail.firstName, "Ada");
   });
 
+  test("lets in a person whose language Telegram did not send", () => {
+    const profile = parseProfileText(
+      `{"needsOnboarding":false,"id":"11111111-1111-4111-8111-111111111111","telegramId":1,"username":"","firstName":"Ada","lastName":"","isPremium":false}`,
+    );
+    assert.equal(profile.languageCode, "");
+  });
+
   test("does not echo a rejected token payload", () => {
     assert.throws(
       () => parseTokenPayload({ token: "not-a-jwt" }),
