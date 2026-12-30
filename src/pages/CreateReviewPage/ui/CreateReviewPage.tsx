@@ -24,6 +24,7 @@ import "./CreateReviewPage.css";
 import { tr } from "@/shared/i18n";
 import { mediaObjectKey, type MediaObjectRef } from "@/shared/lib/mediaObject";
 import {
+  MAX_REVIEW_PHOTOS,
   MAX_ULTIMATE_REVIEW_BODY,
   reviewBodyText,
   unicodeLength,
@@ -200,7 +201,9 @@ function ReviewForm({
     refetchOnWindowFocus: "always",
   });
   // A failed refetch keeps the old answer, which may wrongly forbid a long text.
-  const maxBody = reviewBodyLimit(ultimate.isError ? undefined : ultimate.data);
+  const status = ultimate.isError ? undefined : ultimate.data;
+  const maxBody = reviewBodyLimit(status);
+  const canAddPhotos = status?.active !== false;
   const maxBodyRef = useRef(maxBody);
   const [session] = useState(
     () =>
@@ -260,16 +263,18 @@ function ReviewForm({
     session.snapshot,
   );
   const [publishing, setPublishing] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [photoRefused, setPhotoRefused] = useState(false);
   const [localError, setLocalError] = useState<ApiError | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  // Nothing is scheduled while an error stands, so a longer limit has to resume the save itself.
+  // Nothing is scheduled while an error stands, so a new subscription has to resume the save itself.
   useEffect(() => {
     const grown = maxBody > maxBodyRef.current;
     maxBodyRef.current = maxBody;
     if (!grown) return;
-    setLocalError((current) => (isLengthError(current) ? null : current));
-    if (isLengthError(session.state.error)) void session.save().catch(() => {});
+    setLocalError((current) => (needsUltimate(current) ? null : current));
+    if (needsUltimate(session.state.error)) void session.save().catch(() => {});
   }, [maxBody, session]);
   useEffect(() => {
     if (
@@ -289,8 +294,9 @@ function ReviewForm({
     [state.fields.body],
   );
   // The text exists only in memory: the person must know that it cannot be saved.
-  const unsavedForLength =
-    state.dirty && (bodyLength > maxBody || isLengthError(state.error));
+  const unsavedForUltimate =
+    state.dirty && (bodyLength > maxBody || needsUltimate(state.error));
+  const photosRefusedByServer = isPhotoRefusal(state.error);
   useEffect(() => {
     const dirty = state.dirty;
     const telegram = window.Telegram?.WebApp;
@@ -308,11 +314,16 @@ function ReviewForm({
         dirty &&
         link &&
         !window.confirm(
-          unsavedForLength
-            ? tr(
-                "Обзор не сохранён из-за длины текста: изменения пропадут. Сначала скопируйте текст. Всё равно уйти?",
-                "The review is not saved because the text is too long: your changes will be lost. Copy the text first. Leave anyway?",
-              )
+          unsavedForUltimate
+            ? photosRefusedByServer
+              ? tr(
+                  "Обзор не сохранён из-за новых фото: изменения пропадут. Уберите фото или скопируйте текст. Всё равно уйти?",
+                  "The review is not saved because of the new photos: your changes will be lost. Remove the photos or copy the text. Leave anyway?",
+                )
+              : tr(
+                  "Обзор не сохранён из-за длины текста: изменения пропадут. Сначала скопируйте текст. Всё равно уйти?",
+                  "The review is not saved because the text is too long: your changes will be lost. Copy the text first. Leave anyway?",
+                )
             : tr(
                 "Есть несохранённые изменения. Уйти со страницы?",
                 "You have unsaved changes. Leave this page?",
@@ -330,7 +341,7 @@ function ReviewForm({
       document.removeEventListener("click", click, true);
       telegram?.disableClosingConfirmation?.();
     };
-  }, [state.dirty, unsavedForLength]);
+  }, [state.dirty, unsavedForUltimate, photosRefusedByServer]);
   useEffect(() => {
     if (state.saved) void queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
   }, [state.saved, queryClient]);
@@ -339,7 +350,7 @@ function ReviewForm({
   const serverTooLong = isBodyTooLong(state.error);
   // The server disagrees with the known status, most likely the subscription has ended.
   useEffect(() => {
-    if (isBodyTooLong(state.error))
+    if (isBodyTooLong(state.error) || isPhotoRefusal(state.error))
       void queryClient.invalidateQueries({ queryKey: ULTIMATE_QUERY_KEY });
   }, [state.error, queryClient]);
   const fieldError = (name: string) =>
@@ -386,7 +397,7 @@ function ReviewForm({
   }
   async function retry() {
     setLocalError(null);
-    if (isLengthError(session.state.error)) {
+    if (needsUltimate(session.state.error)) {
       const { data, isError } = await ultimate.refetch();
       // A longer limit resumes the save by itself, once the new limit is in place.
       if (reviewBodyLimit(isError ? undefined : data) > maxBody) return;
@@ -492,8 +503,20 @@ function ReviewForm({
         disabled={publishing || state.conflict}
         length={bodyLength}
         maxLength={maxBody}
+        canAddPhotos={canAddPhotos}
+        onPhotoRefused={() => setPhotoRefused(true)}
+        onUploadingChange={setUploading}
       />
-      {fieldError("body")}
+      {isPhotoRefusal(error) ? null : fieldError("body")}
+      {photosRefusedByServer || (photoRefused && !canAddPhotos) ? (
+        <p className="create-review__limit" role="alert">
+          {tr(
+            "Фото в обзорах доступны с review-hub ultimate.",
+            "Photos in reviews are available with review-hub ultimate.",
+          )}{" "}
+          <Link to="/ultimate">{tr("Подробнее", "Learn more")}</Link>
+        </p>
+      ) : null}
       {serverTooLong || bodyLength > maxBody ? (
         <p className="create-review__limit">
           {tr(
@@ -503,7 +526,9 @@ function ReviewForm({
           <Link to="/ultimate">{tr("Подробнее", "Learn more")}</Link>
         </p>
       ) : null}
-      {unsavedForLength && !state.conflict ? <CopyText text={state.fields.body} /> : null}
+      {unsavedForUltimate && !state.conflict ? (
+        <CopyText text={state.fields.body} />
+      ) : null}
       {error && !(field && FORM_FIELDS.has(field)) && !state.conflict ? (
         <p role="alert" className="create-review__error">
           {message(error)}
@@ -530,6 +555,7 @@ function ReviewForm({
           <Button
             disabled={
               publishing ||
+              uploading ||
               state.conflict ||
               (state.saved?.status === "published" &&
                 !state.dirty &&
@@ -578,19 +604,29 @@ function CopyText({ text }: { text: string }) {
   );
 }
 
-/** A refusal for length, by the server or by the check before sending. */
-function isLengthError(error: unknown): boolean {
+/** A refusal a subscription would lift: by the server or by the check before sending. */
+function needsUltimate(error: unknown): boolean {
   return (
     isBodyTooLong(error) ||
+    isPhotoRefusal(error) ||
     (error instanceof ApiError && error.details?.reason === "over_limit")
   );
 }
 
 function isBodyTooLong(error: unknown): boolean {
+  return isBodyRefusal(error, "too_long");
+}
+
+/** New photos without a subscription. */
+function isPhotoRefusal(error: unknown): boolean {
+  return isBodyRefusal(error, "ultimate_required");
+}
+
+function isBodyRefusal(error: unknown, reason: string): boolean {
   return (
     error instanceof ApiError &&
     error.details?.field === "body" &&
-    error.details.reason === "too_long"
+    error.details.reason === reason
   );
 }
 
@@ -617,6 +653,14 @@ function message(error: unknown): string {
       invalid: tr(
         "Недопустимое значение или форматирование.",
         "Invalid value or formatting.",
+      ),
+      too_many_photos: tr(
+        `Не больше ${MAX_REVIEW_PHOTOS} фото в обзоре.`,
+        `No more than ${MAX_REVIEW_PHOTOS} photos in a review.`,
+      ),
+      photo_not_found: tr(
+        "Одно из фото недоступно. Удалите его и сохраните ещё раз.",
+        "One of the photos is unavailable. Delete it and save again.",
       ),
     };
     if (error.details.reason) return reasons[error.details.reason] ?? error.message;

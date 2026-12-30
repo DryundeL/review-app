@@ -148,3 +148,93 @@
   margin-inline: 0;
   padding-left: 12px;
 }
+
+.review-editor__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.review-editor__note:not(:empty) {
+  margin-top: 8px;
+}
+
+.review-editor .editor-photo {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 200px;
+  margin-block: 0.65em;
+  border-radius: 12px;
+  background: var(--color-surface);
+  line-height: 1.4;
+}
+
+.review-editor .editor-photo--selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.review-editor .editor-photo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.editor-photo__missing {
+  display: block;
+  padding: 64px 16px 24px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.editor-photo__spoiler,
+.editor-photo__actions button {
+  border-radius: 999px;
+  /* Over any photo in both themes, so not the theme colors. */
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.editor-photo__spoiler {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  pointer-events: none;
+}
+
+.editor-photo__actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.editor-photo__actions button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.editor-photo__actions button[aria-pressed="true"] {
+  border-color: #fff;
+}
+
+.editor-photo__actions button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* An invisible button must not be pressed by a tap that only selects the photo. */
+.editor-photo:not(.editor-photo--selected, :hover, :focus-within) .editor-photo__actions {
+  opacity: 0;
+  pointer-events: none;
+}

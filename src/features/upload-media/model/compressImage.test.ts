@@ -35,6 +35,23 @@ test("a file within the limit is returned as is", async () => {
   assert.equal(await compressImage(file, 10), file);
 });
 
+test("a JPEG is always redrawn: its rotation is lost on the server", async (t) => {
+  let opened = 0;
+  Object.assign(globalThis, {
+    createImageBitmap: async () => {
+      opened++;
+      throw new Error("no canvas in Node");
+    },
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, "createImageBitmap"));
+  const png = new File(["x"], "a.png", { type: "image/png" });
+  await assert.rejects(
+    compressImage(new File(["x"], "a.jpg", { type: "image/jpeg" }), 10),
+  );
+  await assert.rejects(compressImage(png, 10, true));
+  assert.equal(opened, 2);
+});
+
 test("a file that cannot be opened gives a readable error", async () => {
   const file = new File(["not an image"], "a.txt", { type: "text/plain" });
   await assert.rejects(

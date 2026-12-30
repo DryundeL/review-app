@@ -77,9 +77,18 @@ async function compress(image: ImageBitmap, maxBytes: number): Promise<File | nu
   return null;
 }
 
-/** Ужимает фото до maxBytes. Подходящий файл возвращает без изменений. */
-export async function compressImage(file: File, maxBytes: number): Promise<File> {
-  if (validateImageFile(file, maxBytes) === null) return file;
+/**
+ * Ужимает фото до maxBytes. Подходящий файл возвращает без изменений, кроме JPEG:
+ * сервер стирает EXIF, и снимок с телефона, повёрнутый только им, лёг бы на бок.
+ * redraw перерисовывает любой файл.
+ */
+export async function compressImage(
+  file: File,
+  maxBytes: number,
+  redraw = false,
+): Promise<File> {
+  if (!redraw && file.type !== "image/jpeg" && validateImageFile(file, maxBytes) === null)
+    return file;
   let image: ImageBitmap | null = null;
   try {
     image = await createImageBitmap(file, { imageOrientation: "from-image" });

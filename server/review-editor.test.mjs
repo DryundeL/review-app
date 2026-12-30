@@ -478,6 +478,169 @@ try {
       delete navigator.clipboard;
     }
   });
+  const photoSrc = "/storage/images/11111111-1111-4111-8111-111111111111.webp";
+  const photoHtml = `<img src="${photoSrc}" width="640" height="360">`;
+  const photoButton = () =>
+    document.querySelector('.review-editor__tool[aria-label="Фото"]');
+  const refuse = (reason) => () =>
+    Response.json(
+      {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "invalid",
+          details: { field: "body", reason },
+        },
+      },
+      { status: 422 },
+    );
+  await test("a photo is a separate block with its own spoiler and delete buttons", async () => {
+    const stored = { body: `<p>a</p>${photoHtml}<p>b</p>` };
+    await withUltimateEditor({ active: true, stored }, async () => {
+      const body = () => document.querySelector(".ProseMirror").editor.getHTML();
+      assert.equal(count(), "Фото 1/10 · 2/50000");
+      const spoiler = button("Спойлер");
+      assert.equal(spoiler.getAttribute("aria-pressed"), "false");
+      await act(async () => spoiler.click());
+      assert.match(body(), /<img[^>]*data-spoiler="true"/);
+      assert.equal(button("Спойлер").getAttribute("aria-pressed"), "true");
+      await act(async () => button("Спойлер").click());
+      assert.doesNotMatch(body(), /data-spoiler/);
+      const image = document.querySelector(".ProseMirror .editor-photo img");
+      await act(async () => image.dispatchEvent(new dom.window.Event("error")));
+      assert.match(editorText(), /Фото недоступно/);
+      await act(async () => button("Удалить").click());
+      assert.equal(body(), "<p>a</p><p>b</p>");
+      assert.equal(count(), "2/50000");
+    });
+  });
+  await test("without a subscription the photo button leads to ultimate", async () => {
+    await withUltimateEditor({}, async (api) => {
+      await act(async () => photoButton().click());
+      assert.match(
+        document.body.textContent,
+        /Фото в обзорах доступны с review-hub ultimate/,
+      );
+      assert.ok(document.querySelector('a[href="/ultimate"]'));
+      api.active = true;
+      await refetchStatus();
+      assert.equal(document.querySelector('a[href="/ultimate"]'), null);
+    });
+  });
+  await test("the eleventh photo is refused before choosing a file", async () => {
+    const stored = { body: `<p>a</p>${photoHtml.repeat(10)}` };
+    await withUltimateEditor({ active: true, stored }, async () => {
+      const tool = document.querySelector('[aria-label="Не больше 10 фото"]');
+      await act(async () => tool.click());
+      assert.match(
+        document.querySelector(".review-editor__note").textContent,
+        /Не больше 10 фото/,
+      );
+    });
+  });
+  await test("an upload keeps the text editable, holds the publication and inserts the photo", async () => {
+    await withUltimateEditor(
+      { active: true, stored: { body: "<p>a</p>", rating: 8 } },
+      async () => {
+        const save = globalThis.fetch;
+        let finish;
+        let signal;
+        globalThis.fetch = async (url, options) => {
+          if (!String(url).endsWith("/v1/media/images")) return save(url, options);
+          signal = options.signal;
+          return new Promise((resolve) => (finish = resolve));
+        };
+        const canvas = dom.window.HTMLCanvasElement.prototype;
+        canvas.getContext = () => ({ drawImage() {}, fillRect() {} });
+        canvas.toBlob = (done, type) => done(new Blob(["x"], { type }));
+        globalThis.createImageBitmap = async () => ({
+          width: 640,
+          height: 360,
+          close() {},
+        });
+        const choose = async () => {
+          const input = document.querySelector('.review-editor input[type="file"]');
+          Object.defineProperty(input, "files", {
+            value: [new File(["x"], "a.png", { type: "image/png" })],
+            configurable: true,
+          });
+          await act(async () =>
+            input.dispatchEvent(new dom.window.Event("change", { bubbles: true })),
+          );
+          await pause();
+        };
+        await choose();
+        assert.match(document.body.textContent, /Загружаем фото…/);
+        assert.equal(
+          document.querySelector(".ProseMirror").getAttribute("contenteditable"),
+          "true",
+        );
+        assert.equal(button("Опубликовать").disabled, true);
+        await act(async () =>
+          finish(
+            Response.json(
+              { id: draft.id, url: photoSrc, width: 640, height: 360 },
+              { status: 201 },
+            ),
+          ),
+        );
+        await pause();
+        assert.equal(count(), "Фото 1/10 · 1/50000");
+        assert.equal(button("Опубликовать").disabled, false);
+
+        await choose();
+        await act(async () =>
+          finish(
+            Response.json(
+              { error: { code: "RATE_LIMITED", message: "slow" } },
+              { status: 429 },
+            ),
+          ),
+        );
+        await pause();
+        assert.match(document.body.textContent, /Слишком много загрузок/);
+        assert.equal(count(), "Фото 1/10 · 1/50000");
+
+        await choose();
+        await act(async () => root.unmount());
+        assert.equal(signal.aborted, true);
+        root = undefined;
+        delete globalThis.createImageBitmap;
+      },
+    );
+  });
+  await test("a photo refusal keeps the text and saves it once the subscription is back", async () => {
+    const write = refuse("ultimate_required");
+    const confirm = window.confirm;
+    try {
+      await withUltimateEditor({ active: true, write }, async (api) => {
+        api.active = false;
+        await type("<p>текст</p>");
+        await pause(200);
+        assert.equal(api.writes.length, 1);
+        assert.equal(api.statusCalls, 2);
+        assert.match(document.body.textContent, /Фото в обзорах доступны/);
+        assert.match(await leaveQuestion(), /не сохранён/);
+        api.write = undefined;
+        api.active = true;
+        await refetchStatus();
+        await pause(3000);
+        assert.equal(api.writes.length, 2);
+        assert.match(document.body.textContent, /Сохранено/);
+      });
+    } finally {
+      window.confirm = confirm;
+    }
+  });
+  await test("photo errors of the server are explained", async () => {
+    for (const [reason, text] of [
+      ["too_many_photos", /Не больше 10 фото в обзоре\./],
+      ["photo_not_found", /Одно из фото недоступно\. Удалите его и сохраните ещё раз\./],
+    ])
+      await withUltimateEditor({ active: true, write: refuse(reason) }, async () => {
+        await type("<p>текст</p>");
+        assert.match(document.body.textContent, text);
+      });
+  });
   await test("a failed status request lifts an earlier ordinary limit", async () => {
     await withUltimateEditor({}, async (api) => {
       assert.equal(count(), "0/20000");

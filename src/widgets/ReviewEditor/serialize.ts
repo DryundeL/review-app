@@ -4,6 +4,7 @@ import {
   spoilerEditorHtml,
 } from "../../shared/lib/reviewBody.ts";
 import type { JSONContent } from "@tiptap/core";
+import { toReviewPhoto } from "../../shared/lib/reviewHtml.ts";
 import { parseSpoilerText } from "../../shared/lib/spoilerText.ts";
 
 const tags: Record<string, string> = {
@@ -26,12 +27,24 @@ function escapeHtml(text: string): string {
 }
 
 export function editorDocToBody(doc: JSONContent | null | undefined): string {
-  if (!doc || !hasText(doc)) return "";
+  if (!doc || !hasContent(doc)) return "";
   return serializeNode(doc);
 }
 
-function hasText(node: JSONContent): boolean {
-  return Boolean(node.text?.length) || (node.content ?? []).some(hasText);
+function hasContent(node: JSONContent): boolean {
+  return (
+    node.type === "photo" ||
+    Boolean(node.text?.length) ||
+    (node.content ?? []).some(hasContent)
+  );
+}
+
+/** The exact form review-api stores, so a saved text comes back without a difference. */
+function serializePhoto({ src, width, height, spoiler } = {} as Record<string, unknown>) {
+  const photo = toReviewPhoto(String(src), String(width), String(height));
+  if (!photo) return "";
+  const html = `<img src="${photo.src}" width="${photo.width}" height="${photo.height}">`;
+  return spoiler ? `||${html}||` : html;
 }
 
 function serializeNode(node: JSONContent): string {
@@ -43,6 +56,7 @@ function serializeNode(node: JSONContent): string {
     }
     return text;
   }
+  if (node.type === "photo") return serializePhoto(node.attrs);
   if (node.type === "hardBreak") return "<br>";
   const content = (node.content ?? []).map(serializeNode).join("");
   if (node.type === "doc") return content;

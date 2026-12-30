@@ -1,9 +1,18 @@
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useId } from "react";
-import { MAX_REVIEW_BODY, sanitizeReviewBody } from "@/shared/lib/reviewBody";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  compressImage,
+  MAX_IMAGE_BYTES,
+  uploadErrorMessage,
+  uploadImage,
+} from "@/features/upload-media";
+import { MAX_REVIEW_BODY, MAX_REVIEW_PHOTOS } from "@/shared/lib/reviewBody";
+import { reviewPhotos } from "@/shared/lib/reviewHtml";
 import { Button } from "@/shared/ui";
+import { cleanPastedHtml, insertPhoto, PhotoDocument, PhotoNode } from "./photoNode";
+import { PhotoView } from "./PhotoView";
 import { bodyToEditorDoc, editorDocToBody } from "./serialize";
 import { UnderlineMark } from "./underlineMark";
 import { SpoilerMark } from "./spoilerMark";
@@ -11,6 +20,10 @@ import "./ReviewEditor.css";
 import { tr } from "@/shared/i18n";
 
 const MAX_BODY = MAX_REVIEW_BODY;
+
+const EditorPhotoNode = PhotoNode.extend({
+  addNodeView: () => ReactNodeViewRenderer(PhotoView),
+});
 
 type ReviewEditorProps = {
   value: string;
@@ -20,6 +33,10 @@ type ReviewEditorProps = {
   /** Characters of the text in `value`, counted by the page, which needs the number too. */
   length: number;
   maxLength?: number;
+  canAddPhotos: boolean;
+  /** The photo button was pressed without the right to add photos. */
+  onPhotoRefused: () => void;
+  onUploadingChange: (uploading: boolean) => void;
 };
 
 export function ReviewEditor({
@@ -29,14 +46,28 @@ export function ReviewEditor({
   disabled = false,
   length,
   maxLength = MAX_BODY,
+  canAddPhotos,
+  onPhotoRefused,
+  onUploadingChange,
 }: ReviewEditorProps) {
   const countId = useId();
+  const photos = useMemo(() => reviewPhotos(value), [value]);
+  // Photos that may be pasted: cut from this text or uploaded for it.
+  const [knownPhotos] = useState(() => new Set(photos.map(({ src }) => src)));
+  const fileRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<AbortController | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [photoNote, setPhotoNote] = useState("");
+  useEffect(() => () => uploadRef.current?.abort(), []);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [3] },
         horizontalRule: false,
+        document: false,
       }),
+      PhotoDocument,
+      EditorPhotoNode,
       SpoilerMark,
       UnderlineMark,
       Placeholder.configure({
@@ -49,7 +80,7 @@ export function ReviewEditor({
       onChange(editorDocToBody(current.getJSON()));
     },
     editorProps: {
-      transformPastedHTML: sanitizeReviewBody,
+      transformPastedHTML: (html) => cleanPastedHtml(html, knownPhotos),
       attributes: {
         class: "review-editor__canvas",
         "aria-label": tr("Текст обзора", "Review text"),
@@ -70,7 +101,43 @@ export function ReviewEditor({
     editor?.setEditable(!disabled, false);
   }, [disabled, editor]);
 
-  const overLimit = length > maxLength;
+  async function addPhoto(file: File) {
+    if (!editor) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    uploadRef.current = controller;
+    const busy = (value: boolean) => {
+      setUploading(value);
+      onUploadingChange(value);
+    };
+    setPhotoNote("");
+    busy(true);
+    try {
+      const compressed = await compressImage(file, MAX_IMAGE_BYTES, true);
+      signal.throwIfAborted();
+      const { url: src, width, height } = await uploadImage(compressed, signal);
+      if (signal.aborted) return;
+      knownPhotos.add(src);
+      insertPhoto(editor, { src, width, height });
+    } catch (error) {
+      if (!signal.aborted) setPhotoNote(uploadErrorMessage(error));
+    } finally {
+      if (!signal.aborted) busy(false);
+    }
+  }
+
+  const tooManyPhotos = tr(
+    `Не больше ${MAX_REVIEW_PHOTOS} фото`,
+    `No more than ${MAX_REVIEW_PHOTOS} photos`,
+  );
+  const photosFull = photos.length >= MAX_REVIEW_PHOTOS;
+  const uploadingLabel = tr("Загружаем фото…", "Uploading the photo…");
+  const photoLabel = uploading
+    ? uploadingLabel
+    : photosFull
+      ? tooManyPhotos
+      : tr("Фото", "Photo");
+  const overLimit = length > maxLength || photos.length > MAX_REVIEW_PHOTOS;
 
   return (
     <div className="review-editor">
@@ -148,6 +215,33 @@ export function ReviewEditor({
           >
             <ToolIcon name="spoiler" />
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="review-editor__tool"
+            disabled={!editor || disabled || uploading}
+            aria-label={photoLabel}
+            title={photoLabel}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (!canAddPhotos) onPhotoRefused();
+              else if (photosFull) setPhotoNote(tooManyPhotos);
+              else fileRef.current?.click();
+            }}
+          >
+            <ToolIcon name="photo" />
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void addPhoto(file);
+            }}
+          />
         </div>
         <span
           id={countId}
@@ -157,9 +251,15 @@ export function ReviewEditor({
               : "review-editor__count"
           }
         >
+          {photos.length > 0
+            ? `${tr("Фото", "Photos")} ${photos.length}/${MAX_REVIEW_PHOTOS} · `
+            : null}
           {length}/{maxLength}
         </span>
       </div>
+      <p role="status" className="review-editor__note">
+        {uploading ? uploadingLabel : photoNote}
+      </p>
     </div>
   );
 }
@@ -184,6 +284,12 @@ function ToolIcon({ name }: { name: string }) {
     orderedList: (
       <>
         <path d="M10 6h11M10 12h11M10 18h11M3 3h1v6M2 13c0-3 5-3 4 0l-4 6h4" />
+      </>
+    ),
+    photo: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="m4 18 5-5 3 3 4-4 5 5M8.5 8.5h.01" />
       </>
     ),
     spoiler: (
