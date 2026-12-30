@@ -1,6 +1,7 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { tr } from "@/shared/i18n";
+import { PhotoCheckContext } from "./photoCheck";
 
 export function PhotoView({
   editor,
@@ -11,6 +12,16 @@ export function PhotoView({
 }: NodeViewProps) {
   const [failed, setFailed] = useState(false);
   const { src, width, height, spoiler } = node.attrs;
+  const check = useContext(PhotoCheckContext);
+  // A picture already on the screen does not notice that its file was removed.
+  useEffect(() => {
+    if (!check) return;
+    const controller = new AbortController();
+    fetch(src, { method: "HEAD", cache: "no-store", signal: controller.signal })
+      .then(({ status }) => status === 404 && setFailed(true))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [check, src]);
   return (
     <NodeViewWrapper
       className={selected ? "editor-photo editor-photo--selected" : "editor-photo"}

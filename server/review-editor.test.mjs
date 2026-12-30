@@ -317,7 +317,7 @@ try {
     const { AuthGate } = await vite.ssrLoadModule("/src/features/auth/ui/AuthGate.tsx");
     const tokens = await vite.ssrLoadModule("/src/shared/api/session.ts");
     const stored = { ...draft, ...state.stored };
-    const api = { active: false, statusCalls: 0, writes: [], ...state };
+    const api = { active: false, statusCalls: 0, writes: [], bodies: [], ...state };
     globalThis.fetch = async (url, options) => {
       const path = new URL(url).pathname;
       if (path === "/v1/profile")
@@ -345,9 +345,10 @@ try {
       }
       if (path.includes("/media-objects/")) return Response.json(media);
       if (options.method === "GET") return Response.json(stored);
-      api.writes.push(path);
-      if (api.write) return api.write();
       const sent = options.body ? JSON.parse(options.body) : {};
+      api.writes.push(path);
+      api.bodies.push(sent);
+      if (api.write) return api.write();
       // review-api stores quotes in the text as entities.
       const body = sent.body?.replace(/(?<=>)[^<]+/g, (part) =>
         part.replaceAll('"', "&#34;").replaceAll("'", "&#39;"),
@@ -659,6 +660,34 @@ try {
         await type("<p>текст</p>");
         assert.match(document.body.textContent, text);
       });
+  });
+  await test("the photo that the server no longer has is marked in the editor", async () => {
+    const gone = photoHtml.replaceAll("1", "2");
+    const stored = { body: `<p>a</p>${photoHtml}${gone}<p>b</p>` };
+    const write = refuse("photo_not_found");
+    await withUltimateEditor({ active: true, stored, write }, async (api) => {
+      const answer = globalThis.fetch;
+      const checked = [];
+      globalThis.fetch = async (url, options) => {
+        if (!String(url).startsWith("/storage/")) return answer(url, options);
+        checked.push([options.method, options.cache]);
+        return new Response(null, { status: gone.includes(url) ? 404 : 200 });
+      };
+      const { editor } = document.querySelector(".ProseMirror");
+      const marks = () =>
+        [...document.querySelectorAll(".editor-photo")].map((photo) =>
+          /Фото недоступно/.test(photo.textContent),
+        );
+      await act(async () => editor.commands.insertContentAt(1, "x"));
+      assert.deepEqual(marks(), [false, false]);
+      await pause(1200);
+      assert.deepEqual(marks(), [false, true]);
+      assert.deepEqual(checked, [
+        ["HEAD", "no-store"],
+        ["HEAD", "no-store"],
+      ]);
+      assert.equal(api.bodies[0].photosShown, true);
+    });
   });
   await test("a failed status request lifts an earlier ordinary limit", async () => {
     await withUltimateEditor({}, async (api) => {

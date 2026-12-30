@@ -12,6 +12,7 @@ import { MAX_REVIEW_BODY, MAX_REVIEW_PHOTOS } from "@/shared/lib/reviewBody";
 import { reviewPhotos } from "@/shared/lib/reviewHtml";
 import { Button } from "@/shared/ui";
 import { cleanPastedHtml, insertPhoto, PhotoDocument, PhotoNode } from "./photoNode";
+import { PhotoCheckContext } from "./photoCheck";
 import { PhotoView } from "./PhotoView";
 import { bodyToEditorDoc, editorDocToBody } from "./serialize";
 import { UnderlineMark } from "./underlineMark";
@@ -34,6 +35,8 @@ type ReviewEditorProps = {
   length: number;
   maxLength?: number;
   canAddPhotos: boolean;
+  /** The server refused the text because one of its photos is gone. */
+  photoMissing: boolean;
   /** The photo button was pressed without the right to add photos. */
   onPhotoRefused: () => void;
   onUploadingChange: (uploading: boolean) => void;
@@ -47,6 +50,7 @@ export function ReviewEditor({
   length,
   maxLength = MAX_BODY,
   canAddPhotos,
+  photoMissing,
   onPhotoRefused,
   onUploadingChange,
 }: ReviewEditorProps) {
@@ -141,7 +145,9 @@ export function ReviewEditor({
 
   return (
     <div className="review-editor">
-      <EditorContent editor={editor} />
+      <PhotoCheckContext.Provider value={photoMissing}>
+        <EditorContent editor={editor} />
+      </PhotoCheckContext.Provider>
       <div className="review-editor__footer">
         <div
           className="review-editor__toolbar"

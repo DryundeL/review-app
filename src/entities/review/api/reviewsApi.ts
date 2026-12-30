@@ -79,7 +79,8 @@ export function updateReview(
 ): Promise<ReviewEditorData> {
   return apiClient(`/v1/reviews/${assertUuid(id)}/draft`, {
     method: "PUT",
-    body: input,
+    // Without this mark review-api takes the app for one that loses photos.
+    body: { ...input, photosShown: true },
     signal,
     parse: parseReviewEditorText,
   });

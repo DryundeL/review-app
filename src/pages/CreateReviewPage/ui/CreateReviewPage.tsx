@@ -504,6 +504,7 @@ function ReviewForm({
         length={bodyLength}
         maxLength={maxBody}
         canAddPhotos={canAddPhotos}
+        photoMissing={isBodyRefusal(state.error, "photo_not_found")}
         onPhotoRefused={() => setPhotoRefused(true)}
         onUploadingChange={setUploading}
       />
