@@ -8,7 +8,7 @@ import {
   parseTokenPayload,
 } from "./authPayload.ts";
 import { apiClient } from "./client.ts";
-import { ApiError, isSafePublicMessage } from "./errors.ts";
+import { ApiError, isSafePublicMessage, profanityMessage } from "./errors.ts";
 import { isJwt } from "./jwt.ts";
 import { clearAccessToken, getAccessToken, setAccessToken } from "./session.ts";
 import { buildApiUrl } from "./url.ts";
@@ -95,6 +95,30 @@ describe("auth boundary", { concurrency: 1 }, () => {
       reason: "required",
       index: 2,
     });
+  });
+
+  test("names the obscene word the server found", () => {
+    const refused = (details: object, message = "invalid review") =>
+      errorFromPayload(422, { error: { code: "VALIDATION_ERROR", message, details } });
+    const profanity = { field: "body", reason: "profanity" };
+    // 64 characters outside the BMP take 128 UTF-16 units.
+    for (const word of ["Хуйня", "х у й н я", "𝐱".repeat(64)])
+      assert.equal(
+        profanityMessage(refused({ ...profanity, word }, "invalid input")),
+        `Уберите мат: «${word}»`,
+      );
+    assert.equal(profanityMessage(refused(profanity)), "Уберите мат из текста.");
+    assert.equal(profanityMessage(refused({ field: "body", reason: "too_long" })), null);
+    assert.equal(profanityMessage(new Error("profanity")), null);
+    try {
+      setLocaleProvider(() => "en");
+      assert.equal(
+        profanityMessage(refused({ ...profanity, word: "х*йня" })),
+        "Please remove the obscene word: “х*йня”",
+      );
+    } finally {
+      setLocaleProvider(() => "ru");
+    }
   });
 
   test("parses login, poll, and profile without keeping a pending token", () => {

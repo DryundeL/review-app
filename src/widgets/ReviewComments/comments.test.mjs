@@ -237,6 +237,41 @@ try {
       await cleanup();
     }
   });
+  await test("a refused obscene word is shown as text and the comment stays in the form", async () => {
+    const word = "<b>х*йня</b>";
+    const refuse = async () =>
+      Response.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "invalid input",
+            details: { field: "body", reason: "profanity", word },
+          },
+        },
+        { status: 422 },
+      );
+    const text = "Какая-то х*йня";
+    for (const [props, submit] of [
+      [{ parentId: null }, "Отправить"],
+      [{ parentId: null, target: "list-results" }, "Отправить"],
+      [{ parentId: null, editing: makeComment(targetId) }, "Сохранить"],
+    ])
+      try {
+        globalThis.fetch = refuse;
+        await render(CommentComposer, { reviewId, ...props });
+        await settle();
+        const canvas = document.querySelector('[role="textbox"]');
+        await act(async () => canvas.editor.commands.setContent(text, true));
+        await act(async () => button(submit).click());
+        await settle();
+        const alert = document.querySelector('[role="alert"]');
+        assert.equal(alert?.textContent, `Уберите мат: «${word}»`);
+        assert.equal(canvas.textContent, text);
+        assert.equal(button(submit).disabled, false);
+      } finally {
+        await cleanup();
+      }
+  });
   await test("keyboard resize reveals the whole focused composer", async () => {
     const viewport = new dom.window.EventTarget();
     Object.assign(viewport, { height: 400, offsetTop: 0 });

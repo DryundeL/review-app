@@ -503,6 +503,55 @@ try {
       },
       { status: 422 },
     );
+  await test("an obscene word refuses the publication but not the saved draft", async () => {
+    const stored = { rating: 8, title: "Хуйня", body: "<p>текст</p>" };
+    for (const field of ["title", "body"]) {
+      const write = () =>
+        Response.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "invalid review",
+              details: { field, reason: "profanity", word: "Хуйня" },
+            },
+          },
+          { status: 422 },
+        );
+      await withUltimateEditor({ stored, write }, async (api) => {
+        await act(async () => button("Опубликовать").click());
+        await pause();
+        const alerts = [...document.querySelectorAll('[role="alert"]')];
+        assert.deepEqual(
+          alerts.map((node) => node.textContent),
+          ["Уберите мат: «Хуйня»"],
+        );
+        const title = document.querySelector(".create-review__field input");
+        assert.equal(title.getAttribute("aria-invalid"), String(field === "title"));
+        assert.equal(
+          alerts[0].previousElementSibling.className,
+          field === "title" ? "create-review__field" : "review-editor",
+        );
+        assert.equal(title.value, "Хуйня");
+        assert.equal(editorText(), "текст");
+        assert.equal(
+          document.querySelector(".create-review__status").textContent,
+          "Сохранено",
+        );
+        assert.equal(button("Повторить"), undefined);
+        api.write = undefined;
+        await type("<p>другой текст</p>");
+        assert.equal(document.querySelector('[role="alert"]'), null);
+        await act(async () => button("Опубликовать").click());
+        await pause(2800);
+        const path = `/v1/reviews/${draft.id}`;
+        assert.deepEqual(api.writes, [
+          `${path}/publish`,
+          `${path}/draft`,
+          `${path}/publish`,
+        ]);
+      });
+    }
+  });
   await test("a photo is a separate block with its own spoiler and delete buttons", async () => {
     const stored = { body: `<p>a</p>${photoHtml}<p>b</p>` };
     await withUltimateEditor({ active: true, stored }, async () => {

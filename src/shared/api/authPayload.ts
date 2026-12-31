@@ -186,6 +186,8 @@ export function errorFromPayload(status: number, payload: unknown): ApiError {
             field: z.string().max(40).optional(),
             reason: z.string().max(40).optional(),
             index: z.number().int().min(0).optional(),
+            // The server sends up to 64 characters; an emoji or a rare letter takes two units.
+            word: z.string().max(128).optional(),
           })
           .optional(),
       }),

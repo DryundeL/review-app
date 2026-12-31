@@ -17,7 +17,7 @@ import { fetchUltimate, reviewBodyLimit, ULTIMATE_QUERY_KEY } from "@/entities/u
 import { AddTitleDialog, AddTitleLine } from "@/features/add-title";
 import { useAuthSession } from "@/features/auth";
 import { DraftSession, toCreatePayload } from "@/features/create-review";
-import { ApiError } from "@/shared/api";
+import { ApiError, profanityMessage } from "@/shared/api";
 import { useDebouncedValue } from "@/shared/hooks";
 import { Button, Input, MediaPoster } from "@/shared/ui";
 import { ReviewEditor } from "@/widgets/ReviewEditor";
@@ -413,9 +413,11 @@ function ReviewForm({
     }
     await session.save().catch(() => {});
   }
+  // Only a publication is refused for an obscene word: the draft itself is saved.
+  const saveError = profanityMessage(state.error) === null ? state.error : null;
   const [saveTone, saveLabel] = state.saving
     ? (["saving", tr("Сохраняется…", "Saving…")] as const)
-    : state.error
+    : saveError
       ? (["error", tr("Не удалось сохранить", "Could not save")] as const)
       : state.dirty
         ? (["dirty", tr("Есть несохранённые изменения", "Unsaved changes")] as const)
@@ -553,7 +555,7 @@ function ReviewForm({
           {saveLabel}
         </p>
         <div className="create-review__buttons">
-          {state.error && !state.conflict ? (
+          {saveError && !state.conflict ? (
             <Button
               variant="secondary"
               disabled={state.saving || publishing}
@@ -641,6 +643,8 @@ function isBodyRefusal(error: unknown, reason: string): boolean {
 }
 
 function message(error: unknown): string {
+  const profanity = profanityMessage(error);
+  if (profanity) return profanity;
   if (error instanceof ApiError && error.status === 413)
     return tr(
       "Текст слишком велик. Уменьшите размер текста или форматирования.",

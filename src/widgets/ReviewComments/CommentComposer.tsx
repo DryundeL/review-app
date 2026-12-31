@@ -9,7 +9,7 @@ import {
   type CommentTarget,
   type RemoteComment,
 } from "@/entities/review";
-import { ApiError } from "@/shared/api";
+import { ApiError, profanityMessage } from "@/shared/api";
 import { getPageScroller, getScrollRoot } from "@/shared/lib/pageScroll";
 import { Button } from "@/shared/ui";
 import { tr } from "@/shared/i18n";
@@ -198,24 +198,26 @@ export function CommentComposer({
   const count = Array.from(text.trim()).length;
   // Сервер не сохраняет тот же текст, поэтому и отправлять его незачем.
   const unchanged = editing !== undefined && text.trim() === editing.body;
-  const error = editing
-    ? editError(mutation.error)
-    : mutation.error instanceof ApiError && mutation.error.status === 404
-      ? tr(
-          "Обсуждение недоступно. Возможно, обзор больше не опубликован.",
-          "The discussion is unavailable. The review may no longer be published.",
-        )
-      : mutation.error instanceof ApiError && mutation.error.status === 401
+  const error =
+    profanityMessage(mutation.error) ??
+    (editing
+      ? editError(mutation.error)
+      : mutation.error instanceof ApiError && mutation.error.status === 404
         ? tr(
-            "Войдите в аккаунт, чтобы отправить комментарий. Текст сохранён в редакторе.",
-            "Sign in to post a comment. Your text is kept in the editor.",
+            "Обсуждение недоступно. Возможно, обзор больше не опубликован.",
+            "The discussion is unavailable. The review may no longer be published.",
           )
-        : mutation.isError
+        : mutation.error instanceof ApiError && mutation.error.status === 401
           ? tr(
-              "Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз.",
-              "Could not post the comment. Your text is saved — please try again.",
+              "Войдите в аккаунт, чтобы отправить комментарий. Текст сохранён в редакторе.",
+              "Sign in to post a comment. Your text is kept in the editor.",
             )
-          : null;
+          : mutation.isError
+            ? tr(
+                "Не удалось отправить комментарий. Текст сохранён — попробуйте ещё раз.",
+                "Could not post the comment. Your text is saved — please try again.",
+              )
+            : null);
 
   return (
     <form

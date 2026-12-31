@@ -3,7 +3,13 @@ const API_ERROR_CODE_PATTERN = /^[A-Z0-9_]{1,40}$/;
 const SENSITIVE_MESSAGE =
   /bearer\s+\S|tma\s+\S|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|[0-9a-f]{32}|token=|login_|initdata/i;
 
-export type ApiErrorDetails = { field?: string; reason?: string; index?: number };
+export type ApiErrorDetails = {
+  field?: string;
+  reason?: string;
+  index?: number;
+  /** The obscene word as the author wrote it: untrusted text, never HTML. */
+  word?: string;
+};
 
 export class ApiError extends Error {
   readonly status: number;
@@ -66,6 +72,15 @@ export function isSafePublicMessage(value: unknown): value is string {
   if (message.length === 0 || message.length > 200) return false;
   if (/[\r\n]/.test(message)) return false;
   return !SENSITIVE_MESSAGE.test(message);
+}
+
+/** What to fix when the server refused a text for an obscene word; null for other errors. */
+export function profanityMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.details?.reason !== "profanity") return null;
+  const { word } = error.details;
+  return word
+    ? tr(`Уберите мат: «${word}»`, `Please remove the obscene word: “${word}”`)
+    : tr("Уберите мат из текста.", "Please remove the obscene language.");
 }
 
 export function unexpectedResponseError(): ApiError {
