@@ -44,12 +44,16 @@ test("profile splits reviews and lists into sections with their own subtabs", as
   });
   try {
     const { ProfilePage } = await vite.ssrLoadModule("/src/pages/ProfilePage/index.ts");
+    const { RemoteReviewCard } = await vite.ssrLoadModule(
+      "/src/widgets/RemoteReviewCard/index.ts",
+    );
     function render(url) {
       const client = new QueryClient();
       client.setQueryData(["profile", OTHER_ID], {
         id: OTHER_ID,
         ...baseProfile,
         isMe: false,
+        isPremium: true,
       });
       const html = renderToString(
         createElement(
@@ -94,6 +98,39 @@ test("profile splits reviews and lists into sections with their own subtabs", as
       "Черновики",
     ]);
     assert.deepEqual(active(ownReviews, ".profile-page__subtab"), ["Черновики"]);
+
+    const mark = (doc) =>
+      doc.querySelector(".remote-review__status")?.getAttribute("aria-label");
+    const review = {
+      id: "33333333-3333-4333-8333-333333333333",
+      authorId: OWN_ID,
+      mediaObject: { id: "m", title: "Матрица", type: "movie" },
+      title: "Обзор",
+      rating: 9,
+      hasSpoilers: false,
+      likesCount: 0,
+      dislikesCount: 0,
+      viewsCount: 0,
+      commentsCount: 0,
+    };
+    const card = (status) =>
+      new JSDOM(
+        renderToString(
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(RemoteReviewCard, {
+              review: { ...review, status },
+              canEdit: true,
+            }),
+          ),
+        ),
+      ).window.document;
+    assert.equal(mark(card("published")), undefined);
+    assert.equal(mark(card("draft")), "Черновик");
+
+    // Telegram Premium is not our subscription: the profile does not mention it.
+    assert.ok(!render(`/profiles/${OTHER_ID}`).body.textContent.includes("Premium"));
 
     const ownLists = render("/profile?tab=lists&sub=drafts");
     assert.deepEqual(active(ownLists, ".profile-page__tab"), ["Топы"]);

@@ -25,11 +25,7 @@ export function FeedReviewItem({ review, viewerId }: FeedReviewItemProps) {
         data-theme={backdrop ? "dark" : undefined}
         style={backdropStyle(backdrop)}
       >
-        <RemoteReviewCard
-          review={review}
-          hideStatus
-          hideBackdrop={Boolean(backdrop)}
-        />
+        <RemoteReviewCard review={review} hideBackdrop={Boolean(backdrop)} />
       </div>
     </div>
   );

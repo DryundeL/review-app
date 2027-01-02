@@ -38,3 +38,26 @@ span.app-image.user-name__badge {
 .user-name__badge .app-image__loader {
   display: none;
 }
+
+.user-name__badge-button {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+
+/* A 16px picture is too small for a finger; the name keeps most of its side. */
+.user-name__badge-button::after {
+  position: absolute;
+  inset: -12px -14px -12px -4px;
+  content: "";
+}
+
+/* AppImage hides a broken picture, and an empty button must go with it. */
+.user-name__badge-button:has(.app-image[data-state="error"]) {
+  display: none;
+}

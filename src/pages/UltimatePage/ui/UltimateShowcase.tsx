@@ -66,6 +66,7 @@ export function TryOn({ children }: { children: ReactNode }) {
           className="ultimate-hero__name"
           nameplate={images.nameplate}
           badge={badge}
+          sample
         >
           {label}
         </UserName>

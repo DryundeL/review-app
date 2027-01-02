@@ -6,7 +6,6 @@ import { plural, tr } from "@/shared/i18n";
 
 type UserHeaderProps = {
   user: User;
-  note?: ReactNode;
   /** Кольцо аватара поверх тёмного hero-фона. */
   onDarkSurface?: boolean;
   /** A control in the corner of the avatar. */
@@ -17,7 +16,6 @@ type UserHeaderProps = {
 
 export function UserHeader({
   user,
-  note,
   onDarkSurface = false,
   avatarAction,
   onFollowersClick,
@@ -44,7 +42,6 @@ export function UserHeader({
                 {user.username ? `@${user.username}` : user.displayName}
               </UserName>
             </h1>
-            {note ? <span className="user-header__note">{note}</span> : null}
           </div>
           {user.username ? <p className="user-header__meta">{user.displayName}</p> : null}
           <div className="user-header__stats">

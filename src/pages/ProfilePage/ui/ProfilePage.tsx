@@ -137,7 +137,6 @@ function OwnProfileView({ profile }: { profile: SessionProfile }) {
 
         <UserHeader
           user={toUser(profile)}
-          note={profile.isPremium ? "Premium" : null}
           onDarkSurface={Boolean(background)}
           avatarAction={<AvatarButton hasCustomAvatar={profile.hasCustomAvatar} />}
           onFollowersClick={() => setFollowList("followers")}
@@ -347,7 +346,6 @@ function PublicProfileView({
 
         <UserHeader
           user={toUser(profile)}
-          note={profile.isPremium ? "Premium" : null}
           onDarkSurface={Boolean(background)}
           onFollowersClick={() => setFollowList("followers")}
           onFollowingClick={() => setFollowList("following")}
@@ -815,7 +813,6 @@ function ReviewsBlock({
                 <RemoteReviewCard
                   review={review}
                   canEdit={canEdit}
-                  hideStatus={!canEdit}
                   hideBackdrop={Boolean(backdrop)}
                   deleting={deletingId === review.id}
                   onDelete={canEdit ? onDelete : undefined}

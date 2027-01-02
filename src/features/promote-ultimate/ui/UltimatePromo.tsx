@@ -46,6 +46,7 @@ export function UltimateCard() {
           className="ultimate-banner__name"
           nameplate={nameplate}
           badge={ultimateBadgeImage("game")}
+          sample
         >
           {label}
         </UserName>

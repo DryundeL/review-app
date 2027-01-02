@@ -80,6 +80,9 @@
 /* Kept weaker than AppImage's error rule, which hides a broken badge. */
 .user-header__name .user-name__badge {
   display: inline-grid;
+}
+
+.user-header__name .user-name__badge-button {
   margin-left: 4px;
   vertical-align: -0.15em;
 }
@@ -87,18 +90,6 @@
 .user-header__name .app-image.user-name__badge {
   width: 20px;
   height: 20px;
-}
-
-.user-header__note {
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.user-header--on-dark .user-header__note {
-  color: rgb(255 255 255 / 72%);
 }
 
 .user-header__meta {

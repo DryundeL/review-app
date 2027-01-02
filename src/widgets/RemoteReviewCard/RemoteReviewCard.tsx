@@ -12,8 +12,6 @@ import { editReviewPath } from "@/shared/lib/mediaObject";
 type RemoteReviewCardProps = {
   review: RemoteReviewSummary;
   canEdit?: boolean;
-  /** Лента: только published — иконку статуса не показываем. */
-  hideStatus?: boolean;
   /** Родитель уже рисует подложку через .shop-list-backdrop. */
   hideBackdrop?: boolean;
   onDelete?: (reviewId: string) => Promise<void> | void;
@@ -23,7 +21,6 @@ type RemoteReviewCardProps = {
 export function RemoteReviewCard({
   review,
   canEdit = false,
-  hideStatus = false,
   hideBackdrop = false,
   onDelete,
   deleting = false,
@@ -79,25 +76,13 @@ export function RemoteReviewCard({
                   {tr("есть спойлеры", "contains spoilers")}
                 </span>
               ) : null}
-              {!hideStatus ? (
+              {review.status === "draft" ? (
                 <span
-                  className={
-                    review.status === "draft"
-                      ? "remote-review__status remote-review__status--draft"
-                      : "remote-review__status remote-review__status--live"
-                  }
-                  title={
-                    review.status === "draft"
-                      ? tr("Черновик", "Draft")
-                      : tr("Опубликован", "Published")
-                  }
-                  aria-label={
-                    review.status === "draft"
-                      ? tr("Черновик", "Draft")
-                      : tr("Опубликован", "Published")
-                  }
+                  className="remote-review__status"
+                  title={tr("Черновик", "Draft")}
+                  aria-label={tr("Черновик", "Draft")}
                 >
-                  {review.status === "draft" ? <DraftIcon /> : <PublishedIcon />}
+                  <DraftIcon />
                 </span>
               ) : null}
             </span>
@@ -207,29 +192,6 @@ export function RemoteReviewCard({
         </Modal>
       ) : null}
     </article>
-  );
-}
-
-function PublishedIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden focusable="false">
-      <circle
-        cx="8"
-        cy="8"
-        r="6.25"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M4.75 8.2 6.9 10.3 11.25 5.7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

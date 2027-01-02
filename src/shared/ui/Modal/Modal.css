@@ -30,6 +30,15 @@
   outline: none;
 }
 
+/* A window opened over another one dims it too. */
+.ui-modal__content ~ .ui-modal__overlay {
+  z-index: 42;
+}
+
+.ui-modal__content ~ .ui-modal__content {
+  z-index: 43;
+}
+
 /* Кнопки уже лежат на стекле: второй blur поверх первого дорог и визуально не нужен. */
 .ui-modal__content :is(.ui-button, .chip, .back) {
   -webkit-backdrop-filter: none;

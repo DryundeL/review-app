@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { AuthGate } from "@/features/auth";
+import { UltimateBadgeProvider } from "@/features/promote-ultimate";
 import { Link, Route, Routes } from "react-router-dom";
 import { BattlePage } from "@/pages/BattlePage";
 import { BattlesPage } from "@/pages/BattlesPage";
@@ -71,7 +72,13 @@ export function AppRoutes() {
       <AccountLocaleSync />
       <AccountThemeSync />
       <Routes>
-        <Route element={<AppShell />}>
+        <Route
+          element={
+            <UltimateBadgeProvider>
+              <AppShell />
+            </UltimateBadgeProvider>
+          }
+        >
           <Route index element={<FeedPage />} />
           <Route path="media-objects/:mediaType/:mediaId" element={<MediaObjectPage />} />
           <Route path="search" element={<SearchPage />} />
