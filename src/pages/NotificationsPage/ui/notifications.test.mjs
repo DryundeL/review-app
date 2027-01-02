@@ -147,6 +147,38 @@ const button = (label) =>
   [...document.querySelectorAll("button")].find((node) => node.textContent === label);
 
 try {
+  await test("an achievement shows a medal, is read on press and refreshes the board", async () => {
+    const achievement = {
+      type: "achievement",
+      body: "Получено новое достижение",
+      actors: [],
+      subject: undefined,
+      actorId: undefined,
+      reviewId: undefined,
+    };
+    await withPage(
+      {
+        items: [makeNote(1, achievement), makeNote(2, { ...achievement, isRead: true })],
+      },
+      async ({ calls, client }) => {
+        const board = ["profile-achievements", actorId];
+        for (const [index, card] of cards().entries()) {
+          client.setQueryDefaults(board, { gcTime: Infinity });
+          client.setQueryData(board, { achievements: [] });
+          assert.ok(card.querySelector(".notes__icon--achievement circle"));
+          const link = card.querySelector(".notes__link");
+          assert.equal(link.getAttribute("href"), "/achievements");
+          await act(async () => link.click());
+          await settle();
+          assert.equal(client.getQueryState(board).isInvalidated, true, `card ${index}`);
+        }
+        const reads = calls.filter((call) => call.endsWith("/read"));
+        assert.equal(reads.length, 1);
+        assert.ok(reads[0].includes(uuid(1)));
+      },
+    );
+  });
+
   await test("cards show faces, battles stay anonymous, unknown types have no link", async () => {
     const people = [actorId, uuid(901), uuid(902)].map((id, n) => ({
       id,

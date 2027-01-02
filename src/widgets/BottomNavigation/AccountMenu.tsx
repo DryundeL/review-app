@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { SessionProfile } from "@/entities/user";
 import { UserAvatar } from "@/shared/ui";
-import { MenuIcon } from "./CreateMenu";
+import { MedalIconPaths, MenuIcon } from "./CreateMenu";
 import { NavIcon } from "./NavIcon";
 import { LiquidMenu, type LiquidMenuOption } from "./LiquidMenu";
 import "./AccountMenu.css";
@@ -18,8 +18,7 @@ function accountOptions(): readonly LiquidMenuOption[] {
       text: tr("Награды и прогресс", "Rewards and progress"),
       icon: (
         <MenuIcon>
-          <circle cx="12" cy="8" r="5" />
-          <path d="m8 12-2 9 6-3 6 3-2-9" />
+          <MedalIconPaths />
         </MenuIcon>
       ),
     },

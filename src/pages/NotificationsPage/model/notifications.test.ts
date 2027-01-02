@@ -42,6 +42,7 @@ test("every type leads to its page, an unknown one nowhere", () => {
     [{ type: "follow", count: 2 }, "/profile"],
     [{ type: "follow_request" }, "/profile?tab=requests"],
     [{ type: "follow_approved" }, "/profiles/a"],
+    [{ type: "achievement", count: 2 }, "/achievements"],
     [{ type: "new_type" }, null],
   ];
   for (const [extra, href] of cases)
@@ -72,6 +73,12 @@ test("phrase highlights the name and the quoted subject", () => {
     strong("В битве «Кто «сильнее»?» уже 2 голоса", null, "Кто «сильнее»?"),
     ["Кто «сильнее»?"],
   );
+  for (const body of [
+    "Получено достижение «Movie critic» и ещё 1",
+    "Achievement unlocked: “Movie critic”",
+  ])
+    assert.deepEqual(strong(body, null, "Movie critic"), ["Movie critic"]);
+  assert.deepEqual(strong("Получено новое достижение", null, null), []);
   // Имя совпадает с названием.
   assert.deepEqual(strong("Дюна ставит лайк обзору «Дюна»", "Дюна", "Дюна"), [
     "Дюна",
@@ -151,7 +158,7 @@ test("pages: offset, repeats and reading", () => {
 test("preferences are grouped in the front-end order, unknown ones last", () => {
   const item = (name: string) => ({ name, title: name, text: name, enabled: true });
   const groups = groupPreferences(
-    ["new_type", "follow", "comment", "battle_vote", "like"].map(item),
+    ["new_type", "achievement", "follow", "comment", "battle_vote", "like"].map(item),
   );
   assert.deepEqual(
     groups.map((group) => [group.key, group.items.map(({ name }) => name)]),
@@ -159,6 +166,7 @@ test("preferences are grouped in the front-end order, unknown ones last", () => 
       ["reviews", ["like", "comment"]],
       ["tops", ["battle_vote"]],
       ["follows", ["follow"]],
+      ["achievements", ["achievement"]],
       ["other", ["new_type"]],
     ],
   );

@@ -80,6 +80,16 @@ export function BattleIconPaths() {
   );
 }
 
+/** Медаль: пункт меню и уведомления о достижениях. */
+export function MedalIconPaths() {
+  return (
+    <>
+      <circle cx="12" cy="8" r="5" />
+      <path d="m8 12-2 9 6-3 6 3-2-9" />
+    </>
+  );
+}
+
 export function MenuIcon({ children }: { children: React.ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">

@@ -27,6 +27,11 @@ export function groupPreferences(
       title: tr("Подписки", "Follows"),
       names: ["follow", "follow_request", "follow_approved"],
     },
+    {
+      key: "achievements",
+      title: tr("Достижения", "Achievements"),
+      names: ["achievement"],
+    },
   ];
   const known = new Set(layout.flatMap((group) => group.names));
   return [

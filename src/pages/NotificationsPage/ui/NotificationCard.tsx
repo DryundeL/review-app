@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import type { InboxNotification } from "@/entities/settings";
@@ -7,7 +8,12 @@ import { UserAvatar } from "@/shared/ui";
 import { formatFullDate, formatNotificationTime } from "../model/dates";
 import { notificationHref, phraseParts } from "../model/notification";
 import { FollowRequestActions } from "./FollowRequestActions";
-import { BattleIcon, BellIcon, NotificationTypeIcon } from "./NotificationIcons";
+import {
+  BattleIcon,
+  BellIcon,
+  MedalIcon,
+  NotificationTypeIcon,
+} from "./NotificationIcons";
 
 type NotificationCardProps = {
   item: InboxNotification;
@@ -23,12 +29,20 @@ export function NotificationCard({
   requestPending,
   onRead,
 }: NotificationCardProps) {
+  const queryClient = useQueryClient();
   const phraseId = useId();
   const href = notificationHref(item);
   const createdAt = new Date(item.createdAt);
 
   function markRead() {
     if (!item.isRead) onRead(item.id);
+  }
+
+  function open() {
+    markRead();
+    // Список мог закэшироваться до получения достижения.
+    if (item.type === "achievement")
+      void queryClient.invalidateQueries({ queryKey: ["profile-achievements"] });
   }
 
   const content = (
@@ -66,7 +80,7 @@ export function NotificationCard({
       data-reveal-id={`notification:${item.id}`}
     >
       {href ? (
-        <Link className="notes__link" to={href} onClick={markRead}>
+        <Link className="notes__link" to={href} onClick={open}>
           {content}
         </Link>
       ) : (
@@ -92,12 +106,21 @@ function NotificationFace({ item }: { item: InboxNotification }) {
 
   // Нет людей или тип незнаком: вместо лиц — круг с иконкой.
   if (actors.length === 0 || !badge) {
-    const battle = item.type === "battle_vote";
     return (
       <span className="notes__face" aria-hidden>
-        <span className={cn("notes__icon", battle && "notes__icon--battle")}>
-          {battle ? <BattleIcon /> : <BellIcon />}
-        </span>
+        {item.type === "battle_vote" ? (
+          <span className="notes__icon notes__icon--battle">
+            <BattleIcon />
+          </span>
+        ) : item.type === "achievement" ? (
+          <span className="notes__icon notes__icon--achievement">
+            <MedalIcon />
+          </span>
+        ) : (
+          <span className="notes__icon">
+            <BellIcon />
+          </span>
+        )}
       </span>
     );
   }

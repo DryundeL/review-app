@@ -26,6 +26,8 @@ export function notificationHref(item: InboxNotification): string | null {
       return item.actorId ? `/profiles/${item.actorId}` : null;
     case "follow_request":
       return "/profile?tab=requests";
+    case "achievement":
+      return "/achievements";
     default:
       return null;
   }

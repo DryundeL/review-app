@@ -1,5 +1,6 @@
 import { CommentsIcon, LikeIcon } from "@/shared/ui";
-import { BattleIconPaths } from "@/widgets/BottomNavigation";
+import type { ReactNode } from "react";
+import { BattleIconPaths, MedalIconPaths } from "@/widgets/BottomNavigation";
 
 type IconProps = { size?: number };
 
@@ -83,12 +84,28 @@ function CheckIcon({ size = 18 }: IconProps) {
   );
 }
 
-export function BattleIcon({ size = 20 }: IconProps) {
+export function BattleIcon() {
+  return (
+    <StrokeIcon>
+      <BattleIconPaths />
+    </StrokeIcon>
+  );
+}
+
+export function MedalIcon() {
+  return (
+    <StrokeIcon>
+      <MedalIconPaths />
+    </StrokeIcon>
+  );
+}
+
+function StrokeIcon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width={size}
-      height={size}
+      width={20}
+      height={20}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -97,7 +114,7 @@ export function BattleIcon({ size = 20 }: IconProps) {
       aria-hidden
       focusable="false"
     >
-      <BattleIconPaths />
+      {children}
     </svg>
   );
 }
