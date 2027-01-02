@@ -95,13 +95,13 @@ function WhereToWatch({
   const [expanded, setExpanded] = useState(false);
   return (
     <section
-      className="media-page__about media-page__links"
+      className="media-page__about media-page__links media-page__watch"
       aria-labelledby="media-watch-title"
     >
       <h2 id="media-watch-title">{tr("Где посмотреть", "Where to watch")}</h2>
       <ul id="media-watch-list">
         {(expanded ? [...visible, ...more] : visible).map((button) => (
-          <li key={button.kind}>
+          <li key={button.kind} data-action={button.action}>
             <ExternalLink link={button} label={watchButtonLabel(button)} />
           </li>
         ))}
@@ -301,6 +301,10 @@ export function MediaObjectPage() {
               {media.rating ? <MediaRating rating={media.rating} /> : null}
             </div>
           </header>
+          {watch.visible.length ? (
+            // key: «Ещё» не остаётся раскрытым при переходе к другому произведению.
+            <WhereToWatch key={media.id} {...watch} />
+          ) : null}
           {detailRows.length ? (
             <dl className="media-page__info">
               {detailRows.map((row) => (
@@ -313,10 +317,6 @@ export function MediaObjectPage() {
           ) : null}
           {media.info.description ? (
             <MediaDescription text={media.info.description} />
-          ) : null}
-          {watch.visible.length ? (
-            // key: «Ещё» не остаётся раскрытым при переходе к другому произведению.
-            <WhereToWatch key={media.id} {...watch} />
           ) : null}
           {otherLinks.length ? <MediaLinks links={otherLinks} /> : null}
           <Button asChild variant="secondary" className="media-page__search-button">

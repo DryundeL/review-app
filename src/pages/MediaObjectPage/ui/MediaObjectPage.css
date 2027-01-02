@@ -127,6 +127,40 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
+/* «Где посмотреть» — главное действие карточки: выделено цветом акцента. */
+.media-page__watch {
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+}
+.media-page__watch h2 {
+  font-size: 1.125rem;
+}
+.media-page__watch .media-page__link {
+  min-height: 44px;
+  padding-inline: 1rem;
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+.media-page__watch .media-page__link:hover,
+.media-page__watch .media-page__link:focus-visible {
+  border-color: var(--color-accent);
+}
+/* Прямая ссылка полезнее поиска, поэтому залита. */
+.media-page__watch [data-action="open"] .media-page__link {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.media-page__watch [data-action="open"] .media-page__link:hover {
+  background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
+}
+.media-page__watch [data-action="open"] .media-page__link-arrow {
+  color: inherit;
+}
 .media-page__link-icon {
   flex-shrink: 0;
 }
@@ -233,6 +267,10 @@
     padding: 20px 24px;
     font-size: 0.9375rem;
     line-height: 1.6;
+  }
+
+  .media-page__watch {
+    padding: 20px 24px;
   }
 
   .media-page__summary {
