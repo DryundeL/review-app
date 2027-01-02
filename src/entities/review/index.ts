@@ -23,6 +23,7 @@ export {
 } from "./model/catalogDetails";
 export type { CatalogDetailRow } from "./model/catalogDetails";
 export { mediaMetaLine } from "./model/mediaLabel";
+export { watchButtonLabel, whereToWatch, type WatchButton } from "./model/whereToWatch";
 export { MediaLinkIcon } from "./ui/MediaLinkIcon";
 export { matchesQuery } from "./model/search";
 export { mediaObjectJsonLd, reviewJsonLd } from "./model/structuredData";

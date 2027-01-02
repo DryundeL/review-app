@@ -14,6 +14,9 @@ import {
   mediaObjectJsonLd,
   type MediaLink,
   type MediaRatingSummary,
+  type WatchButton,
+  watchButtonLabel,
+  whereToWatch,
 } from "@/entities/review";
 import { useAuthSession } from "@/features/auth";
 import { LibraryControl } from "@/features/track-library";
@@ -65,24 +68,66 @@ function MediaDescription({ text }: { text: string }) {
   );
 }
 
+function ExternalLink({ link, label }: { link: MediaLink; label: string }) {
+  return (
+    <a
+      className={`media-page__link media-page__link--${link.kind}`}
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+    >
+      <MediaLinkIcon link={link} className="media-page__link-icon" />
+      {label}
+      <span className="media-page__link-arrow" aria-hidden>
+        ↗
+      </span>
+    </a>
+  );
+}
+
+function WhereToWatch({
+  visible,
+  more,
+}: {
+  visible: WatchButton[];
+  more: WatchButton[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section
+      className="media-page__about media-page__links"
+      aria-labelledby="media-watch-title"
+    >
+      <h2 id="media-watch-title">{tr("Где посмотреть", "Where to watch")}</h2>
+      <ul id="media-watch-list">
+        {(expanded ? [...visible, ...more] : visible).map((button) => (
+          <li key={button.kind}>
+            <ExternalLink link={button} label={watchButtonLabel(button)} />
+          </li>
+        ))}
+      </ul>
+      {more.length ? (
+        <button
+          type="button"
+          className="media-page__more"
+          aria-expanded={expanded}
+          aria-controls="media-watch-list"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? tr("Свернуть", "Show less") : tr("Ещё", "More")}
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 function MediaLinks({ links }: { links: MediaLink[] }) {
   return (
     <nav className="media-page__links" aria-label={tr("Ссылки", "Links")}>
       <ul>
         {links.map((link) => (
           <li key={link.kind}>
-            <a
-              className={`media-page__link media-page__link--${link.kind}`}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-            >
-              <MediaLinkIcon link={link} className="media-page__link-icon" />
-              {linkLabel(link.kind)}
-              <span className="media-page__link-arrow" aria-hidden>
-                ↗
-              </span>
-            </a>
+            <ExternalLink link={link} label={linkLabel(link.kind)} />
           </li>
         ))}
       </ul>
@@ -158,6 +203,12 @@ export function MediaObjectPage() {
   const media = mediaQuery.data;
   const shownReviews = topQuery.data?.items.slice(0, 5) ?? [];
   const year = media?.info.releaseYear;
+  const watch = media ? whereToWatch(media) : { visible: [], more: [] };
+  // Ссылки из «Где посмотреть» в общем списке не повторяем.
+  const otherLinks =
+    media?.info.links?.filter(
+      (link) => !watch.visible.some((button) => button.kind === link.kind),
+    ) ?? [];
   const detailRows = media ? catalogDetailRows(media) : [];
   // Оригинальное название, совпадающее с основным, — шум.
   const showOriginalTitle =
@@ -263,7 +314,11 @@ export function MediaObjectPage() {
           {media.info.description ? (
             <MediaDescription text={media.info.description} />
           ) : null}
-          {media.info.links ? <MediaLinks links={media.info.links} /> : null}
+          {watch.visible.length ? (
+            // key: «Ещё» не остаётся раскрытым при переходе к другому произведению.
+            <WhereToWatch key={media.id} {...watch} />
+          ) : null}
+          {otherLinks.length ? <MediaLinks links={otherLinks} /> : null}
           <Button asChild variant="secondary" className="media-page__search-button">
             <Link to="/search">
               <span aria-hidden>←</span> {tr("К поиску", "Back to search")}

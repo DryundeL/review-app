@@ -5,6 +5,7 @@ import {
   adaptationSourceLabel,
   catalogDetailRows,
   catalogSummary,
+  countryLabel,
   formatCatalogDate,
   genreLabel,
   formatMinutes,
@@ -114,6 +115,8 @@ test("форматирование и подписи", () => {
   assert.equal(formatMinutes(120), "2 ч");
   assert.equal(formatCatalogDate("2022-01-01"), "1 января 2022");
   assert.equal(linkLabel("kinopoisk"), "Кинопоиск");
+  assert.equal(linkLabel("smotrim"), "Смотрим");
+  assert.equal(countryLabel("SU"), "СССР");
   assert.equal(linkLabel("new_store"), "new_store");
   assert.equal(platformLabel("web"), "Браузер");
   assert.equal(adaptationSourceLabel("original"), "Оригинальный сюжет");

@@ -69,7 +69,10 @@ const media = {
     description: "Первая строка <script>alert(1)</script>\nВторая строка",
     directors: ["Лана Вачовски", "Лилли Вачовски"],
     runtime: 136,
-    links: [{ kind: "imdb", url: "https://www.imdb.com/title/tt0133093/" }],
+    links: [
+      { kind: "imdb", url: "https://www.imdb.com/title/tt0133093/" },
+      { kind: "kinopoisk", url: "https://www.kinopoisk.ru/film/301/" },
+    ],
   },
 };
 const review = {
@@ -327,7 +330,11 @@ test("SSR renders guest page data and SEO metadata in the HTML response", async 
     assert.match(body, /aria-label="Основная навигация"/, path);
     assert.match(body, /aria-label="Войти"/, path);
     assert.doesNotMatch(body, /aria-label="Добавить"/, path);
-    assert.match(body, /bottom-nav__link--section[^>]*href="\/battles"|href="\/battles"[^>]*bottom-nav__link--section/, path);
+    assert.match(
+      body,
+      /bottom-nav__link--section[^>]*href="\/battles"|href="\/battles"[^>]*bottom-nav__link--section/,
+      path,
+    );
     if (path.startsWith("/reviews/") || path.startsWith("/media-objects/")) {
       assert.match(body, /bottom-nav--desktop-only/, path);
     }
@@ -443,6 +450,25 @@ test("media object pages are indexed only when they show published reviews", asy
   assert.equal(empty.response.status, 200);
   assert.equal(empty.response.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.doesNotMatch(empty.html, /id="page-jsonld"/);
+});
+
+test("title pages link to online cinemas: search only in Russian", async () => {
+  const ru = await page(`/media-objects/movie/${mediaId}`);
+  const body = ru.html
+    .split('<div id="root">')[1]
+    .split('<script id="__REVIEW_SSR__"')[0];
+  assert.ok(body.includes("Где посмотреть"));
+  assert.ok(body.includes("Открыть на Кинопоиске"));
+  assert.match(
+    body,
+    /href="https:\/\/www\.ivi\.tv\/search\?ivi_search=%D0%9C[^"]*%20SSR" target="_blank" rel="noopener noreferrer nofollow"/,
+  );
+  // Ссылка из блока не повторяется в общем списке ссылок.
+  assert.equal(body.split("https://www.kinopoisk.ru/film/301/").length, 2);
+
+  const en = await page(`/en/media-objects/movie/${mediaId}`);
+  assert.ok(en.html.includes("Open on Kinopoisk"));
+  assert.ok(!en.html.includes("ivi_search="));
 });
 
 test("SSR renders public list template and result pages for guests", async () => {
